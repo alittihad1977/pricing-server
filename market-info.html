@@ -163,7 +163,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 <nav class="app-bottom-nav" aria-label="التنقل الرئيسي">
  <a class="app-nav-item" href="./asd.html"><span class="nav-icon">⌂</span><span>الرئيسية</span></a>
  <button class="app-nav-item active" type="button" data-main-nav="markets"><span class="nav-icon">▥</span><span>الأسواق</span></button>
- <a class="app-nav-item" href="./company-news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
+ <a class="app-nav-item" href="./news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
  <button class="app-nav-item" type="button" data-main-nav="knowledge"><span class="nav-icon">ⓘ</span><span>معلومات</span></button>
 </nav>
 
@@ -512,6 +512,13 @@ document.getElementById("quoteCurrency").addEventListener("change",()=>{
  document.getElementById("selectedPairLabel").textContent=selectedAsset().ticker;
  refreshMarkets();
 });
+
+if(location.hash==="#knowledge"){
+ const knowledgeTab=document.querySelector('nav.tabs .tab[data-tab="knowledge"]');
+ if(knowledgeTab) knowledgeTab.click();
+ document.querySelectorAll(".app-nav-item").forEach(item=>item.classList.toggle("active",item.textContent.includes("معلومات")));
+}
+
 updateQuoteOptions("SYP");
 document.getElementById("refreshButton").addEventListener("click",()=>{refreshMarkets();refreshMetalMarkets();});
 refreshMarkets();refreshMetalMarkets();setInterval(()=>{refreshMarkets();refreshMetalMarkets();},10000);
