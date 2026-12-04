@@ -931,7 +931,7 @@ let marketsCache = null;
 let marketsCacheTime = 0;
 
 const MARKETS_CACHE_TIME =
-    15 * 1000;
+    8 * 1000;
 
 /* =====================================================
    حفظ سجل الذهب والفضة والنفط
