@@ -713,6 +713,10 @@
                 flex:1;min-width:0;height:100%;overflow:hidden;position:relative;
                 display:flex;align-items:center;color:#fff;
             }
+            .mobile-company-row .mobile-news-window{
+                direction:ltr;
+                justify-content:flex-start;
+            }
             .mobile-news-text{
                 display:flex;align-items:center;flex-direction:row;
                 direction:ltr;white-space:nowrap;width:max-content;
