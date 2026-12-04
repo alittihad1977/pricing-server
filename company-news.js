@@ -72,21 +72,35 @@
         const node = document.getElementById(id);
         if(!node) return;
         const text = String(value || '').trim() || 'لا توجد أخبار حالياً';
-        // Do not restart the marquee on every 3-second refresh.
-        // Rebuild its animation only when the actual news text changes.
+        // Keep the current animation running during the 3-second refresh.
+        // Rebuild only when the actual news text changes.
         if(node.dataset.currentText === text) return;
         node.dataset.currentText = text;
-        node.textContent = text;
         node.style.animation = 'none';
         node.style.transform = 'translateX(0)';
+        node.style.direction = 'ltr';
+        node.style.display = 'flex';
+        node.style.width = 'max-content';
+        node.replaceChildren();
+
+        const firstCopy = document.createElement('span');
+        firstCopy.className = 'mobile-marquee-copy';
+        firstCopy.textContent = text;
+        node.appendChild(firstCopy);
+
+        // Measure one copy before deciding whether it needs to scroll.
         void node.offsetWidth;
-        const overflow = node.scrollWidth > node.parentElement.clientWidth;
+        const overflow = firstCopy.getBoundingClientRect().width > node.parentElement.clientWidth;
+
         if(overflow){
-            const distance = node.scrollWidth + node.parentElement.clientWidth;
-            const animationName = id === 'mobileCompanyText'
-                ? 'mobile-company-marquee'
-                : 'mobile-row-marquee';
-            node.style.animation = animationName + ' ' + Math.max(12, distance / 32) + 's linear infinite';
+            const secondCopy = document.createElement('span');
+            secondCopy.className = 'mobile-marquee-copy';
+            secondCopy.textContent = text;
+            node.appendChild(secondCopy);
+            void node.offsetWidth;
+            const oneCopyWidth = node.scrollWidth / 2;
+            const duration = Math.max(12, oneCopyWidth / 32);
+            node.style.animation = 'mobile-continuous-marquee ' + duration + 's linear infinite';
         }
     }
 
@@ -695,9 +709,14 @@
                 display:flex;align-items:center;color:#fff;
             }
             .mobile-news-text{
-                display:inline-block;white-space:nowrap;width:max-content;
+                display:flex;align-items:center;flex-direction:row;
+                direction:ltr;white-space:nowrap;width:max-content;
                 min-width:max-content;padding:0 12px;font-size:11px;
                 font-weight:700;will-change:transform;
+            }
+            .mobile-marquee-copy{
+                display:inline-block;flex:0 0 auto;direction:rtl;
+                white-space:nowrap;padding-right:48px;
             }
             .mobile-company-row .mobile-news-text{color:#f4c430;}
             #mobileMarketsContent{
@@ -711,14 +730,10 @@
                 font-size:8px;gap:3px;padding:0 2px;
                 white-space:nowrap;justify-content:center;
             }
-            @keyframes mobile-row-marquee{
-                from{transform:translateX(100%);}
-                to{transform:translateX(-100%);}
-            }
-            /* Company news moves in the opposite direction on mobile. */
-            @keyframes mobile-company-marquee{
-                from{transform:translateX(-100%);}
-                to{transform:translateX(100%);}
+            /* Both mobile news rows scroll continuously from right to left. */
+            @keyframes mobile-continuous-marquee{
+                from{transform:translateX(0);}
+                to{transform:translateX(-50%);}
             }
         }
         /* Mobile-only polish: keep QR codes on large displays, not phones. */
