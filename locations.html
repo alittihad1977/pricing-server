@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1b3d">
+<title>مواقع فروع الاتحاد</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1b3d;color:#fff;font-family:Arial,sans-serif;padding:16px 12px 100px}
+.wrap{max-width:850px;margin:auto}h1{color:#f4c430;text-align:center;font-size:23px;margin:12px 0 8px}
+p{color:#d5deef;line-height:1.7}.card{background:#10264e;border:1px solid rgba(244,196,48,.35);border-radius:15px;padding:14px;margin:12px 0}
+label{display:block;margin:0 0 8px;font-weight:bold}select,button{font:inherit;border:0;border-radius:10px;padding:12px}
+select{width:100%;background:#fff;color:#0b1b3d}button{font-weight:bold;cursor:pointer}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.primary{background:#f4c430;color:#0b1b3d}.secondary{background:#24477f;color:#fff}
+#map{height:58vh;min-height:360px;border-radius:12px;overflow:hidden;background:#dbe4ee}
+.status{margin-top:10px;color:#f4c430;line-height:1.6;font-size:14px}
+.branch-meta{font-size:13px;color:#d5deef;line-height:1.7;margin-top:8px}
+a{color:#f4c430}
+@media(max-width:600px){body{padding-top:88px}#map{height:56vh;min-height:340px}}
+</style>
+</head>
+<body><main class="wrap">
+<h1>📍 مواقع فروع شركة الاتحاد</h1>
+<p style="text-align:center">شاهد موقع الفرع على الخريطة، وحدد موقعك لمعرفة طريق الوصول إليه دون مغادرة التطبيق.</p>
+<section class="card">
+<label for="branch">اختر الفرع</label><select id="branch"></select>
+<div id="branchMeta" class="branch-meta"></div>
+<div class="actions"><button class="primary" id="locate">📍 حدد موقعي والطريق</button><button class="secondary" id="refresh">تحديث المواقع</button></div>
+<div id="status" class="status">جاري تحميل مواقع الفروع...</div>
+</section>
+<section class="card"><div id="map"></div></section>
+</main>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const SERVER='https://pricing-server-yjam.onrender.com';
+const FALLBACK=[36.2021,37.1343];
+let branches=[],map,companyMarker,userMarker,routeId='customer-route';
+const select=document.getElementById('branch'),statusEl=document.getElementById('status'),meta=document.getElementById('branchMeta');
+function status(t){statusEl.textContent=t}
+function selected(){return branches.find(b=>b.id===select.value)}
+function ready(b){return Number.isFinite(Number(b.lat))&&Number.isFinite(Number(b.lng))}
+function initMap(){
+ map=new maplibregl.Map({container:'map',style:{version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap contributors'}},layers:[{id:'osm',type:'raster',source:'osm'}]},center:FALLBACK,zoom:12});
+ map.addControl(new maplibregl.NavigationControl(),'top-left');
+ map.on('load',()=>{});
+}
+function showBranch(){
+ const b=selected();if(!b)return;
+ meta.textContent=b.address||'';
+ if(companyMarker){companyMarker.remove();companyMarker=null}
+ if(map.getLayer(routeId))map.removeLayer(routeId);
+ if(map.getSource(routeId))map.removeSource(routeId);
+ if(!ready(b)){status('لم يتم تحديد موقع هذا الفرع بعد.');return}
+ const coords=[Number(b.lng),Number(b.lat)];
+ companyMarker=new maplibregl.Marker({color:'#d49b00'}).setLngLat(coords).setPopup(new maplibregl.Popup().setText(b.name)).addTo(map);
+ map.flyTo({center:coords,zoom:15});
+ status('موقع '+b.name+' ظاهر على الخريطة.');
+}
+async function loadBranches(){
+ try{
+  const r=await fetch(SERVER+'/company-locations',{cache:'no-store'});const d=await r.json();
+  if(!r.ok||!d.success)throw new Error(d.error||'تعذر تحميل المواقع');
+  branches=d.branches||[];select.innerHTML='';
+  branches.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=b.name;select.appendChild(o)});
+  showBranch();if(!branches.some(ready))status('لم تُحفظ مواقع الفروع بعد. ستظهر هنا فور تحديدها من لوحة الإدارة.');
+ }catch(e){status('تعذر تحميل مواقع الفروع: '+e.message)}
+}
+function drawRoute(coords){
+ if(map.getLayer(routeId))map.removeLayer(routeId);if(map.getSource(routeId))map.removeSource(routeId);
+ map.addSource(routeId,{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:coords}}});
+ map.addLayer({id:routeId,type:'line',source:routeId,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#1769d2','line-width':5,'line-opacity':.9}});
+ const bounds=coords.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(coords[0],coords[0]));map.fitBounds(bounds,{padding:55,maxZoom:15});
+}
+document.getElementById('locate').onclick=()=>{
+ const b=selected();if(!b||!ready(b)){status('موقع هذا الفرع غير محدد بعد.');return}
+ if(!navigator.geolocation){status('المتصفح لا يدعم تحديد الموقع.');return}
+ status('جارٍ تحديد موقعك...');
+ navigator.geolocation.getCurrentPosition(async pos=>{
+  const start=[pos.coords.longitude,pos.coords.latitude],end=[Number(b.lng),Number(b.lat)];
+  if(userMarker)userMarker.remove();
+  userMarker=new maplibregl.Marker({color:'#1769d2'}).setLngLat(start).setPopup(new maplibregl.Popup().setText('موقعك الحالي')).addTo(map);
+  try{
+   const url='https://router.project-osrm.org/route/v1/driving/'+start.join(',')+';'+end.join(',')+'?overview=full&geometries=geojson';
+   const r=await fetch(url);const d=await r.json();if(!r.ok||d.code!=='Ok'||!d.routes?.length)throw new Error('تعذر حساب الطريق');
+   const route=d.routes[0];drawRoute(route.geometry.coordinates);
+   status='المسافة: '+(route.distance/1000).toFixed(1)+' كم — الوقت التقريبي بالسيارة: '+Math.max(1,Math.round(route.duration/60))+' دقيقة.';
+  }catch(e){status('تم تحديد موقعك، لكن تعذر حساب الطريق حالياً.')}
+ },err=>status(err.code===1?'لازم تسمح للتطبيق باستخدام موقعك.':'تعذر تحديد موقعك، تأكد من تفعيل GPS.'),{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+};
+select.onchange=showBranch;
+document.getElementById('refresh').onclick=loadBranches;
+initMap();loadBranches();
+</script>
+</body></html>
