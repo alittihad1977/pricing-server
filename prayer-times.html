@@ -28,7 +28,7 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,rgba(31
 .status{padding:18px 12px;text-align:center;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:12px;line-height:1.8}
 .footer-note{text-align:center;color:var(--muted);font-size:10px;line-height:1.8;margin:13px 4px}
 .refresh{display:block;margin:12px auto 0;border:1px solid var(--line);background:rgba(244,196,48,.08);color:var(--gold);border-radius:10px;padding:9px 16px;font:inherit;font-size:12px}
-.app-bottom-nav{position:fixed;right:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(50%);z-index:20;width:min(560px,calc(100% - 16px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:5px;background:rgba(8,21,47,.97);border:1px solid rgba(244,196,48,.32);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
+.app-bottom-nav{position:fixed;right:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(50%);z-index:20;width:min(560px,calc(100% - 16px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;background:rgba(8,21,47,.97);border:1px solid rgba(244,196,48,.32);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
 .app-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:0;border-radius:9px;background:transparent;color:#c4cee0;text-decoration:none;font:inherit;font-size:9px;font-weight:bold;min-width:0}
 .nav-icon{font-size:17px;line-height:1.1}.app-nav-item.active{background:rgba(244,196,48,.14);color:var(--gold)}
 @media(max-width:360px){.page{padding-left:9px;padding-right:9px}.app-nav-item{font-size:8px}.nav-icon{font-size:16px}.prayer-time{font-size:15px}}
@@ -51,6 +51,7 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,rgba(31
 <a class="app-nav-item" href="./news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
 <a class="app-nav-item active" href="./prayer-times.html"><span class="nav-icon">🕌</span><span>الصلاة</span></a>
 <a class="app-nav-item" href="./market-info.html#knowledge"><span class="nav-icon">ⓘ</span><span>معلومات</span></a>
+<a class="app-nav-item" href="./locations.html"><span class="nav-icon">📍</span><span>الموقع</span></a>
 </nav>
 <script>
 const PRAYERS=[["Fajr","الفجر","🌅"],["Dhuhr","الظهر","☀️"],["Asr","العصر","🌤️"],["Maghrib","المغرب","🌇"],["Isha","العشاء","🌙"]];
