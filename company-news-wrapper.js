@@ -348,14 +348,14 @@ express.application.listen = function(...args) {
     // Branch locations are stored separately from news and media.
     async function readBranchLocations() {
         const data = await githubRequest('GET', `/repos/${REPO}/contents/company-locations.json?ref=main`);
-        const decoded = Buffer.from(String(data.content || '').replace(/\\n/g, ''), 'base64').toString('utf8');
+        const decoded = Buffer.from(String(data.content || '').replace(/\n/g, ''), 'base64').toString('utf8');
         const parsed = JSON.parse(decoded);
         if (!parsed || !Array.isArray(parsed.branches)) throw new Error('Invalid branch locations file');
         return { data, parsed };
     }
 
     async function writeBranchLocations(parsed, sha) {
-        const content = Buffer.from(JSON.stringify(parsed, null, 2) + '\\n', 'utf8').toString('base64');
+        const content = Buffer.from(JSON.stringify(parsed, null, 2) + '\n', 'utf8').toString('base64');
         return githubRequest('PUT', `/repos/${REPO}/contents/company-locations.json`, {
             message: 'Update company branch locations',
             content,
