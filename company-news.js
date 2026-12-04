@@ -103,7 +103,7 @@
             void node.offsetWidth;
             const oneCopyWidth = node.scrollWidth / 2;
             // Company news uses a calmer reading speed; leave the general ticker unchanged.
-            const pixelsPerSecond = id === 'mobileCompanyText' ? 34 : 64;
+            const pixelsPerSecond = id === 'mobileCompanyText' ? 34 : 52;
             const duration = Math.max(12, oneCopyWidth / pixelsPerSecond);
             const animationName = id === 'mobileCompanyText'
                 ? 'mobile-continuous-marquee'
