@@ -77,6 +77,16 @@ button{border:0;border-radius:9px;padding:10px 16px;cursor:pointer;font-weight:b
 <div id="imageList" class="image-grid"><p>جاري تحميل الصور والفيديوهات...</p></div>
 </div>
 
+<div class="card" id="pushCard">
+<h2>🔔 إرسال إشعار للمشتركين</h2>
+<p>يرسل إشعاراً فورياً للأجهزة التي فعّلت إشعارات لوحة التسعير، دون تعديل الأسعار أو الأخبار المنشورة.</p>
+<label>عنوان الإشعار *</label>
+<input id="pushTitle" maxlength="100" placeholder="مثال: تنويه من شركة الاتحاد">
+<label>نص الإشعار *</label>
+<textarea id="pushBody" maxlength="240" placeholder="اكتب نص الإشعار هنا..." style="min-height:75px"></textarea>
+<div class="row"><button class="primary" id="sendPushButton" onclick="sendAdminNotification()">إرسال الإشعار</button></div>
+</div>
+
 <div class="card">
 <h2>الأخبار الحالية</h2>
 <div id="list">جاري التحميل...</div>
@@ -199,6 +209,29 @@ async function deleteNews(id){
     }catch(error){alert('تعذر الحذف: '+error.message);}
 }
 
+
+async function sendAdminNotification(){
+    const title=document.getElementById('pushTitle').value.trim();
+    const body=document.getElementById('pushBody').value.trim();
+    if(!title||!body){alert('اكتب عنوان الإشعار ونصه أولاً');return;}
+    if(!confirm('تأكيد إرسال هذا الإشعار إلى جميع الأجهزة المشتركة؟')) return;
+    const button=document.getElementById('sendPushButton');
+    button.disabled=true;
+    button.textContent='جارٍ الإرسال...';
+    try{
+        const data=await api('/admin-send-notification',{password,title,body});
+        setStatus('تم الإرسال إلى '+data.sent+' جهاز من أصل '+data.total);
+        alert('تم إرسال الإشعار بنجاح إلى '+data.sent+' جهاز.');
+        document.getElementById('pushTitle').value='';
+        document.getElementById('pushBody').value='';
+    }catch(error){
+        alert('تعذر إرسال الإشعار: '+error.message);
+        setStatus('تعذر إرسال الإشعار');
+    }finally{
+        button.disabled=false;
+        button.textContent='إرسال الإشعار';
+    }
+}
 
 async function refreshImages(){
     try{
