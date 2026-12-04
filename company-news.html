@@ -34,7 +34,8 @@ button{border:0;border-radius:9px;padding:10px 16px;cursor:pointer;font-weight:b
 .coord{font-size:.9rem;color:#f4c430;margin-top:8px;direction:ltr;text-align:left}
 @media(max-width:650px){.grid{grid-template-columns:1fr}body{padding:12px}}
 </style>
-<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">\n</head>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+</head>
 <body>
 <div class="wrap">
 <h1>📢 إدارة أخبار شركة الاتحاد</h1>
@@ -369,5 +370,6 @@ async function deleteImage(id){
 document.getElementById('branchSelect').addEventListener('change',loadBranchLocations);
 document.getElementById('password').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
 </script>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>\n</body>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+</body>
 </html>
