@@ -83,8 +83,10 @@
         node.style.width = 'max-content';
         node.replaceChildren();
 
+        const copyGap = id === 'mobileCompanyText' ? '28px' : '48px';
         const firstCopy = document.createElement('span');
         firstCopy.className = 'mobile-marquee-copy';
+        firstCopy.style.paddingRight = copyGap;
         firstCopy.textContent = text;
         node.appendChild(firstCopy);
 
@@ -95,11 +97,14 @@
         if(overflow){
             const secondCopy = document.createElement('span');
             secondCopy.className = 'mobile-marquee-copy';
+            secondCopy.style.paddingRight = copyGap;
             secondCopy.textContent = text;
             node.appendChild(secondCopy);
             void node.offsetWidth;
             const oneCopyWidth = node.scrollWidth / 2;
-            const duration = Math.max(12, oneCopyWidth / 64);
+            // Company news uses a calmer reading speed; leave the general ticker unchanged.
+            const pixelsPerSecond = id === 'mobileCompanyText' ? 34 : 64;
+            const duration = Math.max(12, oneCopyWidth / pixelsPerSecond);
             node.style.animation = 'mobile-continuous-marquee ' + duration + 's linear infinite';
         }
     }
