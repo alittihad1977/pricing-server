@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3d">
+<title>حاسبة العملات - الاتحاد</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0b1b3d;color:#fff;font-family:Arial,sans-serif;padding:18px 14px 90px}
+.wrap{width:min(100%,520px);margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;margin:10px 0 22px}
+.back{color:#f4c430;text-decoration:none;font-weight:bold}
+h1{font-size:1.45rem;color:#f4c430;margin:0}
+.sub{color:#c7d0e0;font-size:.85rem;line-height:1.6;margin:0 0 18px}
+.card{background:linear-gradient(145deg,#142b55,#0e2043);border:1px solid rgba(244,196,48,.28);border-radius:18px;padding:17px;margin-bottom:14px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+label{display:block;color:#dce4f2;font-size:.85rem;margin:0 0 8px}
+input,select{width:100%;height:48px;border-radius:11px;border:1px solid rgba(255,255,255,.17);background:#091a38;color:#fff;padding:0 12px;font-size:1rem;outline:none}
+input{direction:ltr;text-align:right;font-weight:bold;font-size:1.2rem}
+select{font-weight:bold}
+.field{margin-bottom:15px}
+.currency-row{display:grid;grid-template-columns:1fr 54px;gap:9px;align-items:end}
+.swap{height:48px;border:1px solid rgba(244,196,48,.45);border-radius:11px;background:rgba(244,196,48,.12);color:#f4c430;font-size:1.35rem}
+.result{border:1px solid rgba(244,196,48,.48);background:linear-gradient(120deg,rgba(244,196,48,.15),rgba(255,255,255,.035));border-radius:15px;padding:17px;text-align:center;margin-top:5px}
+.result small{display:block;color:#d2d9e6;margin-bottom:8px}
+#resultValue{font-size:clamp(1.45rem,7vw,2rem);font-weight:bold;color:#f4c430;direction:ltr;overflow-wrap:anywhere}
+#resultLabel{font-size:.82rem;color:#d2d9e6;margin-top:7px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode button{height:43px;border-radius:10px;border:1px solid rgba(244,196,48,.28);background:#091a38;color:#dce4f2;font-weight:bold}
+.mode button.active{background:rgba(244,196,48,.18);border-color:#f4c430;color:#f4c430}
+.status{font-size:.78rem;color:#c3ccda;text-align:center;margin:13px 0 0;line-height:1.6}
+.status.error{color:#ff9c8f}
+.rates-title{font-weight:bold;color:#f4c430;margin-bottom:12px}
+.rate-row{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:.85rem}
+.rate-row:last-child{border:0}
+.rate-row b{direction:ltr;color:#fff}
+.foot{font-size:.72rem;color:#9eabc1;text-align:center;line-height:1.6;margin-top:15px}
+@media(max-width:360px){body{padding-left:10px;padding-right:10px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><a class="back" href="./asd.html">← الرئيسية</a><h1>حاسبة العملات</h1></div>
+ <p class="sub">احسب قيمة التحويل مباشرةً وفق أسعار الشراء والمبيع المنشورة من شركة الاتحاد.</p>
+ <section class="card">
+  <div class="field">
+   <label for="amount">المبلغ</label>
+   <input id="amount" type="number" inputmode="decimal" min="0" step="any" value="100">
+  </div>
+  <div class="field">
+   <label>من عملة</label>
+   <div class="currency-row">
+    <select id="from"><option value="USD">دولار أمريكي (USD)</option><option value="SYP" selected>ليرة سورية (SYP)</option><option value="TRY">ليرة تركية (TRY)</option><option value="EUR">يورو (EUR)</option></select>
+    <button class="swap" id="swap" type="button" aria-label="تبديل العملتين">⇅</button>
+   </div>
+  </div>
+  <div class="field">
+   <label for="to">إلى عملة</label>
+   <select id="to"><option value="USD" selected>دولار أمريكي (USD)</option><option value="SYP">ليرة سورية (SYP)</option><option value="TRY">ليرة تركية (TRY)</option><option value="EUR">يورو (EUR)</option></select>
+  </div>
+  <div class="field">
+   <label>طريقة الاحتساب</label>
+   <div class="mode">
+    <button type="button" class="active" data-mode="buy">سعر شراء الشركة</button>
+    <button type="button" data-mode="sell">سعر مبيع الشركة</button>
+   </div>
+  </div>
+  <div class="result">
+   <small>الناتج التقريبي</small>
+   <div id="resultValue">—</div>
+   <div id="resultLabel">—</div>
+  </div>
+  <p class="status" id="status">جارٍ تحميل أحدث أسعار القناة…</p>
+ </section>
+ <section class="card">
+  <div class="rates-title">أسعار الشركة الحالية</div>
+  <div id="rates"><div class="status">بانتظار الأسعار…</div></div>
+  <div class="foot" id="updatedAt">المصدر: رسالة الأسعار المنشورة من شركة الاتحاد</div>
+ </section>
+ <p class="foot">الحاسبة تقديرية وتعتمد آخر رسالة أسعار وصلت إلى النظام. قد تختلف نتيجة التحويل النهائي حسب السعر المعتمد عند تنفيذ العملية في الفرع.</p>
+</div>
+<script>
+const SERVER="https://pricing-server-yjam.onrender.com";
+const pairs=[["USD","SYP","دولار / ليرة سورية"],["TRY","SYP","تركي / ليرة سورية"],["EUR","SYP","يورو / ليرة سورية"],["USD","TRY","دولار / ليرة تركية"],["EUR","USD","يورو / دولار"]];
+let current={buys:[],sells:[],updatedAt:null};
+let mode="buy";
+const el=id=>document.getElementById(id);
+function parseMessage(message){
+ const buys=[...message.matchAll(/الشراء\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/g)].map(x=>Number(x[1]));
+ const sells=[...message.matchAll(/المبيع\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/g)].map(x=>Number(x[1]));
+ if(buys.length<5||sells.length<5)throw new Error("رسالة الأسعار غير مكتملة حالياً");
+ return {buys:buys.slice(0,5),sells:sells.slice(0,5)};
+}
+function buildGraph(){
+ const graph={USD:[],SYP:[],TRY:[],EUR:[]};
+ pairs.forEach(([base,quote],i)=>{
+  const buy=current.buys[i],sell=current.sells[i];
+  if(!(buy>0&&sell>0))return;
+  const forward=mode==="buy"?buy:sell;
+  const reverse=mode==="buy"?1/sell:1/buy;
+  graph[base].push({to:quote,rate:forward});
+  graph[quote].push({to:base,rate:reverse});
+ });
+ return graph;
+}
+function getRate(from,to){
+ if(from===to)return 1;
+ const graph=buildGraph(),queue=[{currency:from,rate:1,path:[]}],seen=new Set([from]);
+ while(queue.length){
+  const item=queue.shift();
+  for(const edge of graph[item.currency]||[]){
+   if(seen.has(edge.to))continue;
+   const next={currency:edge.to,rate:item.rate*edge.rate,path:[...item.path,edge.to]};
+   if(edge.to===to)return next;
+   seen.add(edge.to);queue.push(next);
+  }
+ }
+ return null;
+}
+function fmt(n){
+ return new Intl.NumberFormat("en-US",{maximumFractionDigits:6}).format(n);
+}
+function calculate(){
+ const amount=Number(el("amount").value),from=el("from").value,to=el("to").value;
+ if(!current.buys.length){el("resultValue").textContent="—";return}
+ if(!Number.isFinite(amount)||amount<0){el("resultValue").textContent="أدخل مبلغاً صحيحاً";return}
+ const found=getRate(from,to);
+ if(!found){el("resultValue").textContent="غير متاح";el("resultLabel").textContent="لا يوجد مسار تحويل بين العملتين";return}
+ el("resultValue").textContent=fmt(amount*found.rate)+" "+to;
+ el("resultLabel").textContent=fmt(amount)+" "+from+" × "+fmt(found.rate)+" "+to+" لكل "+from;
+}
+function renderRates(){
+ el("rates").innerHTML=pairs.map((p,i)=>'<div class="rate-row"><span>'+p[2]+'</span><b>'+fmt(current.buys[i])+' / '+fmt(current.sells[i])+'</b></div>').join("");
+ el("updatedAt").textContent=current.updatedAt?"آخر تحديث: "+new Date(current.updatedAt).toLocaleString("ar-SY"):"المصدر: رسالة الأسعار المنشورة من شركة الاتحاد";
+ calculate();
+}
+async function refresh(){
+ try{
+  const response=await fetch(SERVER+"/msg",{cache:"no-store"});
+  if(!response.ok)throw new Error("تعذر الاتصال بخادم الأسعار");
+  const message=await response.text();
+  if(!message.trim())throw new Error("لا توجد رسالة أسعار حالياً");
+  const parsed=parseMessage(message);
+  const stamp=response.headers.get("X-Prices-Updated-At");
+  const changed=JSON.stringify(parsed)!==JSON.stringify({buys:current.buys,sells:current.sells});
+  current={...parsed,updatedAt:stamp||current.updatedAt};
+  if(changed||!el("rates").dataset.loaded){renderRates();el("rates").dataset.loaded="1"}
+  el("status").textContent="متصل — يتم تحديث الأسعار تلقائياً من قناة الشركة";
+  el("status").classList.remove("error");
+ }catch(error){
+  el("status").textContent=error.message||"تعذر تحميل الأسعار";
+  el("status").classList.add("error");
+ }
+}
+["amount","from","to"].forEach(id=>el(id).addEventListener("input",calculate));
+el("swap").addEventListener("click",()=>{const a=el("from").value;el("from").value=el("to").value;el("to").value=a;calculate()});
+document.querySelectorAll("[data-mode]").forEach(button=>button.addEventListener("click",()=>{mode=button.dataset.mode;document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b===button));calculate()}));
+refresh();setInterval(refresh,5000);
+</script>
+</body>
+</html>
