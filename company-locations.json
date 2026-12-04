@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "branches": [
+    {
+      "id": "shaar",
+      "name": "فرع الشعار",
+      "address": "حلب، الشعار، بعد مفرق سد اللوز، من طرف طريق الباب، مقابل فروج اسكندر أوغلو",
+      "lat": null,
+      "lng": null,
+      "updatedAt": null
+    },
+    {
+      "id": "nile",
+      "name": "فرع شارع النيل",
+      "address": "حلب، شارع النيل، قرب دوار النحاس",
+      "lat": null,
+      "lng": null,
+      "updatedAt": null
+    },
+    {
+      "id": "jamiliyeh",
+      "name": "فرع الجميلية",
+      "address": "حلب، الجميلية، قرب البريد بجانب القدموس",
+      "lat": null,
+      "lng": null,
+      "updatedAt": null
+    }
+  ]
+}
