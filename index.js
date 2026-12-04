@@ -941,6 +941,7 @@ const MARKET_ASSET_STORE_PATH = 'market-assets-history.json';
 let marketAssetHistory = [];
 let marketAssetHistoryReady = null;
 let marketAssetWriteQueue = Promise.resolve();
+let marketAssetWritePending = false;
 let lastMarketAssetSavedAt = 0;
 
 async function marketAssetStoreRequest(method, body) {
@@ -990,7 +991,8 @@ marketAssetHistoryReady = loadMarketAssetHistory();
 
 function recordMarketAssetSnapshot(markets) {
     const now = Date.now();
-    if (!Array.isArray(markets) || !markets.length || now - lastMarketAssetSavedAt < 5 * 60 * 1000) return;
+    if (!Array.isArray(markets) || !markets.length || marketAssetWritePending || now - lastMarketAssetSavedAt < 5 * 60 * 1000) return;
+    marketAssetWritePending = true;
     const snapshot = {
         updatedAt: new Date(now).toISOString(),
         markets: markets.map(item => ({
@@ -1032,6 +1034,7 @@ function recordMarketAssetSnapshot(markets) {
         }
     };
     marketAssetWriteQueue = marketAssetWriteQueue.then(write, write);
+    marketAssetWriteQueue = marketAssetWriteQueue.finally(() => { marketAssetWritePending = false; });
     marketAssetWriteQueue.catch(error => console.error('تعذر حفظ سجل المعادن والنفط:', error.message));
 }
 
