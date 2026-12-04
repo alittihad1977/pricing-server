@@ -18,6 +18,11 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 15px;position:sticky;top:0;padding:7px 0;background:rgba(11,27,61,.97);z-index:5}
 .tab{border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.045);color:#dce5f4;padding:12px 5px;font-size:14px;font-weight:bold}
 .tab.active{background:rgba(244,196,48,.14);border-color:var(--gold);color:var(--gold)}
+
+.market-subtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 15px}
+.market-subtab{border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.045);color:#dce5f4;padding:12px 7px;font-size:13px;font-weight:bold}
+.market-subtab.active{background:rgba(244,196,48,.14);border-color:var(--gold);color:var(--gold)}
+.market-subpanel{display:none}.market-subpanel.active{display:block}
 .panel{display:none}.panel.active{display:block}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 11px}
 .section-head h2{font-size:16px;margin:0}
@@ -66,6 +71,11 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 </nav>
 
 <section class="panel active" id="markets">
+<nav class="market-subtabs" aria-label="أقسام الأسواق">
+<button class="market-subtab active" type="button" data-market-tab="channel-prices">أسعار قناة الاتحاد</button>
+<button class="market-subtab" type="button" data-market-tab="global-markets">الذهب والفضة والنفط</button>
+</nav>
+<div class="market-subpanel active" id="channel-prices">
 <div class="section-head">
 <h2>أسعار العملات ومؤشرات السوق</h2>
 <small>حسب تحديثات قناة الاتحاد</small>
@@ -90,6 +100,8 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 </div>
 <p class="note">السعر الظاهر هو متوسط الشراء والمبيع لتسهيل متابعة الحركة. نسبة التغير والقمم والقيعان تُحسب من سجل تحديثات الأسعار المنشورة من الاتحاد، وليست أسعاراً من مصدر خارجي.</p>
 
+</div>
+<div class="market-subpanel" id="global-markets">
 <div class="metal-section">
  <div class="section-head">
   <h2>الذهب والفضة والنفط</h2>
@@ -99,6 +111,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
   <div class="status">جاري تحميل أسعار الذهب والفضة والنفط...</div>
  </div>
  <p id="metalHistoryStatus" class="metal-history">يتم تجهيز سجل حركة الأسعار.</p>
+</div>
 </div>
 </section>
 
@@ -360,9 +373,13 @@ async function refreshMetalMarkets(){
   document.getElementById("metalHistoryStatus").textContent="سنعيد المحاولة تلقائياً.";
  }
 }
-document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
- document.querySelectorAll(".tab").forEach(item=>item.classList.toggle("active",item===button));
- document.querySelectorAll(".panel").forEach(panel=>panel.classList.toggle("active",panel.id===button.dataset.tab));
+document.querySelectorAll("nav.tabs .tab").forEach(button=>button.addEventListener("click",()=>{
+ document.querySelectorAll("nav.tabs .tab").forEach(item=>item.classList.toggle("active",item===button));
+ document.querySelectorAll("main.page > .panel").forEach(panel=>panel.classList.toggle("active",panel.id===button.dataset.tab));
+}));
+document.querySelectorAll(".market-subtab").forEach(button=>button.addEventListener("click",()=>{
+ document.querySelectorAll(".market-subtab").forEach(item=>item.classList.toggle("active",item===button));
+ document.querySelectorAll(".market-subpanel").forEach(panel=>panel.classList.toggle("active",panel.id===button.dataset.marketTab));
 }));
 document.getElementById("baseCurrency").addEventListener("change",()=>{
  updateQuoteOptions();
