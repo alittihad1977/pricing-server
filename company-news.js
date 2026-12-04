@@ -739,8 +739,12 @@
                 font-size:7px;gap:2px;padding:0 3px;
                 white-space:nowrap;justify-content:center;overflow:hidden;
             }
-            #mobileMarketsContent .market-item > span:nth-last-child(-n+2){
+            #mobileMarketsContent .market-item > span:last-child{
                 display:none !important;
+            }
+            #mobileMarketsContent .market-item > span:nth-last-child(2){
+                display:inline-flex !important;
+                flex:0 0 auto;
             }
             #mobileMarketsContent .market-item + .market-item{
                 border-inline-start:1px solid rgba(244,196,48,.45);
