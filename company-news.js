@@ -101,6 +101,15 @@
         track.appendChild(item);
         setCompanyMode(!!itemData.isCompany);
 
+        // On phones, let the complete headline scroll through instead of clipping it.
+        let mobileScrollDuration = 0;
+        if(window.matchMedia && window.matchMedia('(max-width:600px)').matches){
+            const viewportWidth = track.parentElement ? track.parentElement.clientWidth : 0;
+            const contentWidth = item.scrollWidth;
+            mobileScrollDuration = Math.max(10000, ((contentWidth + viewportWidth) / 42) * 1000);
+            item.style.animationDuration = (mobileScrollDuration / 1000) + 's';
+        }
+
         companyNewsTimer = setTimeout(function(){
             if(typeof bottomMode === 'undefined' || bottomMode !== 'news') return;
 
@@ -121,7 +130,9 @@
 
                 renderCombinedNews();
             }, 800);
-        }, itemData.isCompany ? COMPANY_NEWS_DISPLAY_TIME : 7000);
+        }, mobileScrollDuration
+            ? Math.max(itemData.isCompany ? COMPANY_NEWS_DISPLAY_TIME : 7000, mobileScrollDuration + 1200)
+            : (itemData.isCompany ? COMPANY_NEWS_DISPLAY_TIME : 7000));
     }
 
     // Replace only the news rotation. Markets continue using the existing function.
@@ -581,9 +592,25 @@
                 padding:0 8px;
             }
             .news-item{
+                width:max-content;
+                min-width:max-content;
+                max-width:none;
+                justify-content:flex-start;
+                overflow:visible;
+                text-overflow:clip;
+                white-space:nowrap;
                 font-size:.74rem;
                 line-height:34px;
                 padding:0 8px;
+                will-change:transform;
+                animation-name:mobile-news-marquee;
+                animation-timing-function:linear;
+                animation-iteration-count:1;
+                animation-fill-mode:both;
+            }
+            @keyframes mobile-news-marquee{
+                from{transform:translateX(100%);}
+                to{transform:translateX(-100%);}
             }
         }
     `;
