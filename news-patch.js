@@ -53,7 +53,7 @@ async function loadNews() {
         const n = clean(item, feed.name);
         if (n.title) all.push(n);
       }
-      console.log('✅ News source OK:', feed.name);
+      console.log('✅ News source OK:', feed.name, '| articles:', items.length);
     } else {
       const message = result.reason && result.reason.message ? result.reason.message : String(result.reason);
       console.error('❌ News source failed:', message);
@@ -68,7 +68,9 @@ async function loadNews() {
     new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime()
   );
 
-  return unique.slice(0, 30);
+  const finalNews = unique.slice(0, 30);
+  console.log('📰 News API total articles:', finalNews.length);
+  return finalNews;
 }
 
 const originalGet = express.application.get;
