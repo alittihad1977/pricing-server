@@ -116,7 +116,9 @@
                 ? track.parentElement.clientWidth
                 : window.innerWidth;
             const contentWidth = Math.max(item.scrollWidth, item.getBoundingClientRect().width);
-            const travelDistance = contentWidth + viewportWidth;
+            // The keyframes move from -100% to +100% of the item width,
+            // so the actual travel distance is twice the rendered item width.
+            const travelDistance = contentWidth * 2;
             const pixelsPerSecond = 32;
             mobileScrollDuration = Math.max(12000, (travelDistance / pixelsPerSecond) * 1000);
             item.style.animationDuration = (mobileScrollDuration / 1000) + 's';
