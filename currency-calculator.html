@@ -36,6 +36,11 @@ select{font-weight:bold}
 .rate-row b{direction:ltr;color:#fff}
 .foot{font-size:.72rem;color:#9eabc1;text-align:center;line-height:1.6;margin-top:15px}
 @media(max-width:360px){body{padding-left:10px;padding-right:10px}.card{padding:13px}}
+
+.app-bottom-nav{position:fixed;right:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(50%);z-index:20;width:min(560px,calc(100% - 16px));display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:5px;background:rgba(8,21,47,.97);border:1px solid rgba(244,196,48,.32);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
+.app-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:0;border-radius:9px;background:transparent;color:#c4cee0;text-decoration:none;font:inherit;font-size:9px;font-weight:bold;min-width:0}
+.nav-icon{font-size:17px;line-height:1.1}.app-nav-item.active{background:rgba(244,196,48,.14);color:#f4c430}
+@media(max-width:380px){.app-nav-item{font-size:8px}.nav-icon{font-size:15px}}
 </style>
 </head>
 <body>
@@ -79,6 +84,16 @@ select{font-weight:bold}
  </section>
  <p class="foot">الحاسبة تقديرية وتعتمد آخر رسالة أسعار وصلت إلى النظام. قد تختلف نتيجة التحويل النهائي حسب السعر المعتمد عند تنفيذ العملية في الفرع.</p>
 </div>
+
+<nav class="app-bottom-nav" aria-label="التنقل الرئيسي">
+<a class="app-nav-item" href="./asd.html"><span class="nav-icon">⌂</span><span>الرئيسية</span></a>
+<a class="app-nav-item" href="./market-info.html"><span class="nav-icon">▥</span><span>الأسواق</span></a>
+<a class="app-nav-item" href="./news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
+<a class="app-nav-item active" href="./currency-calculator.html"><span class="nav-icon">🧮</span><span>الحاسبة</span></a>
+<a class="app-nav-item" href="./prayer-times.html"><span class="nav-icon">🕌</span><span>الصلاة</span></a>
+<a class="app-nav-item" href="./market-info.html#knowledge"><span class="nav-icon">ⓘ</span><span>معلومات</span></a>
+<a class="app-nav-item" href="./locations.html"><span class="nav-icon">📍</span><span>الموقع</span></a>
+</nav>
 <script>
 const SERVER="https://pricing-server-yjam.onrender.com";
 const pairs=[["USD","SYP","دولار / ليرة سورية"],["TRY","SYP","تركي / ليرة سورية"],["EUR","SYP","يورو / ليرة سورية"],["USD","TRY","دولار / ليرة تركية"],["EUR","USD","يورو / دولار"]];
