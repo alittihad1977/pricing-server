@@ -62,6 +62,14 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 .metal-chart-info{margin-right:auto;color:var(--muted);font-size:10px}
 .metal-interactive-chart{touch-action:pan-y}
 @media(max-width:390px){.page{padding:12px 9px}.row-main{gap:6px;grid-template-columns:minmax(0,1fr) auto auto}.asset-name strong{font-size:12px}.last-price{font-size:14px}.change{min-width:67px;font-size:11px;padding:6px}.row-details{gap:2px}.metric strong{font-size:10px}}
+
+/* Mobile app navigation */
+.app-bottom-nav{position:fixed;right:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(50%);z-index:20;width:min(520px,calc(100% - 20px));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;background:rgba(8,21,47,.97);border:1px solid rgba(244,196,48,.32);border-radius:15px;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
+.app-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:0;border-radius:10px;background:transparent;color:#c4cee0;text-decoration:none;font:inherit;font-size:10px;font-weight:bold;cursor:pointer}
+.app-nav-item .nav-icon{font-size:18px;line-height:1.1}
+.app-nav-item.active{background:rgba(244,196,48,.14);color:#f4c430}
+.page{padding-bottom:95px}
+
 </style>
 </head>
 <body>
@@ -151,6 +159,14 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 <span id="historyStatus">تحديث تلقائي كل 10 ثوانٍ</span>
 <button class="refresh" id="refreshButton" type="button">تحديث الآن ↻</button>
 </footer>
+
+<nav class="app-bottom-nav" aria-label="التنقل الرئيسي">
+ <a class="app-nav-item" href="./asd.html"><span class="nav-icon">⌂</span><span>الرئيسية</span></a>
+ <button class="app-nav-item active" type="button" data-main-nav="markets"><span class="nav-icon">▥</span><span>الأسواق</span></button>
+ <a class="app-nav-item" href="./company-news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
+ <button class="app-nav-item" type="button" data-main-nav="knowledge"><span class="nav-icon">ⓘ</span><span>معلومات</span></button>
+</nav>
+
 </main>
 <script>
 const SERVER="https://pricing-server-yjam.onrender.com";
@@ -468,6 +484,18 @@ async function refreshMetalMarkets(){
   document.getElementById("metalHistoryStatus").textContent="سنعيد المحاولة تلقائياً.";
  }
 }
+
+document.querySelectorAll("[data-main-nav]").forEach(button=>button.addEventListener("click",()=>{
+ const target=button.dataset.mainNav;
+ document.querySelectorAll("nav.tabs .tab").forEach(item=>item.classList.toggle("active",item.dataset.tab===target));
+ document.querySelectorAll("main.page > .panel").forEach(panel=>panel.classList.toggle("active",panel.id===target));
+ document.querySelectorAll(".app-nav-item[data-main-nav]").forEach(item=>item.classList.toggle("active",item===button));
+ if(target==="markets"){
+  document.querySelectorAll(".market-subtab").forEach(item=>item.classList.toggle("active",item.dataset.marketTab==="channel-prices"));
+  document.querySelectorAll(".market-subpanel").forEach(panel=>panel.classList.toggle("active",panel.id==="channel-prices"));
+ }
+}));
+
 document.querySelectorAll("nav.tabs .tab").forEach(button=>button.addEventListener("click",()=>{
  document.querySelectorAll("nav.tabs .tab").forEach(item=>item.classList.toggle("active",item===button));
  document.querySelectorAll("main.page > .panel").forEach(panel=>panel.classList.toggle("active",panel.id===button.dataset.tab));
