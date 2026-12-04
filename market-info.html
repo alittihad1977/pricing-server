@@ -50,7 +50,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 .formula{direction:ltr;text-align:center;color:var(--gold);font-weight:bold;font-size:13px;padding:10px;background:rgba(255,255,255,.04);border-radius:9px;margin-top:9px}
 .footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:15px;color:var(--muted);font-size:11px}
 .refresh{border:1px solid var(--line);background:transparent;color:var(--gold);border-radius:10px;padding:9px 12px;font-size:12px}
-@media(max-width:390px){.page{padding:12px 9px}.row-main{gap:6px;grid-template-columns:minmax(0,1fr) auto auto}.asset-name strong{font-size:12px}.last-price{font-size:14px}.change{min-width:67px;font-size:11px;padding:6px}.row-details{gap:2px}.metric strong{font-size:10px}}
+.metal-section{margin-top:22px;padding-top:15px;border-top:1px solid var(--line)}.metal-grid{display:grid;grid-template-columns:1fr;gap:9px}.metal-card{background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:14px;padding:13px}.metal-main{display:flex;align-items:center;justify-content:space-between;gap:10px}.metal-id{display:flex;align-items:center;gap:9px;min-width:0}.metal-id .asset-icon{width:36px;height:36px}.metal-title strong{display:block;font-size:14px}.metal-title small{display:block;color:var(--muted);font-size:10px;margin-top:4px;direction:ltr}.metal-price{text-align:left;direction:ltr;font-size:18px;font-weight:bold;font-variant-numeric:tabular-nums}.metal-change{display:inline-block;margin-top:8px;direction:ltr;font-size:11px;font-weight:bold;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05)}.metal-details{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:11px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}.metal-source{display:flex;justify-content:space-between;gap:8px;margin-top:9px;color:var(--muted);font-size:10px}.metal-history{margin:8px 2px 0;color:var(--muted);font-size:10px;line-height:1.7}@media(max-width:390px){.page{padding:12px 9px}.row-main{gap:6px;grid-template-columns:minmax(0,1fr) auto auto}.asset-name strong{font-size:12px}.last-price{font-size:14px}.change{min-width:67px;font-size:11px;padding:6px}.row-details{gap:2px}.metric strong{font-size:10px}}
 </style>
 </head>
 <body>
@@ -89,6 +89,17 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 <div class="status">جاري تحميل سجل أسعار الاتحاد...</div>
 </div>
 <p class="note">السعر الظاهر هو متوسط الشراء والمبيع لتسهيل متابعة الحركة. نسبة التغير والقمم والقيعان تُحسب من سجل تحديثات الأسعار المنشورة من الاتحاد، وليست أسعاراً من مصدر خارجي.</p>
+
+<div class="metal-section">
+ <div class="section-head">
+  <h2>الذهب والفضة والنفط</h2>
+  <small>مؤشرات عالمية · BiQuote</small>
+ </div>
+ <div id="metalMarketList" class="metal-grid">
+  <div class="status">جاري تحميل أسعار الذهب والفضة والنفط...</div>
+ </div>
+ <p id="metalHistoryStatus" class="metal-history">يتم تجهيز سجل حركة الأسعار.</p>
+</div>
 </section>
 
 <section class="panel" id="knowledge">
@@ -106,6 +117,10 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 <div class="card">
 <div class="info-title">أعلى وأدنى سعر</div>
 <div class="info-text">أعلى وأدنى متوسط سعر مسجلين ضمن التحديثات المتوفرة في الفترة المعروضة. تتوسع دقة المؤشر كلما تراكمت تحديثات أكثر في سجل القناة.</div>
+</div>
+<div class="card">
+<div class="info-title">الذهب والفضة والنفط</div>
+<div class="info-text">تُعرض أسعار الذهب والفضة والنفط من مصدر BiQuote بشكل مستقل عن أزواج العملات المحلية التي تعتمد على تحديثات قناة الاتحاد. تظهر نسبة التغير اليومية وأعلى وأدنى سعر كما يوفّرها المصدر، ويجري حفظ عينة دورية لتجميع سجل حركة مستقل.</div>
 </div>
 <div class="card">
 <div class="info-title">اتجاه الحركة</div>
@@ -283,6 +298,68 @@ async function refreshMarkets(){
   document.getElementById("historyStatus").textContent="تعذر تحديث البيانات";
  }
 }
+
+function renderMetalMarkets(data,history){
+ const root=document.getElementById("metalMarketList");
+ const markets=Array.isArray(data&&data.markets)?data.markets:[];
+ if(!markets.length){
+  root.innerHTML='<div class="status">أسعار الذهب والفضة والنفط غير متاحة حالياً.</div>';
+  return;
+ }
+ root.innerHTML="";
+ const labels={XAUUSD:{name:"الذهب",icon:"🥇",unit:"USD / أونصة"},XAGUSD:{name:"الفضة",icon:"🥈",unit:"USD / أونصة"},USOIL:{name:"النفط",icon:"🛢️",unit:"USD / برميل"}};
+ markets.forEach(item=>{
+  const meta=labels[item.symbol]||{name:item.name||item.symbol,icon:"📈",unit:"USD"};
+  const card=document.createElement("article");card.className="metal-card";
+  const main=document.createElement("div");main.className="metal-main";
+  const id=document.createElement("div");id.className="metal-id";
+  const icon=document.createElement("div");icon.className="asset-icon";icon.textContent=meta.icon;
+  const title=document.createElement("div");title.className="metal-title";
+  const strong=document.createElement("strong");strong.textContent=meta.name;
+  const ticker=document.createElement("small");ticker.textContent=item.symbol+" · "+meta.unit;
+  title.append(strong,ticker);id.append(icon,title);
+  const price=document.createElement("div");price.className="metal-price";price.textContent=formatPrice(Number(item.price));
+  main.append(id,price);
+  const change=document.createElement("div");const pct=Number(item.dayDiffPercent)||0;
+  change.className="metal-change "+(pct>0?"positive":pct<0?"negative":"neutral");
+  change.textContent=(pct>0?"▲ +":pct<0?"▼ ":"— ")+pct.toFixed(2)+"% اليوم";
+  const details=document.createElement("div");details.className="metal-details";
+  details.append(
+   makeMetric("أعلى",formatPrice(Number(item.high))),
+   makeMetric("أدنى",formatPrice(Number(item.low))),
+   makeMetric("اتجاه",item.direction==="UP"?"صاعد":item.direction==="DOWN"?"هابط":"مستقر")
+  );
+  const bottom=document.createElement("div");bottom.className="metal-source";
+  const source=document.createElement("span");source.textContent="المصدر: "+(item.source||"BiQuote");
+  const updated=document.createElement("span");updated.textContent=dateLabel(data.updated||item.timestamp);
+  bottom.append(source,updated);
+  card.append(main,change,details,bottom);root.appendChild(card);
+ });
+ const count=Array.isArray(history)?history.length:0;
+ document.getElementById("metalHistoryStatus").textContent=count
+  ?"سجل الحركة قيد التجميع: "+count+" عينات محفوظة، وتُضاف عينة دورية كل 5 دقائق تقريباً."
+  :"بدأنا تجميع سجل الحركة؛ ستظهر بيانات المخطط بعد تراكم العينات.";
+}
+async function refreshMetalMarkets(){
+ const root=document.getElementById("metalMarketList");
+ try{
+  const [marketResponse,historyResponse]=await Promise.all([
+   fetch(SERVER+"/markets",{cache:"no-store"}),
+   fetch(SERVER+"/markets-history",{cache:"no-store"})
+  ]);
+  if(!marketResponse.ok)throw new Error("Markets HTTP "+marketResponse.status);
+  const data=await marketResponse.json();
+  let history=[];
+  if(historyResponse.ok){
+   const historyData=await historyResponse.json();
+   history=historyData.history||[];
+  }
+  renderMetalMarkets(data,history);
+ }catch(error){
+  root.innerHTML='<div class="status">تعذر تحميل مؤشرات الذهب والفضة والنفط حالياً.</div>';
+  document.getElementById("metalHistoryStatus").textContent="سنعيد المحاولة تلقائياً.";
+ }
+}
 document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
  document.querySelectorAll(".tab").forEach(item=>item.classList.toggle("active",item===button));
  document.querySelectorAll(".panel").forEach(panel=>panel.classList.toggle("active",panel.id===button.dataset.tab));
@@ -296,8 +373,8 @@ document.getElementById("quoteCurrency").addEventListener("change",()=>{
  refreshMarkets();
 });
 updateQuoteOptions("SYP");
-document.getElementById("refreshButton").addEventListener("click",refreshMarkets);
-refreshMarkets();setInterval(refreshMarkets,30000);
+document.getElementById("refreshButton").addEventListener("click",()=>{refreshMarkets();refreshMetalMarkets();});
+refreshMarkets();refreshMetalMarkets();setInterval(()=>{refreshMarkets();refreshMetalMarkets();},30000);
 </script>
 </body>
 </html>
