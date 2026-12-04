@@ -142,7 +142,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 </section>
 
 <footer class="footer">
-<span id="historyStatus">تحديث تلقائي كل 30 ثانية</span>
+<span id="historyStatus">تحديث تلقائي كل 10 ثوانٍ</span>
 <button class="refresh" id="refreshButton" type="button">تحديث الآن ↻</button>
 </footer>
 </main>
@@ -312,6 +312,53 @@ async function refreshMarkets(){
  }
 }
 
+function makeMetalAreaChart(series,symbol){
+ const wrap=document.createElement("div");
+ const heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · آخر العينات";
+ wrap.appendChild(heading);
+ if(series.length<2){
+  const empty=document.createElement("div");empty.className="chart-empty";
+  empty.textContent=series.length===1
+   ?"تم حفظ عينة واحدة؛ يظهر المخطط بعد العينة التالية."
+   :"يتم تجميع بيانات الحركة؛ ستظهر الرسمة بعد حفظ عينتين.";
+  wrap.appendChild(empty);return wrap;
+ }
+ const points=series.slice(-60),values=points.map(point=>point.value);
+ const min=Math.min(...values),max=Math.max(...values);
+ const range=max-min||Math.max(Math.abs(max)*0.00001,0.00001);
+ const left=9,right=331,top=12,bottom=104;
+ const x=i=>left+(i/(points.length-1))*(right-left);
+ const y=value=>bottom-((value-min)/range)*(bottom-top);
+ const coords=points.map((point,i)=>[x(i),y(point.value)]);
+ const linePath=coords.map((point,i)=>(i?"L":"M")+point[0].toFixed(2)+" "+point[1].toFixed(2)).join(" ");
+ const areaPath=linePath+" L "+right+" "+bottom+" L "+left+" "+bottom+" Z";
+ const rising=values[values.length-1]>=values[0];
+ const color=rising?"#20c997":"#ff7278";
+ const gradientId="metalAreaGradient"+String(symbol).replace(/[^a-zA-Z0-9]/g,"");
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 340 130");svg.setAttribute("role","img");
+ svg.setAttribute("aria-label","مخطط خطي لحركة "+symbol);
+ const defs=document.createElementNS("http://www.w3.org/2000/svg","defs");
+ const gradient=document.createElementNS("http://www.w3.org/2000/svg","linearGradient");
+ gradient.setAttribute("id",gradientId);gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","0");gradient.setAttribute("y2","1");
+ const stopTop=document.createElementNS("http://www.w3.org/2000/svg","stop");stopTop.setAttribute("offset","0%");stopTop.setAttribute("stop-color",color);stopTop.setAttribute("stop-opacity",".32");
+ const stopBottom=document.createElementNS("http://www.w3.org/2000/svg","stop");stopBottom.setAttribute("offset","100%");stopBottom.setAttribute("stop-color",color);stopBottom.setAttribute("stop-opacity","0");
+ gradient.append(stopTop,stopBottom);defs.appendChild(gradient);svg.appendChild(defs);
+ [0,.5,1].forEach(r=>{
+  const grid=document.createElementNS("http://www.w3.org/2000/svg","line");
+  grid.setAttribute("x1",String(left));grid.setAttribute("x2",String(right));grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));
+  grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);
+ });
+ const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",areaPath);area.setAttribute("fill","url(#"+gradientId+")");svg.appendChild(area);
+ const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.4");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
+ const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");
+ dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.5");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
+ wrap.appendChild(svg);
+ const legend=document.createElement("div");legend.className="row-time";legend.style.marginTop="5px";
+ legend.textContent="آخر "+points.length+" عينة · تُحفظ عينة كل 5 دقائق تقريباً.";
+ wrap.appendChild(legend);
+ return wrap;
+}
 function renderMetalMarkets(data,history){
  const root=document.getElementById("metalMarketList");
  const markets=Array.isArray(data&&data.markets)?data.markets:[];
@@ -324,6 +371,11 @@ function renderMetalMarkets(data,history){
  markets.forEach(item=>{
   const meta=labels[item.symbol]||{name:item.name||item.symbol,icon:"📈",unit:"USD"};
   const card=document.createElement("article");card.className="metal-card";
+  const series=(Array.isArray(history)?history:[]).map(snapshot=>{
+   const point=(Array.isArray(snapshot.markets)?snapshot.markets:[]).find(entry=>entry.symbol===item.symbol);
+   return point?{value:Number(point.price),time:snapshot.updatedAt}:null;
+  }).filter(point=>point&&Number.isFinite(point.value)&&point.value>0);
+  const chart=makeMetalAreaChart(series,item.symbol);
   const main=document.createElement("div");main.className="metal-main";
   const id=document.createElement("div");id.className="metal-id";
   const icon=document.createElement("div");icon.className="asset-icon";icon.textContent=meta.icon;
@@ -346,12 +398,14 @@ function renderMetalMarkets(data,history){
   const source=document.createElement("span");source.textContent="المصدر: "+(item.source||"BiQuote");
   const updated=document.createElement("span");updated.textContent=dateLabel(data.updated||item.timestamp);
   bottom.append(source,updated);
-  card.append(main,change,details,bottom);root.appendChild(card);
+  card.append(main,change,chart,details,bottom);root.appendChild(card);
  });
  const count=Array.isArray(history)?history.length:0;
- document.getElementById("metalHistoryStatus").textContent=count
-  ?"سجل الحركة قيد التجميع: "+count+" عينات محفوظة، وتُضاف عينة دورية كل 5 دقائق تقريباً."
-  :"بدأنا تجميع سجل الحركة؛ ستظهر بيانات المخطط بعد تراكم العينات.";
+ document.getElementById("metalHistoryStatus").textContent=count>=2
+  ?"المخططات تعرض آخر العينات المحفوظة · عينة جديدة كل 5 دقائق تقريباً · تحديث الأسعار كل 10 ثوانٍ."
+  :count===1
+   ?"تم حفظ أول عينة؛ سيظهر المخطط بعد العينة التالية خلال نحو 5 دقائق."
+   :"بدأ تجميع سجل الحركة؛ سيظهر المخطط بعد حفظ عينتين بفاصل يقارب 5 دقائق.";
 }
 async function refreshMetalMarkets(){
  const root=document.getElementById("metalMarketList");
@@ -391,7 +445,7 @@ document.getElementById("quoteCurrency").addEventListener("change",()=>{
 });
 updateQuoteOptions("SYP");
 document.getElementById("refreshButton").addEventListener("click",()=>{refreshMarkets();refreshMetalMarkets();});
-refreshMarkets();refreshMetalMarkets();setInterval(()=>{refreshMarkets();refreshMetalMarkets();},30000);
+refreshMarkets();refreshMetalMarkets();setInterval(()=>{refreshMarkets();refreshMetalMarkets();},10000);
 </script>
 </body>
 </html>
