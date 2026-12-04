@@ -565,6 +565,27 @@
                 height:84px;
             }
         }
+        /* Mobile-only polish: keep QR codes on large displays, not phones. */
+        @media screen and (max-width:600px){
+            #boardQrCode,
+            #whatsappQrCode,
+            #telegramQrCode{
+                display:none !important;
+            }
+            .bottom-bar{
+                height:34px;
+                bottom:5px;
+            }
+            .bottom-title{
+                font-size:.72rem;
+                padding:0 8px;
+            }
+            .news-item{
+                font-size:.74rem;
+                line-height:34px;
+                padding:0 8px;
+            }
+        }
     `;
     document.head.appendChild(style);
 
