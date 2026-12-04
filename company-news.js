@@ -105,7 +105,10 @@
             // Company news uses a calmer reading speed; leave the general ticker unchanged.
             const pixelsPerSecond = id === 'mobileCompanyText' ? 34 : 64;
             const duration = Math.max(12, oneCopyWidth / pixelsPerSecond);
-            node.style.animation = 'mobile-continuous-marquee ' + duration + 's linear infinite';
+            const animationName = id === 'mobileCompanyText'
+                ? 'mobile-continuous-marquee'
+                : 'mobile-general-marquee';
+            node.style.animation = animationName + ' ' + duration + 's linear infinite';
         }
     }
 
@@ -713,7 +716,8 @@
                 flex:1;min-width:0;height:100%;overflow:hidden;position:relative;
                 display:flex;align-items:center;color:#fff;
             }
-            .mobile-company-row .mobile-news-window{
+            .mobile-company-row .mobile-news-window,
+            .mobile-general-row .mobile-news-window{
                 direction:ltr;
                 justify-content:flex-start;
             }
@@ -758,6 +762,10 @@
             @keyframes mobile-continuous-marquee{
                 from{transform:translateX(-50%);}
                 to{transform:translateX(0);}
+            }
+            @keyframes mobile-general-marquee{
+                from{transform:translateX(0);}
+                to{transform:translateX(-50%);}
             }
         }
         /* Mobile-only polish: keep QR codes on large displays, not phones. */
