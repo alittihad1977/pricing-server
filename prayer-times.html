@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3d">
+<title>أوقات الصلاة | الاتحاد</title>
+<style>
+:root{color-scheme:dark;--navy:#0b1b3d;--gold:#f4c430;--muted:#aebbd2;--line:rgba(244,196,48,.24);--panel:rgba(20,40,77,.88)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,rgba(31,60,136,.38),transparent 48%),linear-gradient(180deg,#0b1b3d,#071329);color:#fff;font-family:Arial,sans-serif}
+.page{width:min(560px,100%);margin:auto;padding:16px 13px 104px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.back{color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12px;white-space:nowrap}
+.brand{flex:1;text-align:center}.brand strong{display:block;color:var(--gold);font-size:21px}.brand small{color:var(--muted);font-size:11px}
+.intro{text-align:center;margin:12px 0 17px}.intro h1{font-size:21px;margin:0 0 7px;color:#fff}.intro p{margin:0;color:var(--muted);font-size:12px;line-height:1.7}
+.date-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:13px;margin-bottom:12px}
+.date-text{font-size:13px;font-weight:bold}.date-hijri{font-size:11px;color:var(--muted);margin-top:5px}
+.clock{font-size:18px;color:var(--gold);font-weight:bold;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
+.next-card{position:relative;overflow:hidden;padding:18px 16px;border:1px solid rgba(244,196,48,.48);border-radius:16px;background:linear-gradient(135deg,rgba(244,196,48,.16),rgba(20,40,77,.94) 62%);margin-bottom:15px;text-align:center}
+.next-label{font-size:12px;color:var(--muted)}.next-name{font-size:25px;font-weight:bold;color:var(--gold);margin:8px 0}.next-time{font-size:20px;font-weight:bold;direction:ltr}.remaining{font-size:13px;color:#fff;margin-top:8px;direction:ltr;font-variant-numeric:tabular-nums}
+.section-title{font-size:14px;font-weight:bold;margin:18px 3px 10px;color:var(--gold)}
+.prayer-list{display:flex;flex-direction:column;gap:8px}
+.prayer-row{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;background:var(--panel);border:1px solid rgba(255,255,255,.07);border-radius:12px}
+.prayer-row.next{border-color:rgba(244,196,48,.7);background:rgba(244,196,48,.11)}
+.prayer-name{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:bold}.prayer-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:rgba(244,196,48,.12);font-size:16px}
+.prayer-time{font-size:16px;font-weight:bold;color:#fff;direction:ltr;font-variant-numeric:tabular-nums}
+.status{padding:18px 12px;text-align:center;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:12px;line-height:1.8}
+.footer-note{text-align:center;color:var(--muted);font-size:10px;line-height:1.8;margin:13px 4px}
+.refresh{display:block;margin:12px auto 0;border:1px solid var(--line);background:rgba(244,196,48,.08);color:var(--gold);border-radius:10px;padding:9px 16px;font:inherit;font-size:12px}
+.app-bottom-nav{position:fixed;right:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(50%);z-index:20;width:min(560px,calc(100% - 16px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:5px;background:rgba(8,21,47,.97);border:1px solid rgba(244,196,48,.32);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
+.app-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:0;border-radius:9px;background:transparent;color:#c4cee0;text-decoration:none;font:inherit;font-size:9px;font-weight:bold;min-width:0}
+.nav-icon{font-size:17px;line-height:1.1}.app-nav-item.active{background:rgba(244,196,48,.14);color:var(--gold)}
+@media(max-width:360px){.page{padding-left:9px;padding-right:9px}.app-nav-item{font-size:8px}.nav-icon{font-size:16px}.prayer-time{font-size:15px}}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="top"><a class="back" href="./asd.html">الرئيسية</a><div class="brand"><strong>الاتحاد</strong><small>شركة الاتحاد للصرافة والحوالات المالية</small></div></header>
+<section class="intro"><h1>🕌 أوقات الصلاة</h1><p>مواقيت الصلاة اليومية في مدينة حلب</p></section>
+<section class="date-card"><div><div class="date-text" id="gregorianDate">جاري تحميل التاريخ...</div><div class="date-hijri" id="hijriDate">—</div></div><div class="clock" id="liveClock">--:--:--</div></section>
+<section class="next-card" aria-live="polite"><div class="next-label">الصلاة القادمة</div><div class="next-name" id="nextPrayerName">جاري تحميل المواقيت</div><div class="next-time" id="nextPrayerTime">--:--</div><div class="remaining" id="countdown">--:--:--</div></section>
+<div class="section-title">مواقيت اليوم</div>
+<div id="prayerList" class="prayer-list"><div class="status">جاري جلب مواقيت الصلاة لحلب...</div></div>
+<div class="footer-note">الموقع: حلب · طريقة الحساب: رابطة العالم الإسلامي (MWL)<br>قد تختلف المواقيت دقائق قليلة عن التقويم المحلي المعتمد.</div>
+<button class="refresh" id="refreshButton" type="button">تحديث المواقيت ↻</button>
+</main>
+<nav class="app-bottom-nav" aria-label="التنقل الرئيسي">
+<a class="app-nav-item" href="./asd.html"><span class="nav-icon">⌂</span><span>الرئيسية</span></a>
+<a class="app-nav-item" href="./market-info.html"><span class="nav-icon">▥</span><span>الأسواق</span></a>
+<a class="app-nav-item" href="./news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
+<a class="app-nav-item active" href="./prayer-times.html"><span class="nav-icon">🕌</span><span>الصلاة</span></a>
+<a class="app-nav-item" href="./market-info.html#knowledge"><span class="nav-icon">ⓘ</span><span>معلومات</span></a>
+</nav>
+<script>
+const PRAYERS=[["Fajr","الفجر","🌅"],["Dhuhr","الظهر","☀️"],["Asr","العصر","🌤️"],["Maghrib","المغرب","🌇"],["Isha","العشاء","🌙"]];
+let schedule=[],loadedAt=0,loading=false;
+function damascusDate(offset){
+ const now=new Date(Date.now()+offset*86400000);
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Damascus",day:"2-digit",month:"2-digit",year:"numeric"}).formatToParts(now);
+ const v={};parts.forEach(p=>v[p.type]=p.value);
+ return {api:v.day+"-"+v.month+"-"+v.year,iso:v.year+"-"+v.month+"-"+v.day};
+}
+function timestamp(date,time){
+ const m=String(time||"").match(/(\d{1,2}):(\d{2})/);
+ return m?new Date(date+"T"+m[1].padStart(2,"0")+":"+m[2]+":00+03:00").getTime():null;
+}
+function cleanTime(value){const m=String(value||"").match(/(\d{1,2}:\d{2})/);return m?m[1]:"—"}
+function formatClock(ts){return new Intl.DateTimeFormat("ar-SY",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Damascus"}).format(new Date(ts))}
+function updateDate(){
+ const now=new Date();
+ document.getElementById("liveClock").textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,timeZone:"Asia/Damascus"}).format(now);
+ document.getElementById("gregorianDate").textContent=new Intl.DateTimeFormat("ar-SY",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Damascus"}).format(now);
+ document.getElementById("hijriDate").textContent=new Intl.DateTimeFormat("ar-SY-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Damascus"}).format(now)+" هـ";
+}
+function render(){
+ const now=Date.now(),next=schedule.find(p=>p.timestamp>now);
+ const list=document.getElementById("prayerList");
+ if(!schedule.length){list.innerHTML='<div class="status">لم نتمكن من تحميل المواقيت. تحقق من اتصال الإنترنت وحاول مجدداً.</div>';return}
+ const today=schedule.filter(p=>p.date===damascusDate(0).iso);
+ list.replaceChildren();
+ today.forEach(p=>{
+  const row=document.createElement("div");row.className="prayer-row"+(next&&p.key===next.key?" next":"");
+  const name=document.createElement("div");name.className="prayer-name";
+  const icon=document.createElement("span");icon.className="prayer-icon";icon.textContent=p.icon;
+  const label=document.createElement("span");label.textContent=p.label;name.append(icon,label);
+  const time=document.createElement("span");time.className="prayer-time";time.textContent=formatClock(p.timestamp);
+  row.append(name,time);list.appendChild(row);
+ });
+ if(next){
+  document.getElementById("nextPrayerName").textContent=next.label;
+  document.getElementById("nextPrayerTime").textContent=formatClock(next.timestamp);
+  const sec=Math.max(0,Math.floor((next.timestamp-now)/1000));
+  document.getElementById("countdown").textContent=[Math.floor(sec/3600),Math.floor(sec%3600/60),sec%60].map(x=>String(x).padStart(2,"0")).join(":")+" متبقي";
+ }else{
+  document.getElementById("nextPrayerName").textContent="اكتملت صلوات اليوم";
+  document.getElementById("nextPrayerTime").textContent="—";
+  document.getElementById("countdown").textContent="نسأل الله القبول";
+ }
+}
+async function load(){
+ if(loading)return;loading=true;
+ document.getElementById("refreshButton").disabled=true;
+ try{
+  const days=[damascusDate(0),damascusDate(1)];
+  const results=await Promise.all(days.map(async d=>{
+   const url="https://api.aladhan.com/v1/timings/"+d.api+"?latitude=36.2021&longitude=37.1343&method=3&school=0";
+   const response=await fetch(url,{cache:"no-store"});
+   if(!response.ok)throw Error("Prayer API "+response.status);
+   const payload=await response.json();
+   if(payload.code!==200||!payload.data?.timings)throw Error("Invalid prayer data");
+   return {date:d.iso,timings:payload.data.timings};
+  }));
+  schedule=[];
+  results.forEach(day=>PRAYERS.forEach(([key,label,icon])=>{
+   const ts=timestamp(day.date,day.timings[key]);
+   if(ts!==null)schedule.push({key,label,icon,date:day.date,timestamp:ts});
+  }));
+  schedule.sort((a,b)=>a.timestamp-b.timestamp);loadedAt=Date.now();render();
+ }catch(error){
+  console.warn("Prayer times unavailable",error);
+  if(!schedule.length)document.getElementById("prayerList").innerHTML='<div class="status">تعذر جلب المواقيت حالياً. اضغط تحديث للمحاولة مجدداً.</div>';
+ }finally{loading=false;document.getElementById("refreshButton").disabled=false}
+}
+document.getElementById("refreshButton").addEventListener("click",load);
+updateDate();load();
+setInterval(()=>{updateDate();render();if(Date.now()-loadedAt>6*60*60*1000)load()},1000);
+</script>
+</body>
+</html>
