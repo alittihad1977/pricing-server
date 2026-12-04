@@ -933,6 +933,117 @@ let marketsCacheTime = 0;
 const MARKETS_CACHE_TIME =
     15 * 1000;
 
+/* =====================================================
+   حفظ سجل الذهب والفضة والنفط
+   ===================================================== */
+
+const MARKET_ASSET_STORE_PATH = 'market-assets-history.json';
+let marketAssetHistory = [];
+let marketAssetHistoryReady = null;
+let marketAssetWriteQueue = Promise.resolve();
+let lastMarketAssetSavedAt = 0;
+
+async function marketAssetStoreRequest(method, body) {
+    if (!PRICE_STORE_TOKEN) throw new Error('GITHUB_TOKEN is missing for market asset history');
+    const url = `https://api.github.com/repos/${PRICE_STORE_REPO}/contents/${MARKET_ASSET_STORE_PATH}?ref=${PRICE_STORE_BRANCH}`;
+    const response = await fetch(url, {
+        method,
+        headers: {
+            Authorization: `Bearer ${PRICE_STORE_TOKEN}`,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            'User-Agent': 'Al-Ittihad-Pricing-Server'
+        },
+        body: body ? JSON.stringify(body) : undefined
+    });
+    const raw = await response.text();
+    let data = {};
+    try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
+    if (!response.ok) {
+        const error = new Error(data.message || `GitHub HTTP ${response.status}`);
+        error.status = response.status;
+        throw error;
+    }
+    return data;
+}
+
+async function loadMarketAssetHistory() {
+    try {
+        const saved = await marketAssetStoreRequest('GET');
+        const decoded = Buffer.from(String(saved.content || '').replace(/\\s/g, ''), 'base64').toString('utf8');
+        const data = JSON.parse(decoded || '{}');
+        marketAssetHistory = Array.isArray(data.history) ? data.history : [];
+        const last = marketAssetHistory[marketAssetHistory.length - 1];
+        lastMarketAssetSavedAt = last && last.updatedAt ? new Date(last.updatedAt).getTime() : 0;
+        console.log('تم تحميل سجل الذهب والفضة والنفط:', marketAssetHistory.length);
+    } catch (error) {
+        if (error.status === 404) {
+            marketAssetHistory = [];
+            console.log('سجل الذهب والفضة والنفط سيبدأ من أول تحديث');
+        } else {
+            console.error('تعذر تحميل سجل المعادن والنفط:', error.message);
+        }
+    }
+}
+
+marketAssetHistoryReady = loadMarketAssetHistory();
+
+function recordMarketAssetSnapshot(markets) {
+    const now = Date.now();
+    if (!Array.isArray(markets) || !markets.length || now - lastMarketAssetSavedAt < 5 * 60 * 1000) return;
+    const snapshot = {
+        updatedAt: new Date(now).toISOString(),
+        markets: markets.map(item => ({
+            symbol: item.symbol,
+            name: item.name,
+            price: item.price,
+            bid: item.bid,
+            ask: item.ask,
+            dayDiffPercent: item.dayDiffPercent,
+            high: item.high,
+            low: item.low,
+            direction: item.direction,
+            source: item.source || 'BiQuote'
+        }))
+    };
+    const write = async () => {
+        await marketAssetHistoryReady;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+                const current = await marketAssetStoreRequest('GET');
+                const saved = JSON.parse(Buffer.from(String(current.content || '').replace(/\\s/g, ''), 'base64').toString('utf8') || '{}');
+                const history = Array.isArray(saved.history) ? [...saved.history] : [];
+                history.push(snapshot);
+                const trimmed = history.slice(-500);
+                const content = Buffer.from(JSON.stringify({ version: 1, history: trimmed }, null, 2), 'utf8').toString('base64');
+                await marketAssetStoreRequest('PUT', {
+                    message: 'Save gold silver and oil market history',
+                    content,
+                    sha: current.sha,
+                    branch: PRICE_STORE_BRANCH
+                });
+                marketAssetHistory = trimmed;
+                lastMarketAssetSavedAt = now;
+                return;
+            } catch (error) {
+                if ((error.status === 409 || error.status === 422) && attempt < 3) continue;
+                throw error;
+            }
+        }
+    };
+    marketAssetWriteQueue = marketAssetWriteQueue.then(write, write);
+    marketAssetWriteQueue.catch(error => console.error('تعذر حفظ سجل المعادن والنفط:', error.message));
+}
+
+app.get('/markets-history', async (req, res) => {
+    await marketAssetHistoryReady;
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.json({ success: true, history: marketAssetHistory.slice(-500) });
+});
+
+
 
 /* =====================================================
    جلب أصل من BiQuote
@@ -1222,6 +1333,8 @@ app.get(
                     results
 
             };
+
+            recordMarketAssetSnapshot(results);
 
             marketsCacheTime =
                 now;
