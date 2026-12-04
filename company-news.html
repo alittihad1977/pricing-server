@@ -183,6 +183,8 @@ async function login(){
         document.getElementById('loginCard').classList.add('hidden');
         document.getElementById('app').classList.remove('hidden');
         renderList(data.items||[]);
+        initBranchMap();
+        await loadBranchLocations();
         await refreshImages();
         setStatus('تم الدخول بنجاح');
     }catch(error){alert('فشل الدخول: '+error.message);}
