@@ -4,176 +4,213 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1b3d">
-<title>معلومات السوق | الاتحاد</title>
+<title>الأسواق | الاتحاد</title>
 <style>
-:root{color-scheme:dark;--navy:#0b1b3d;--panel:#14284d;--gold:#f4c430;--muted:#aebbd2;--line:rgba(244,196,48,.22)}
+:root{color-scheme:dark;--navy:#0b1b3d;--panel:#14284d;--gold:#f4c430;--muted:#aebbd2;--line:rgba(244,196,48,.2);--green:#20c997;--red:#ff7278}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f);color:#fff;font-family:Arial,sans-serif}
-.page{width:min(720px,100%);margin:auto;padding:16px 13px 30px}
-.top{display:flex;align-items:center;gap:10px;margin-bottom:17px}
+.page{width:min(760px,100%);margin:auto;padding:15px 12px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:15px}
 .back{color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:11px;padding:9px 11px;font-size:12px;white-space:nowrap}
 .brand{flex:1;text-align:center}
 .brand strong{display:block;color:var(--gold);font-size:21px}
 .brand small{color:var(--muted);font-size:11px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:0 0 16px;position:sticky;top:0;padding:7px 0;background:rgba(11,27,61,.96);z-index:5}
-.tab{border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.045);color:#dce5f4;padding:12px 5px;font-size:13px;font-weight:bold}
-.tab.active{background:rgba(244,196,48,.15);border-color:var(--gold);color:var(--gold)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 15px;position:sticky;top:0;padding:7px 0;background:rgba(11,27,61,.97);z-index:5}
+.tab{border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.045);color:#dce5f4;padding:12px 5px;font-size:14px;font-weight:bold}
+.tab.active{background:rgba(244,196,48,.14);border-color:var(--gold);color:var(--gold)}
 .panel{display:none}.panel.active{display:block}
-.section-title{font-size:16px;margin:8px 2px 10px;color:#fff}
-.card{background:rgba(20,40,77,.94);border:1px solid var(--line);border-radius:15px;padding:13px;margin:10px 0;box-shadow:0 8px 22px rgba(0,0,0,.12)}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:12px 7px;text-align:center;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}
-th{color:var(--gold);font-weight:bold}
-td{font-variant-numeric:tabular-nums}
-.pair{text-align:right;color:#edf2fa;font-weight:bold}
-.value{direction:ltr;font-weight:bold}
-.market-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.asset{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:13px 6px;text-align:center;min-width:0}
-.asset .icon{font-size:23px}
-.asset .name{font-size:12px;color:var(--muted);margin:5px 0}
-.asset .price{font-size:clamp(14px,4vw,18px);font-weight:bold;direction:ltr;white-space:nowrap}
-.asset .change{font-size:12px;margin-top:6px}
-.up{color:#43d49a}.down{color:#ff7b75}.flat{color:#c6d0df}
-.meta{color:var(--muted);font-size:11px;margin-top:10px;text-align:center;line-height:1.6}
-.status{color:var(--muted);font-size:12px;text-align:center;padding:12px;grid-column:1/-1}
-.tip{padding:15px}
-.tip-title{color:var(--gold);font-weight:bold;font-size:15px;margin-bottom:9px}
-.tip-text{line-height:1.9;font-size:14px;color:#edf2fa}
-.source-note{font-size:11px;color:var(--muted);line-height:1.7;margin:8px 2px 0}
-.footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;color:var(--muted);font-size:11px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 11px}
+.section-head h2{font-size:16px;margin:0}
+.section-head small{color:var(--muted);font-size:10px}
+.market-list{display:flex;flex-direction:column;gap:9px}
+.market-row{background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:14px;padding:12px 13px;box-shadow:0 7px 18px rgba(0,0,0,.12)}
+.row-main{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
+.asset-id{display:flex;align-items:center;gap:9px;min-width:0}
+.asset-icon{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.07);display:grid;place-items:center;font-size:21px;flex:0 0 auto}
+.asset-name{min-width:0}
+.asset-name strong{display:block;font-size:14px;white-space:nowrap}
+.asset-name small{display:block;color:var(--muted);font-size:10px;margin-top:4px;direction:ltr;text-align:right}
+.last-price{text-align:left;direction:ltr;font-size:17px;font-weight:bold;white-space:nowrap;font-variant-numeric:tabular-nums}
+.change{direction:ltr;text-align:left;min-width:76px;font-size:12px;font-weight:bold;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.045);white-space:nowrap}
+.positive{color:var(--green)}.negative{color:var(--red)}.neutral{color:#c6d0df}
+.row-details{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:11px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}
+.metric{min-width:0;text-align:center}
+.metric span{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}
+.metric strong{display:block;font-size:11px;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.spark{width:92px;height:25px;overflow:visible}
+.spark path{fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.row-time{color:var(--muted);font-size:10px}
+.status{color:var(--muted);font-size:12px;text-align:center;padding:22px 10px;background:rgba(20,40,77,.8);border:1px solid var(--line);border-radius:13px;line-height:1.8}
+.note{color:var(--muted);font-size:11px;line-height:1.8;margin:12px 3px}
+.card{background:rgba(20,40,77,.94);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.info-title{color:var(--gold);font-size:14px;font-weight:bold;margin-bottom:8px}
+.info-text{font-size:13px;line-height:1.9;color:#edf2fa}
+.formula{direction:ltr;text-align:center;color:var(--gold);font-weight:bold;font-size:13px;padding:10px;background:rgba(255,255,255,.04);border-radius:9px;margin-top:9px}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:15px;color:var(--muted);font-size:11px}
 .refresh{border:1px solid var(--line);background:transparent;color:var(--gold);border-radius:10px;padding:9px 12px;font-size:12px}
-@media(max-width:380px){.page{padding:13px 9px}.market-grid{gap:5px}.asset{padding:10px 3px}.asset .name{font-size:11px}.tab{font-size:12px}}
+@media(max-width:390px){.page{padding:12px 9px}.row-main{gap:6px;grid-template-columns:minmax(0,1fr) auto auto}.asset-name strong{font-size:12px}.last-price{font-size:14px}.change{min-width:67px;font-size:11px;padding:6px}.row-details{gap:2px}.metric strong{font-size:10px}}
 </style>
 </head>
 <body>
 <main class="page">
 <header class="top">
 <a class="back" href="./asd.html">رجوع للوحة</a>
-<div class="brand"><strong>معلومات السوق</strong><small>شركة الاتحاد للصرافة والحوالات المالية</small></div>
+<div class="brand"><strong>الأسواق</strong><small>شركة الاتحاد للصرافة والحوالات المالية</small></div>
 </header>
 
-<nav class="tabs" aria-label="أقسام معلومات السوق">
-<button class="tab active" type="button" data-tab="currencies">💱 العملات</button>
-<button class="tab" type="button" data-tab="indicators">📊 مؤشرات السوق</button>
+<nav class="tabs" aria-label="أقسام الصفحة">
+<button class="tab active" type="button" data-tab="markets">📊 الأسواق</button>
 <button class="tab" type="button" data-tab="knowledge">💡 معلومات</button>
 </nav>
 
-<section class="panel active" id="currencies">
-<h2 class="section-title">أسعار العملات المنشورة من الاتحاد</h2>
-<div class="card table-wrap">
-<table>
-<thead><tr><th>زوج العملات</th><th>شراء</th><th>مبيع</th></tr></thead>
-<tbody id="rates"><tr><td colspan="3" class="status">جاري تحميل الأسعار...</td></tr></tbody>
-</table>
-<div id="ratesUpdated" class="meta">تُعرض الأسعار كما وردت في آخر رسالة أسعار محفوظة من القناة</div>
+<section class="panel active" id="markets">
+<div class="section-head">
+<h2>أسعار العملات ومؤشرات السوق</h2>
+<small>حسب تحديثات قناة الاتحاد</small>
 </div>
-<p class="source-note">الأسعار تُقرأ من نفس رسالة الأسعار التي تعتمد عليها لوحة الاتحاد، ولا يتم استبدالها بأسعار من مصدر خارجي.</p>
-</section>
-
-<section class="panel" id="indicators">
-<h2 class="section-title">حركة مؤشرات الأسواق العالمية</h2>
-<div class="card">
-<div id="markets" class="market-grid"><div class="status">جاري تحميل بيانات المؤشرات...</div></div>
-<div id="marketUpdated" class="meta">آخر تحديث للمؤشرات</div>
+<div id="marketList" class="market-list">
+<div class="status">جاري تحميل سجل أسعار الاتحاد...</div>
 </div>
-<p class="source-note">هذه مؤشرات متابعة عالمية للذهب والفضة والنفط، وهي منفصلة عن أسعار شراء وبيع العملات المنشورة من الاتحاد.</p>
+<p class="note">السعر الظاهر هو متوسط الشراء والمبيع لتسهيل متابعة الحركة. نسبة التغير والقمم والقيعان تُحسب من سجل تحديثات الأسعار المنشورة من الاتحاد، وليست أسعاراً من مصدر خارجي.</p>
 </section>
 
 <section class="panel" id="knowledge">
-<h2 class="section-title">معلومة اقتصادية مبسطة</h2>
-<div class="card tip">
-<div class="tip-title" id="tipTitle"></div>
-<div class="tip-text" id="tipText"></div>
+<div class="section-head"><h2>كيف نقرأ مؤشرات السوق؟</h2></div>
+<div class="card">
+<div class="info-title">نسبة التغير</div>
+<div class="info-text">توضح مقدار ارتفاع أو انخفاض متوسط السعر مقارنة بأول تحديث متوفر ضمن آخر 24 ساعة. إذا لم يتوفر سجل ليوم كامل، تظهر النسبة مقارنة بأقدم تحديث محفوظ.</div>
+<div class="formula">((Current − Previous) ÷ Previous) × 100</div>
 </div>
-<div class="card tip">
-<div class="tip-title">كيف تقرأ الأسعار؟</div>
-<div class="tip-text">سعر الشراء هو السعر الذي تشتري به شركة الصرافة العملة من العميل، وسعر المبيع هو السعر الذي تبيع به العملة للعميل. الفرق بين السعرين يُسمّى هامش البيع والشراء.</div>
+<div class="card">
+<div class="info-title">السعر المعروض</div>
+<div class="info-text">نعرض متوسط سعر الشراء وسعر المبيع كمؤشر مختصر للحركة، مع إبقاء سعري الشراء والمبيع ظاهرين بشكل منفصل أسفل كل زوج.</div>
+<div class="formula">(Buy + Sell) ÷ 2</div>
+</div>
+<div class="card">
+<div class="info-title">أعلى وأدنى سعر</div>
+<div class="info-text">أعلى وأدنى متوسط سعر مسجلين ضمن التحديثات المتوفرة في الفترة المعروضة. تتوسع دقة المؤشر كلما تراكمت تحديثات أكثر في سجل القناة.</div>
+</div>
+<div class="card">
+<div class="info-title">اتجاه الحركة</div>
+<div class="info-text">السهم الأخضر يعني أن السعر ارتفع مقارنة بالفترة المرجعية، والأحمر يعني أنه انخفض، والرمادي يعني أنه لم يتغير. هذه قراءة تاريخية وليست توقعاً للسعر القادم.</div>
 </div>
 </section>
 
 <footer class="footer">
-<span>تحديث تلقائي للبيانات</span>
+<span id="historyStatus">تحديث تلقائي كل 30 ثانية</span>
 <button class="refresh" id="refreshButton" type="button">تحديث الآن ↻</button>
 </footer>
 </main>
 <script>
 const SERVER="https://pricing-server-yjam.onrender.com";
-const pairs=[
- {name:"الدولار / الليرة السورية",flag:"🇺🇸 / 🇸🇾"},
- {name:"الليرة التركية / السورية",flag:"🇹🇷 / 🇸🇾"},
- {name:"اليورو / الليرة السورية",flag:"🇪🇺 / 🇸🇾"},
- {name:"الدولار / الليرة التركية",flag:"🇺🇸 / 🇹🇷"},
- {name:"اليورو / الدولار",flag:"🇪🇺 / 🇺🇸"}
+const assets=[
+ {ticker:"USD/SYP",name:"الدولار مقابل الليرة السورية",icon:"🇺🇸",index:0},
+ {ticker:"TRY/SYP",name:"الليرة التركية مقابل السورية",icon:"🇹🇷",index:1},
+ {ticker:"EUR/SYP",name:"اليورو مقابل الليرة السورية",icon:"🇪🇺",index:2},
+ {ticker:"USD/TRY",name:"الدولار مقابل الليرة التركية",icon:"💱",index:3},
+ {ticker:"EUR/USD",name:"اليورو مقابل الدولار",icon:"💶",index:4}
 ];
-const assets={XAUUSD:{name:"الذهب",icon:"🥇"},XAGUSD:{name:"الفضة",icon:"🥈"},USOIL:{name:"النفط",icon:"🛢️"}};
-const tips=[
- {title:"ما الفرق بين الشراء والمبيع؟",text:"سعر الشراء هو السعر الذي تشتري به شركة الصرافة العملة من العميل، وسعر المبيع هو السعر الذي تبيع به العملة للعميل."},
- {title:"لماذا تتغير أسعار العملات؟",text:"تتأثر أسعار العملات بعوامل متعددة، منها العرض والطلب، والتضخم، وأسعار الفائدة، والأحداث الاقتصادية."},
- {title:"كيف يُسعّر الذهب عالمياً؟",text:"يُتداول الذهب عالمياً غالباً بالدولار للأونصة الترويسية، والأونصة الترويسية تساوي نحو 31.1 غراماً."},
- {title:"ما المقصود بنسبة التغير اليومية؟",text:"هي نسبة توضّح مقدار ارتفاع أو انخفاض السعر مقارنة بالسعر المرجعي لليوم، ولا تعني وحدها أن الاتجاه سيستمر."}
-];
-function fmt(v){const n=Number(v);return Number.isFinite(n)&&n!==0?n.toLocaleString("en-US",{maximumFractionDigits:5}):"—"}
-function safeDate(v){if(!v)return "";const d=new Date(v);return Number.isNaN(d.getTime())?"":d.toLocaleString("ar-SY",{dateStyle:"short",timeStyle:"short"})}
+const numberFormat=new Intl.NumberFormat("en-US",{maximumFractionDigits:5});
+function parseMessage(message){
+ const buys=[...String(message||"").matchAll(/الشراء\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/g)].map(x=>Number(x[1]));
+ const sells=[...String(message||"").matchAll(/المبيع\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/g)].map(x=>Number(x[1]));
+ if(buys.length<5||sells.length<5)return null;
+ return assets.map((asset,i)=>({buy:buys[i],sell:sells[i],mid:(buys[i]+sells[i])/2}));
+}
+function formatPrice(value){return Number.isFinite(value)?numberFormat.format(value):"—"}
+function dateLabel(value){const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleString("ar-SY",{dateStyle:"short",timeStyle:"short"})}
+function makeSparkline(values,trend){
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("class","spark");svg.setAttribute("viewBox","0 0 92 25");svg.setAttribute("preserveAspectRatio","none");
+ if(values.length<2)return svg;
+ const min=Math.min(...values),max=Math.max(...values),range=max-min||1;
+ const points=values.map((v,i)=>[i*92/(values.length-1),22-((v-min)/range)*18]);
+ const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+ path.setAttribute("d",points.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" "));
+ path.setAttribute("stroke",trend>0?"#20c997":trend<0?"#ff7278":"#c6d0df");
+ svg.appendChild(path);return svg;
+}
+function makeMetric(label,value){
+ const box=document.createElement("div");box.className="metric";
+ const title=document.createElement("span");title.textContent=label;
+ const val=document.createElement("strong");val.textContent=value;
+ box.append(title,val);return box;
+}
+function renderHistory(history){
+ const root=document.getElementById("marketList");
+ const parsed=(Array.isArray(history)?history:[]).map(entry=>{
+  const values=parseMessage(entry.message);
+  const time=new Date(entry.updatedAt).getTime();
+  return values&&Number.isFinite(time)?{time,values}:null;
+ }).filter(Boolean).sort((a,b)=>a.time-b.time);
+ if(!parsed.length){
+  root.innerHTML='<div class="status">لا توجد رسالة أسعار مكتملة في سجل الاتحاد حالياً.</div>';
+  document.getElementById("historyStatus").textContent="بانتظار تحديث أسعار";
+  return;
+ }
+ const now=Date.now(),cutoff=now-24*60*60*1000;
+ const period=parsed.filter(item=>item.time>=cutoff);
+ const usePeriod=period.length>=1;
+ const reference=usePeriod?period:parsed;
+ const baseline=reference[0];
+ const current=parsed[parsed.length-1];
+ root.innerHTML="";
+ assets.forEach((asset,index)=>{
+  const currentValue=current.values[index];
+  const series=reference.map(item=>({time:item.time,value:item.values[index].mid}));
+  const first=series[0].value;
+  const delta=first?((currentValue.mid-first)/first)*100:0;
+  const trend=delta>0?1:delta<0?-1:0;
+  const high=Math.max(...series.map(p=>p.value));
+  const low=Math.min(...series.map(p=>p.value));
+  const card=document.createElement("article");card.className="market-row";
+  const main=document.createElement("div");main.className="row-main";
+  const id=document.createElement("div");id.className="asset-id";
+  const icon=document.createElement("div");icon.className="asset-icon";icon.textContent=asset.icon;
+  const name=document.createElement("div");name.className="asset-name";
+  const strong=document.createElement("strong");strong.textContent=asset.name;
+  const ticker=document.createElement("small");ticker.textContent=asset.ticker;
+  name.append(strong,ticker);id.append(icon,name);
+  const price=document.createElement("div");price.className="last-price";price.textContent=formatPrice(currentValue.mid);
+  const change=document.createElement("div");change.className="change "+(trend>0?"positive":trend<0?"negative":"neutral");
+  change.textContent=(trend>0?"▲ ":trend<0?"▼ ":"— ")+(trend>0?"+":"")+delta.toFixed(2)+"%";
+  main.append(id,price,change);
+  const details=document.createElement("div");details.className="row-details";
+  details.append(
+   makeMetric("شراء",formatPrice(currentValue.buy)),
+   makeMetric("مبيع",formatPrice(currentValue.sell)),
+   makeMetric("أعلى",formatPrice(high)),
+   makeMetric("أدنى",formatPrice(low))
+  );
+  const bottom=document.createElement("div");bottom.className="row-bottom";
+  const spark=makeSparkline(series.slice(-16).map(p=>p.value),trend);
+  const time=document.createElement("span");time.className="row-time";
+  time.textContent=(usePeriod&&parsed[0].time<=cutoff?"تغير 24 ساعة":"منذ أول تحديث محفوظ")+" · "+dateLabel(current.time);
+  bottom.append(spark,time);
+  card.append(main,details,bottom);root.appendChild(card);
+ });
+ document.getElementById("historyStatus").textContent="آخر تحديث: "+dateLabel(current.time)+" · "+parsed.length+" تحديث محفوظ";
+}
+async function refreshMarkets(){
+ const root=document.getElementById("marketList");
+ try{
+  const response=await fetch(SERVER+"/price-history",{cache:"no-store"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(!data.success)throw new Error("History unavailable");
+  renderHistory(data.history);
+ }catch(error){
+  root.innerHTML='<div class="status">تعذر تحميل سجل الأسعار حالياً. ستظهر مؤشرات الحركة بعد اتصال الخدمة.</div>';
+  document.getElementById("historyStatus").textContent="تعذر تحديث البيانات";
+ }
+}
 document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
  document.querySelectorAll(".tab").forEach(item=>item.classList.toggle("active",item===button));
  document.querySelectorAll(".panel").forEach(panel=>panel.classList.toggle("active",panel.id===button.dataset.tab));
 }));
-async function loadRates(){
- const body=document.getElementById("rates");
- try{
-  const response=await fetch(SERVER+"/msg",{cache:"no-store"});
-  if(!response.ok)throw new Error("HTTP "+response.status);
-  const raw=await response.text();
-  const buys=[...raw.matchAll(/الشراء\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/g)];
-  const sells=[...raw.matchAll(/المبيع\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/g)];
-  if(buys.length<5||sells.length<5){
-   body.innerHTML='<tr><td colspan="3" class="status">لا توجد رسالة أسعار مكتملة حالياً</td></tr>';
-  }else{
-   body.innerHTML="";
-   pairs.forEach((pair,i)=>{
-    const tr=document.createElement("tr");
-    const name=document.createElement("td");name.className="pair";name.textContent=pair.flag+" "+pair.name;
-    const buy=document.createElement("td");buy.className="value";buy.textContent=buys[i][1];
-    const sell=document.createElement("td");sell.className="value";sell.textContent=sells[i][1];
-    tr.append(name,buy,sell);body.appendChild(tr);
-   });
-  }
-  const updated=response.headers.get("X-Prices-Updated-At");
-  document.getElementById("ratesUpdated").textContent=updated?"آخر تحديث لرسالة الأسعار: "+(safeDate(updated)||"محفوظ على السيرفر"):"حسب آخر رسالة أسعار محفوظة";
- }catch(error){body.innerHTML='<tr><td colspan="3" class="status">تعذر تحميل أسعار العملات حالياً</td></tr>'}
-}
-async function loadMarkets(){
- const box=document.getElementById("markets");
- try{
-  const response=await fetch(SERVER+"/markets",{cache:"no-store"});
-  if(!response.ok)throw new Error("HTTP "+response.status);
-  const data=await response.json();
-  const list=Array.isArray(data.markets)?data.markets:[];
-  if(!list.length)throw new Error("لا توجد بيانات");
-  box.innerHTML="";
-  list.forEach(item=>{
-   const info=assets[item.symbol]||{name:item.name||item.symbol,icon:"📊"};
-   const dir=String(item.direction||"FLAT").toUpperCase();
-   const cls=dir==="UP"||dir==="BUY"?"up":dir==="DOWN"||dir==="SELL"?"down":"flat";
-   const arrow=cls==="up"?"▲":cls==="down"?"▼":"—";
-   const change=Number(item.dayDiffPercent);
-   const changeText=Number.isFinite(change)?((change>0?"+":"")+change.toFixed(2)+"%"):"—";
-   const card=document.createElement("div");card.className="asset";
-   const icon=document.createElement("div");icon.className="icon";icon.textContent=info.icon;
-   const name=document.createElement("div");name.className="name";name.textContent=info.name;
-   const price=document.createElement("div");price.className="price";price.textContent=fmt(item.price);
-   const movement=document.createElement("div");movement.className="change "+cls;movement.textContent=arrow+" "+changeText;
-   card.append(icon,name,price,movement);box.appendChild(card);
-  });
-  document.getElementById("marketUpdated").textContent="آخر تحديث: "+(safeDate(data.updated)||"غير محدد")+" · المصدر: بيانات المؤشرات العالمية";
- }catch(error){box.innerHTML='<div class="status">تعذر تحميل مؤشرات السوق حالياً</div>'}
-}
-function showTip(){const tip=tips[Math.floor(Date.now()/86400000)%tips.length];document.getElementById("tipTitle").textContent=tip.title;document.getElementById("tipText").textContent=tip.text}
-async function refreshAll(){await Promise.all([loadRates(),loadMarkets()])}
-document.getElementById("refreshButton").addEventListener("click",refreshAll);
-showTip();refreshAll();
-setInterval(refreshAll,30000);
+document.getElementById("refreshButton").addEventListener("click",refreshMarkets);
+refreshMarkets();setInterval(refreshMarkets,30000);
 </script>
 </body>
 </html>
