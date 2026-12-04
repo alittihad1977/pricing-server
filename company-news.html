@@ -30,9 +30,11 @@ button{border:0;border-radius:9px;padding:10px 16px;cursor:pointer;font-weight:b
 .image-card img{width:100%;height:180px;object-fit:contain;background:#07132b;border-radius:8px}
 .image-name{font-size:.85rem;overflow-wrap:anywhere;margin:8px 0;line-height:1.5}
 .image-card .row{margin-top:8px}
+#branchMap{height:360px;border-radius:10px;overflow:hidden;background:#dbe4ee}
+.coord{font-size:.9rem;color:#f4c430;margin-top:8px;direction:ltr;text-align:left}
 @media(max-width:650px){.grid{grid-template-columns:1fr}body{padding:12px}}
 </style>
-</head>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">\n</head>
 <body>
 <div class="wrap">
 <h1>📢 إدارة أخبار شركة الاتحاد</h1>
@@ -45,6 +47,20 @@ button{border:0;border-radius:9px;padding:10px 16px;cursor:pointer;font-weight:b
 
 <div id="app" class="hidden">
 <div id="status" class="status">جاهز</div>
+
+<div class="card" id="locationsCard">
+<h2>📍 إدارة مواقع الفروع</h2>
+<p>اختر الفرع، ثم اضغط على موقعه الصحيح بالخريطة لوضع الدبوس، وبعدها احفظ الموقع. التحديد والحفظ مستقلان لكل فرع.</p>
+<label for="branchSelect">الفرع</label>
+<select id="branchSelect" style="width:100%;padding:11px;border-radius:9px">
+<option value="shaar">فرع الشعار</option><option value="nile">فرع شارع النيل</option><option value="jamiliyeh">فرع الجميلية</option>
+</select>
+<div class="row"><button class="secondary" onclick="centerBranchMap()">مركز الخريطة على حلب</button></div>
+<div id="branchMap"></div>
+<div id="branchCoordinates" class="coord">لم يتم تحديد موقع بعد</div>
+<div class="row"><button class="primary" onclick="saveBranchLocation()">حفظ موقع الفرع</button><button class="secondary" onclick="loadBranchLocations()">تحديث المواقع المحفوظة</button></div>
+<p class="meta">ملاحظة: لا يظهر موقع الفرع للعملاء قبل حفظ إحداثياته من هذه الخريطة.</p>
+</div>
 
 <div class="card">
 <h2 id="formTitle">إضافة خبر جديد</h2>
@@ -96,6 +112,50 @@ button{border:0;border-radius:9px;padding:10px 16px;cursor:pointer;font-weight:b
 <script>
 const SERVER='https://pricing-server-yjam.onrender.com';
 let password='';
+let branchMap=null, branchMarker=null, branchLocations=[], selectedCoordinates=null;
+const ALEPPO_CENTER=[37.1343,36.2021];
+
+function initBranchMap(){
+    if(branchMap) return;
+    branchMap=new maplibregl.Map({container:'branchMap',style:{version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap contributors'}},layers:[{id:'osm',type:'raster',source:'osm'}]},center:ALEPPO_CENTER,zoom:12});
+    branchMap.addControl(new maplibregl.NavigationControl(),'top-left');
+    branchMap.on('click',e=>setBranchPin(e.lngLat.lng,e.lngLat.lat));
+}
+function setBranchPin(lng,lat){
+    selectedCoordinates={lat:Number(lat),lng:Number(lng)};
+    if(branchMarker) branchMarker.remove();
+    branchMarker=new maplibregl.Marker({color:'#d49b00',draggable:true}).setLngLat([lng,lat]).addTo(branchMap);
+    branchMarker.on('dragend',()=>{const p=branchMarker.getLngLat();selectedCoordinates={lat:p.lat,lng:p.lng};showBranchCoordinates();});
+    showBranchCoordinates();
+}
+function showBranchCoordinates(){
+    const el=document.getElementById('branchCoordinates');
+    el.textContent=selectedCoordinates?('LAT '+selectedCoordinates.lat.toFixed(6)+' , LNG '+selectedCoordinates.lng.toFixed(6)):'لم يتم تحديد موقع بعد';
+}
+function centerBranchMap(){if(branchMap)branchMap.flyTo({center:ALEPPO_CENTER,zoom:12});}
+async function loadBranchLocations(){
+    try{
+        const data=await api('/company-locations/admin-list',{password});
+        branchLocations=data.branches||[];
+        const b=branchLocations.find(x=>x.id===document.getElementById('branchSelect').value);
+        if(b&&Number.isFinite(Number(b.lat))&&Number.isFinite(Number(b.lng))){
+            selectedCoordinates={lat:Number(b.lat),lng:Number(b.lng)};
+            if(branchMap){if(branchMarker)branchMarker.remove();branchMarker=new maplibregl.Marker({color:'#d49b00',draggable:true}).setLngLat([b.lng,b.lat]).addTo(branchMap);branchMarker.on('dragend',()=>{const p=branchMarker.getLngLat();selectedCoordinates={lat:p.lat,lng:p.lng};showBranchCoordinates();});branchMap.flyTo({center:[b.lng,b.lat],zoom:16});}
+        }else{selectedCoordinates=null;if(branchMarker){branchMarker.remove();branchMarker=null;}if(branchMap)branchMap.flyTo({center:ALEPPO_CENTER,zoom:12});}
+        showBranchCoordinates();
+    }catch(error){setStatus('تعذر تحميل مواقع الفروع: '+error.message);}
+}
+async function saveBranchLocation(){
+    if(!selectedCoordinates){alert('حدد موقع الفرع على الخريطة أولاً');return;}
+    const id=document.getElementById('branchSelect').value;
+    try{
+        await api('/company-locations/save',{password,id,...selectedCoordinates});
+        setStatus('تم حفظ موقع الفرع بنجاح');
+        alert('تم حفظ موقع الفرع. سيظهر الآن في خريطة التطبيق.');
+        await loadBranchLocations();
+    }catch(error){alert('تعذر حفظ الموقع: '+error.message);}
+}
+
 
 function setStatus(text){document.getElementById('status').textContent=text;}
 function isoToLocal(value){
@@ -306,7 +366,8 @@ async function deleteImage(id){
     }catch(error){alert('تعذر حذف الصورة: '+error.message);}
 }
 
+document.getElementById('branchSelect').addEventListener('change',loadBranchLocations);
 document.getElementById('password').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
 </script>
-</body>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>\n</body>
 </html>
