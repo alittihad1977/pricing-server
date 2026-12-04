@@ -166,49 +166,43 @@ function makeSparkline(values,trend){
  path.setAttribute("stroke",trend>0?"#20c997":trend<0?"#ff7278":"#c6d0df");
  svg.appendChild(path);return svg;
 }
-function makeCandleChart(series){
+function makeAreaChart(series){
  const wrap=document.createElement("div");
- const heading=document.createElement("div");heading.className="chart-title";heading.textContent="مخطط الشموع · كل شمعة تمثل ساعة";
+ const heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · مخطط خطّي مساحي";
  wrap.appendChild(heading);
  if(series.length<2){
   const empty=document.createElement("div");empty.className="chart-empty";
-  empty.textContent="نحتاج تحديثين سعريين على الأقل لبدء رسم حركة العملة.";
+  empty.textContent="نحتاج تحديثين سعريين على الأقل لعرض حركة العملة.";
   wrap.appendChild(empty);return wrap;
  }
- const buckets=new Map();
- series.forEach(point=>{
-  const bucketTime=Math.floor(point.time/3600000)*3600000;
-  if(!buckets.has(bucketTime))buckets.set(bucketTime,{time:bucketTime,open:point.value,high:point.value,low:point.value,close:point.value});
-  else{
-   const candle=buckets.get(bucketTime);
-   candle.high=Math.max(candle.high,point.value);
-   candle.low=Math.min(candle.low,point.value);
-   candle.close=point.value;
-  }
- });
- const candles=[...buckets.values()].slice(-36);
- const min=Math.min(...candles.map(c=>c.low)),max=Math.max(...candles.map(c=>c.high));
+ const points=series.slice(-60);
+ const values=points.map(point=>point.value);
+ const min=Math.min(...values),max=Math.max(...values);
  const range=max-min||Math.max(Math.abs(max)*0.00001,0.00001);
- const top=12,bottom=104,height=bottom-top;
- const y=value=>bottom-((value-min)/range)*height;
+ const left=9,right=331,top=12,bottom=104;
+ const x=i=>left+(i/(points.length-1))*(right-left);
+ const y=value=>bottom-((value-min)/range)*(bottom-top);
+ const coords=points.map((point,i)=>[x(i),y(point.value)]);
+ const linePath=coords.map((point,i)=>(i?"L":"M")+point[0].toFixed(2)+" "+point[1].toFixed(2)).join(" ");
+ const areaPath=linePath+" L "+right+" "+bottom+" L "+left+" "+bottom+" Z";
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
- svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 340 130");svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط شموع لحركة السعر");
+ svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 340 130");svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط خطي مساحي لحركة السعر");
+ const defs=document.createElementNS("http://www.w3.org/2000/svg","defs");
+ const gradient=document.createElementNS("http://www.w3.org/2000/svg","linearGradient");
+ gradient.setAttribute("id","priceAreaGradient");gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","0");gradient.setAttribute("y2","1");
+ const stopTop=document.createElementNS("http://www.w3.org/2000/svg","stop");stopTop.setAttribute("offset","0%");stopTop.setAttribute("stop-color","#20c997");stopTop.setAttribute("stop-opacity",".34");
+ const stopBottom=document.createElementNS("http://www.w3.org/2000/svg","stop");stopBottom.setAttribute("offset","100%");stopBottom.setAttribute("stop-color","#20c997");stopBottom.setAttribute("stop-opacity","0");
+ gradient.append(stopTop,stopBottom);defs.appendChild(gradient);svg.appendChild(defs);
  [0,.5,1].forEach(r=>{
-  const line=document.createElementNS("http://www.w3.org/2000/svg","line");
-  line.setAttribute("x1","5");line.setAttribute("x2","335");line.setAttribute("y1",String(top+r*height));line.setAttribute("y2",String(top+r*height));line.setAttribute("stroke","rgba(255,255,255,.10)");line.setAttribute("stroke-dasharray","3 4");svg.appendChild(line);
+  const grid=document.createElementNS("http://www.w3.org/2000/svg","line");
+  grid.setAttribute("x1",String(left));grid.setAttribute("x2",String(right));grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);
  });
- const slot=320/candles.length;
- candles.forEach((c,i)=>{
-  const x=10+i*slot+slot/2;
-  const rising=c.close>=c.open,color=rising?"#20c997":"#ff7278";
-  const wick=document.createElementNS("http://www.w3.org/2000/svg","line");
-  wick.setAttribute("x1",x);wick.setAttribute("x2",x);wick.setAttribute("y1",y(c.high));wick.setAttribute("y2",y(c.low));wick.setAttribute("stroke",color);wick.setAttribute("stroke-width","1.5");svg.appendChild(wick);
-  const body=document.createElementNS("http://www.w3.org/2000/svg","rect");
-  const bodyTop=Math.min(y(c.open),y(c.close)),bodyHeight=Math.max(2,Math.abs(y(c.open)-y(c.close)));
-  body.setAttribute("x",x-Math.max(1,slot*.27));body.setAttribute("y",bodyTop);body.setAttribute("width",Math.max(2,slot*.54));body.setAttribute("height",bodyHeight);body.setAttribute("rx","1");body.setAttribute("fill",color);svg.appendChild(body);
- });
+ const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",areaPath);area.setAttribute("fill","url(#priceAreaGradient)");svg.appendChild(area);
+ const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",linePath);line.setAttribute("fill","none");line.setAttribute("stroke","#20c997");line.setAttribute("stroke-width","2.4");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
+ const last=coords[coords.length-1];
+ const dot=document.createElementNS("http://www.w3.org/2000/svg","circle");dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.5");dot.setAttribute("fill","#20c997");dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
  wrap.appendChild(svg);
- const legend=document.createElement("div");legend.className="row-time";legend.style.marginTop="5px";legend.textContent="الأخضر: إغلاق أعلى من الافتتاح · الأحمر: إغلاق أقل أو مساوٍ · الشمعة تُحسب من تحديثات القناة ضمن الساعة.";
+ const legend=document.createElement("div");legend.className="row-time";legend.style.marginTop="5px";legend.textContent="كل نقطة تمثل تحديثاً سعرياً منشوراً من قناة الاتحاد · آخر "+points.length+" تحديثات متاحة.";
  wrap.appendChild(legend);
  return wrap;
 }
@@ -259,7 +253,7 @@ function renderHistory(history){
   const change=document.createElement("div");change.className="change "+(trend>0?"positive":trend<0?"negative":"neutral");
   change.textContent=delta===null?"بانتظار تحديث":(trend>0?"▲ ":trend<0?"▼ ":"— ")+(trend>0?"+":"")+delta.toFixed(2)+"%";
   main.append(id,price,change);
-  const chart=makeCandleChart(series);
+  const chart=makeAreaChart(series);
   const details=document.createElement("div");details.className="row-details";
   details.append(
    makeMetric("شراء",formatPrice(currentValue.buy)),
