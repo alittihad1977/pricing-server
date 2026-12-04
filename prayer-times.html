@@ -54,7 +54,7 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,rgba(31
 </nav>
 <script>
 const PRAYERS=[["Fajr","الفجر","🌅"],["Dhuhr","الظهر","☀️"],["Asr","العصر","🌤️"],["Maghrib","المغرب","🌇"],["Isha","العشاء","🌙"]];
-let schedule=[],loadedAt=0,loading=false;
+let schedule=[],loadedAt=0,lastAttempt=0,loading=false;
 function damascusDate(offset){
  const now=new Date(Date.now()+offset*86400000);
  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Damascus",day:"2-digit",month:"2-digit",year:"numeric"}).formatToParts(now);
@@ -99,7 +99,7 @@ function render(){
  }
 }
 async function load(){
- if(loading)return;loading=true;
+ if(loading||Date.now()-lastAttempt<5000)return;loading=true;lastAttempt=Date.now();
  document.getElementById("refreshButton").disabled=true;
  try{
   const days=[damascusDate(0),damascusDate(1)];
@@ -124,7 +124,7 @@ async function load(){
 }
 document.getElementById("refreshButton").addEventListener("click",load);
 updateDate();load();
-setInterval(()=>{updateDate();render();if(Date.now()-loadedAt>6*60*60*1000)load()},1000);
+setInterval(()=>{updateDate();render();if(Date.now()-loadedAt>6*60*60*1000&&Date.now()-lastAttempt>5*60*1000)load()},1000);
 </script>
 </body>
 </html>
