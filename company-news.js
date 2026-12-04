@@ -101,12 +101,24 @@
         track.appendChild(item);
         setCompanyMode(!!itemData.isCompany);
 
-        // On phones, let the complete headline scroll through instead of clipping it.
+        // On phones, size the news item to its full text width and calculate
+        // the travel time from the actual rendered width so long company news
+        // cannot be replaced before its final character leaves the ticker.
         let mobileScrollDuration = 0;
         if(window.matchMedia && window.matchMedia('(max-width:600px)').matches){
-            const viewportWidth = track.parentElement ? track.parentElement.clientWidth : 0;
-            const contentWidth = item.scrollWidth;
-            mobileScrollDuration = Math.max(10000, ((contentWidth + viewportWidth) / 42) * 1000);
+            item.style.width = 'max-content';
+            item.style.minWidth = 'max-content';
+            item.style.maxWidth = 'none';
+            item.style.flex = '0 0 auto';
+            item.style.whiteSpace = 'nowrap';
+
+            const viewportWidth = track.parentElement
+                ? track.parentElement.clientWidth
+                : window.innerWidth;
+            const contentWidth = Math.max(item.scrollWidth, item.getBoundingClientRect().width);
+            const travelDistance = contentWidth + viewportWidth;
+            const pixelsPerSecond = 32;
+            mobileScrollDuration = Math.max(12000, (travelDistance / pixelsPerSecond) * 1000);
             item.style.animationDuration = (mobileScrollDuration / 1000) + 's';
         }
 
@@ -131,7 +143,7 @@
                 renderCombinedNews();
             }, 800);
         }, mobileScrollDuration
-            ? Math.max(itemData.isCompany ? COMPANY_NEWS_DISPLAY_TIME : 7000, mobileScrollDuration + 1200)
+            ? mobileScrollDuration + 1800
             : (itemData.isCompany ? COMPANY_NEWS_DISPLAY_TIME : 7000));
     }
 
