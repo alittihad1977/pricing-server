@@ -262,6 +262,11 @@
     }
 
     function startImagePass(){
+        // The mobile pricing app shows prices only; keep the media carousel for large displays.
+        if(window.matchMedia && window.matchMedia('(max-width:600px)').matches){
+            showPricingTable();
+            return;
+        }
         if(!companyImages.length){
             showPricingTable();
             return;
@@ -364,6 +369,11 @@
     }
 
     async function loadCompanyImages(){
+        // Do not download or rotate company photos/videos on mobile devices.
+        if(window.matchMedia && window.matchMedia('(max-width:600px)').matches){
+            companyImages = [];
+            return;
+        }
         try{
             const response = await fetch(getCompanyImagesEndpoint(), {cache:'no-store'});
             if(!response.ok) throw new Error('Company images server error');
