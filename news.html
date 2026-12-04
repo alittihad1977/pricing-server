@@ -24,7 +24,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 .news-body{font-size:12px;line-height:1.9;color:#e2e9f4;white-space:pre-wrap;overflow-wrap:anywhere}
 .news-meta{color:var(--muted);font-size:10px;margin-top:9px}
 .news-link{display:inline-block;color:var(--gold);font-size:11px;margin-top:9px;text-decoration:none}
-.app-bottom-nav{position:fixed;right:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(50%);z-index:20;width:min(520px,calc(100% - 20px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:6px;background:rgba(8,21,47,.97);border:1px solid rgba(244,196,48,.32);border-radius:15px;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
+.app-bottom-nav{position:fixed;right:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(50%);z-index:20;width:min(520px,calc(100% - 20px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:6px;background:rgba(8,21,47,.97);border:1px solid rgba(244,196,48,.32);border-radius:15px;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
 .app-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:0;border-radius:10px;background:transparent;color:#c4cee0;text-decoration:none;font:inherit;font-size:10px;font-weight:bold}
 .app-nav-item .nav-icon{font-size:18px;line-height:1.1}.app-nav-item.active{background:rgba(244,196,48,.14);color:var(--gold)}
 </style>
@@ -41,6 +41,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 <a class="app-nav-item active" href="./news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
 <a class="app-nav-item" href="./prayer-times.html"><span class="nav-icon">🕌</span><span>الصلاة</span></a>
 <a class="app-nav-item" href="./market-info.html#knowledge"><span class="nav-icon">ⓘ</span><span>معلومات</span></a>
+<a class="app-nav-item" href="./locations.html"><span class="nav-icon">📍</span><span>الموقع</span></a>
 </nav>
 <script>
 const SERVER="https://pricing-server-yjam.onrender.com";
