@@ -619,8 +619,8 @@
                 animation-fill-mode:both;
             }
             @keyframes mobile-news-marquee{
-                from{transform:translateX(100%);}
-                to{transform:translateX(-100%);}
+                from{transform:translateX(-100%);}
+                to{transform:translateX(100%);}
             }
         }
     `;
