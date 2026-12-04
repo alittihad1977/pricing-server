@@ -78,7 +78,7 @@ async function priceStoreRequest(method, body) {
 async function loadPersistedPrices() {
     try {
         const data = await priceStoreRequest('GET');
-        const decoded = Buffer.from(String(data.content || '').replace(/\\s/g, ''), 'base64').toString('utf8');
+        const decoded = Buffer.from(String(data.content || '').replace(/\s/g, ''), 'base64').toString('utf8');
         const saved = JSON.parse(decoded);
         if (saved && typeof saved.message === 'string' && saved.message.trim()) {
             lastMessage = saved.message;
@@ -106,7 +106,7 @@ function persistPriceMessage(message, updatedAt) {
         for (let attempt = 1; attempt <= 3; attempt++) {
             try {
                 const current = await priceStoreRequest('GET');
-                const saved = JSON.parse(Buffer.from(String(current.content || '').replace(/\\s/g, ''), 'base64').toString('utf8') || '{}');
+                const saved = JSON.parse(Buffer.from(String(current.content || '').replace(/\s/g, ''), 'base64').toString('utf8') || '{}');
                 const history = Array.isArray(saved.history) ? [...saved.history] : [];
 
                 if (saved.message && saved.updatedAt &&
