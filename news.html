@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3d">
+<title>الأخبار | الاتحاد</title>
+<style>
+:root{color-scheme:dark;--navy:#0b1b3d;--gold:#f4c430;--muted:#aebbd2;--line:rgba(244,196,48,.22)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f);color:#fff;font-family:Arial,sans-serif}
+.page{width:min(760px,100%);margin:auto;padding:16px 12px 100px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.back{color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12px}
+.brand{flex:1;text-align:center}.brand strong{display:block;color:var(--gold);font-size:21px}.brand small{color:var(--muted);font-size:11px}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 2px}
+.heading h1{font-size:17px;margin:0}
+.refresh{border:1px solid var(--line);background:transparent;color:var(--gold);border-radius:9px;padding:8px 11px}
+.status{padding:20px 12px;text-align:center;color:var(--muted);background:rgba(20,40,77,.8);border:1px solid var(--line);border-radius:12px;font-size:13px;line-height:1.8}
+.news-list{display:flex;flex-direction:column;gap:10px}
+.news-card{background:rgba(20,40,77,.94);border:1px solid var(--line);border-radius:13px;padding:13px}
+.tag{display:inline-block;color:var(--gold);font-size:10px;font-weight:bold;margin-bottom:7px}
+.news-card h2{font-size:15px;line-height:1.6;margin:0 0 7px}
+.news-body{font-size:12px;line-height:1.9;color:#e2e9f4;white-space:pre-wrap;overflow-wrap:anywhere}
+.news-meta{color:var(--muted);font-size:10px;margin-top:9px}
+.news-link{display:inline-block;color:var(--gold);font-size:11px;margin-top:9px;text-decoration:none}
+.app-bottom-nav{position:fixed;right:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(50%);z-index:20;width:min(520px,calc(100% - 20px));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;background:rgba(8,21,47,.97);border:1px solid rgba(244,196,48,.32);border-radius:15px;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
+.app-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:0;border-radius:10px;background:transparent;color:#c4cee0;text-decoration:none;font:inherit;font-size:10px;font-weight:bold}
+.app-nav-item .nav-icon{font-size:18px;line-height:1.1}.app-nav-item.active{background:rgba(244,196,48,.14);color:var(--gold)}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="top"><a class="back" href="./asd.html">الرئيسية</a><div class="brand"><strong>الاتحاد</strong><small>شركة الاتحاد للصرافة والحوالات المالية</small></div></header>
+<div class="heading"><h1>📰 الأخبار</h1><button class="refresh" id="refreshButton" type="button">تحديث ↻</button></div>
+<div id="newsList" class="news-list"><div class="status">جاري تحميل الأخبار...</div></div>
+</main>
+<nav class="app-bottom-nav" aria-label="التنقل الرئيسي">
+<a class="app-nav-item" href="./asd.html"><span class="nav-icon">⌂</span><span>الرئيسية</span></a>
+<a class="app-nav-item" href="./market-info.html"><span class="nav-icon">▥</span><span>الأسواق</span></a>
+<a class="app-nav-item active" href="./news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
+<a class="app-nav-item" href="./market-info.html#knowledge"><span class="nav-icon">ⓘ</span><span>معلومات</span></a>
+</nav>
+<script>
+const SERVER="https://pricing-server-yjam.onrender.com";
+const root=document.getElementById("newsList");
+function firstText(item,keys){for(const key of keys){if(typeof item[key]==="string"&&item[key].trim())return item[key].trim()}return ""}
+function render(items){
+ root.replaceChildren();
+ if(!items.length){const empty=document.createElement("div");empty.className="status";empty.textContent="لا توجد أخبار منشورة حالياً.";root.appendChild(empty);return}
+ items.forEach(item=>{
+  const card=document.createElement("article");card.className="news-card";
+  const tag=document.createElement("div");tag.className="tag";tag.textContent=item.isCompany?"أخبار الاتحاد":"آخر الأخبار";
+  const title=document.createElement("h2");title.textContent=firstText(item,["title","name"])||"خبر";
+  card.append(tag,title);
+  const bodyText=firstText(item,["body","description","summary","content","contentSnippet"]);
+  if(bodyText){const body=document.createElement("div");body.className="news-body";body.textContent=bodyText;card.appendChild(body)}
+  const dateText=firstText(item,["publishedAt","pubDate","date","updatedAt","createdAt"]);
+  if(dateText){const meta=document.createElement("div");meta.className="news-meta";const date=new Date(dateText);meta.textContent=Number.isNaN(date.getTime())?dateText:date.toLocaleString("ar-SY");card.appendChild(meta)}
+  const url=firstText(item,["link","url"]);
+  if(url&&/^https?:\/\//i.test(url)){const link=document.createElement("a");link.className="news-link";link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="قراءة الخبر كاملاً ←";card.appendChild(link)}
+  root.appendChild(card);
+ });
+}
+async function loadNews(){
+ root.innerHTML='<div class="status">جاري تحميل الأخبار...</div>';
+ try{
+  const results=await Promise.allSettled([
+   fetch(SERVER+"/company-news",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("company news");return r.json()}),
+   fetch(SERVER+"/news",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("general news");return r.json()})
+  ]);
+  const company=results[0].status==="fulfilled"&&Array.isArray(results[0].value)?results[0].value.filter(x=>x&&x.title).map(x=>({...x,isCompany:true})):[];
+  const general=results[1].status==="fulfilled"&&Array.isArray(results[1].value)?results[1].value.filter(x=>x&&x.title).map(x=>({...x,isCompany:false})):[];
+  render(company.concat(general));
+  if(!company.length&&!general.length&&results.every(x=>x.status==="rejected"))throw Error("تعذر الاتصال بمصدر الأخبار");
+ }catch(error){root.innerHTML='<div class="status">تعذر تحميل الأخبار حالياً. حاول التحديث بعد قليل.</div>'}
+}
+document.getElementById("refreshButton").addEventListener("click",loadNews);
+loadNews();
+setInterval(loadNews,60000);
+</script>
+</body>
+</html>
