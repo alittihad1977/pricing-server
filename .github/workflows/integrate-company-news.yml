@@ -14,29 +14,38 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Inject board helper scripts
+      - name: Ensure board helper scripts appear exactly once
         shell: python
         run: |
           from pathlib import Path
-          p = Path('asd.html')
-          text = p.read_text(encoding='utf-8')
+          import re
 
-          news_old = '<script src="./company-news.js?v=1"></script>'
-          news_new = '<script src="./company-news.js?v=2"></script>'
-          pwa_marker = '<script src="./pwa-install.js?v=1"></script>'
+          path = Path('asd.html')
+          html = path.read_text(encoding='utf-8')
 
-          if news_old in text:
-              text = text.replace(news_old, news_new, 1)
-          elif news_new not in text and '</body>' in text:
-              text = text.replace('</body>', news_new + '\n</body>', 1)
+          # Remove every version of these helper tags, then add one canonical copy.
+          html = re.sub(
+              r'\s*<script\s+src=["\']\./company-news\.js(?:\?[^"\']*)?["\']\s*>\s*</script>',
+              '',
+              html,
+              flags=re.IGNORECASE
+          )
+          html = re.sub(
+              r'\s*<script\s+src=["\']\./pwa-install\.js(?:\?[^"\']*)?["\']\s*>\s*</script>',
+              '',
+              html,
+              flags=re.IGNORECASE
+          )
 
-          if pwa_marker not in text:
-              needle = '</body>'
-              if needle not in text:
-                  raise SystemExit('Could not find </body> in asd.html')
-              text = text.replace(needle, pwa_marker + '\n' + needle, 1)
+          if '</body>' not in html:
+              raise SystemExit('Could not find </body> in asd.html')
 
-          p.write_text(text, encoding='utf-8')
+          helpers = (
+              '<script src="./company-news.js?v=9"></script>\n'
+              '<script src="./pwa-install.js?v=2"></script>\n'
+          )
+          html = html.replace('</body>', helpers + '</body>', 1)
+          path.write_text(html, encoding='utf-8')
 
       - name: Commit integration if needed
         run: |
