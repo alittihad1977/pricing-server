@@ -494,6 +494,19 @@ app.get('/msg', async (req, res) => {
     res.send(lastMessage);
 });
 
+app.get('/price-history', async (req, res) => {
+    await priceStoreReady;
+
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+
+    res.json({
+        success: true,
+        history: priceHistory.slice(-100)
+    });
+});
+
 
 /* =====================================================
    VAPID PUBLIC KEY
