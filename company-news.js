@@ -735,13 +735,20 @@
                 animation:none !important;transform:none !important;
             }
             #mobileMarketsContent .market-item{
-                width:auto;min-width:0;flex:0 0 auto;
-                font-size:7.5px;gap:3px;padding:0 9px;
-                white-space:nowrap;justify-content:center;
+                width:0;min-width:0;flex:1 1 0;
+                font-size:7px;gap:2px;padding:0 3px;
+                white-space:nowrap;justify-content:center;overflow:hidden;
+            }
+            #mobileMarketsContent .market-item > span:nth-last-child(-n+2){
+                display:none !important;
             }
             #mobileMarketsContent .market-item + .market-item{
                 border-inline-start:1px solid rgba(244,196,48,.45);
-                padding-inline-start:12px;
+                padding-inline-start:5px;
+            }
+            #mobileMarketsContent .market-symbol,
+            #mobileMarketsContent .market-price{
+                white-space:nowrap;flex:0 1 auto;
             }
             /* Both mobile news rows scroll continuously from right to left. */
             @keyframes mobile-continuous-marquee{
