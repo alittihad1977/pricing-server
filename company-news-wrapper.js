@@ -344,6 +344,74 @@ express.application.listen = function(...args) {
         }
     });
 
+
+    // Branch locations are stored separately from news and media.
+    async function readBranchLocations() {
+        const data = await githubRequest('GET', `/repos/${REPO}/contents/company-locations.json?ref=main`);
+        const decoded = Buffer.from(String(data.content || '').replace(/\\n/g, ''), 'base64').toString('utf8');
+        const parsed = JSON.parse(decoded);
+        if (!parsed || !Array.isArray(parsed.branches)) throw new Error('Invalid branch locations file');
+        return { data, parsed };
+    }
+
+    async function writeBranchLocations(parsed, sha) {
+        const content = Buffer.from(JSON.stringify(parsed, null, 2) + '\\n', 'utf8').toString('base64');
+        return githubRequest('PUT', `/repos/${REPO}/contents/company-locations.json`, {
+            message: 'Update company branch locations',
+            content,
+            sha,
+            branch: 'main'
+        });
+    }
+
+    app.get('/company-locations', async (req, res) => {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        try {
+            const { parsed } = await readBranchLocations();
+            res.json({ success: true, branches: parsed.branches });
+        } catch (error) {
+            console.error('Company locations GET error:', error.message);
+            res.status(503).json({ success: false, error: 'Branch locations unavailable' });
+        }
+    });
+
+    app.post('/company-locations/admin-list', async (req, res) => {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        if (!checkPassword(req)) return res.status(401).json({ success: false, error: 'Unauthorized' });
+        try {
+            const { parsed } = await readBranchLocations();
+            res.json({ success: true, branches: parsed.branches });
+        } catch (error) {
+            console.error('Company locations admin-list error:', error.message);
+            res.status(503).json({ success: false, error: error.message });
+        }
+    });
+
+    app.post('/company-locations/save', async (req, res) => {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        if (!checkPassword(req)) return res.status(401).json({ success: false, error: 'Unauthorized' });
+        const id = cleanText(req.body && req.body.id, 40);
+        const lat = Number(req.body && req.body.lat);
+        const lng = Number(req.body && req.body.lng);
+        if (!id || !Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+            return res.status(400).json({ success: false, error: 'Invalid branch or coordinates' });
+        }
+        try {
+            const { data, parsed } = await readBranchLocations();
+            const branch = parsed.branches.find(item => item.id === id);
+            if (!branch) return res.status(404).json({ success: false, error: 'Branch not found' });
+            branch.lat = lat;
+            branch.lng = lng;
+            branch.updatedAt = new Date().toISOString();
+            await writeBranchLocations(parsed, data.sha);
+            res.json({ success: true, branch });
+        } catch (error) {
+            console.error('Company locations save error:', error.message);
+            res.status(503).json({ success: false, error: error.message });
+        }
+    });
+
     return originalListen.apply(app, args);
 };
 
