@@ -36,6 +36,66 @@
         return company.concat(general);
     }
 
+    // Mobile-only permanent three-row news panel. Desktop ticker remains untouched.
+    let mobileRowsTimer = null;
+    let mobileMarketsObserver = null;
+
+    function ensureMobileRows(){
+        if(!window.matchMedia || !window.matchMedia('(max-width:600px)').matches) return null;
+        let panel = document.getElementById('mobileNewsRows');
+        if(panel) return panel;
+
+        panel = document.createElement('div');
+        panel.id = 'mobileNewsRows';
+        panel.innerHTML = ''
+            + '<div class="mobile-news-row mobile-company-row"><div class="mobile-news-label">📢 أخبار الاتحاد</div><div class="mobile-news-window"><div class="mobile-news-text" id="mobileCompanyText">لا توجد أخبار حالياً</div></div></div>'
+            + '<div class="mobile-news-row mobile-general-row"><div class="mobile-news-label">📰 آخر الأخبار</div><div class="mobile-news-window"><div class="mobile-news-text" id="mobileGeneralText">لا توجد أخبار حالياً</div></div></div>'
+            + '<div class="mobile-news-row mobile-markets-row"><div class="mobile-news-label">📈 الأسواق</div><div class="mobile-markets-window" id="mobileMarketsContent">جاري تحميل الأسواق...</div></div>';
+        document.body.appendChild(panel);
+
+        const source = document.getElementById('marketsTrack');
+        const target = document.getElementById('mobileMarketsContent');
+        if(source && target){
+            const syncMarkets = function(){
+                target.innerHTML = source.innerHTML || 'جاري تحميل الأسواق...';
+            };
+            syncMarkets();
+            if(window.MutationObserver){
+                mobileMarketsObserver = new MutationObserver(syncMarkets);
+                mobileMarketsObserver.observe(source, {childList:true,subtree:true,characterData:true});
+            }
+        }
+        return panel;
+    }
+
+    function setMobileTickerText(id, value){
+        const node = document.getElementById(id);
+        if(!node) return;
+        const text = String(value || '').trim() || 'لا توجد أخبار حالياً';
+        node.textContent = text;
+        node.style.animation = 'none';
+        node.style.transform = 'translateX(0)';
+        void node.offsetWidth;
+        const overflow = node.scrollWidth > node.parentElement.clientWidth;
+        if(overflow){
+            const distance = node.scrollWidth + node.parentElement.clientWidth;
+            node.style.animation = 'mobile-row-marquee ' + Math.max(12, distance / 32) + 's linear infinite';
+        }
+    }
+
+    function refreshMobileRows(){
+        if(!window.matchMedia || !window.matchMedia('(max-width:600px)').matches) return;
+        ensureMobileRows();
+        const companyText = companyNewsList.map(function(item){
+            return [item.title, item.body].filter(Boolean).join(' — ');
+        }).filter(Boolean).join('     ◆     ');
+        const generalText = (Array.isArray(newsList) ? newsList : [])
+            .map(function(item){ return item && item.title ? item.title : ''; })
+            .filter(Boolean).join('     ◆     ');
+        setMobileTickerText('mobileCompanyText', companyText);
+        setMobileTickerText('mobileGeneralText', generalText);
+    }
+
     function setCompanyMode(isCompany){
         const bar = document.querySelector('.bottom-bar');
         const title = document.getElementById('bottomTitle');
@@ -600,6 +660,57 @@
                 height:84px;
             }
         }
+        /* Mobile-only permanent three-section news panel. */
+        @media screen and (max-width:600px){
+            .bottom-bar{display:none !important;}
+            #mobileNewsRows{
+                position:fixed;left:2%;bottom:5px;width:96%;height:114px;
+                display:flex;flex-direction:column;direction:rtl;overflow:hidden;
+                z-index:1000;background:rgba(11,27,61,.96);
+                border:1px solid rgba(244,196,48,.55);border-radius:9px;
+                box-shadow:0 2px 12px rgba(0,0,0,.28);
+            }
+            .mobile-news-row{
+                height:38px;min-height:38px;display:flex;align-items:center;
+                overflow:hidden;border-bottom:1px solid rgba(244,196,48,.22);
+            }
+            .mobile-news-row:last-child{border-bottom:0;}
+            .mobile-news-label{
+                flex:0 0 94px;height:100%;display:flex;align-items:center;
+                justify-content:center;padding:0 3px;box-sizing:border-box;
+                background:rgba(244,196,48,.12);color:#f4c430;
+                font-size:10px;font-weight:800;white-space:nowrap;
+            }
+            .mobile-company-row .mobile-news-label{background:rgba(244,196,48,.2);}
+            .mobile-general-row .mobile-news-label{color:#fff;}
+            .mobile-news-window,.mobile-markets-window{
+                flex:1;min-width:0;height:100%;overflow:hidden;position:relative;
+                display:flex;align-items:center;color:#fff;
+            }
+            .mobile-news-text{
+                display:inline-block;white-space:nowrap;width:max-content;
+                min-width:max-content;padding:0 12px;font-size:11px;
+                font-weight:700;will-change:transform;
+            }
+            .mobile-company-row .mobile-news-text{color:#f4c430;}
+            #mobileMarketsContent{
+                display:flex;align-items:center;gap:16px;width:max-content;
+                min-width:100%;height:100%;white-space:nowrap;
+                animation:mobile-markets-scroll 24s linear infinite;
+            }
+            #mobileMarketsContent .market-item{
+                width:auto;min-width:max-content;flex:0 0 auto;
+                font-size:10px;gap:5px;padding:0 5px;
+            }
+            @keyframes mobile-row-marquee{
+                from{transform:translateX(100%);}
+                to{transform:translateX(-100%);}
+            }
+            @keyframes mobile-markets-scroll{
+                from{transform:translateX(0);}
+                to{transform:translateX(-50%);}
+            }
+        }
         /* Mobile-only polish: keep QR codes on large displays, not phones. */
         @media screen and (max-width:600px){
             #boardQrCode,
@@ -643,6 +754,11 @@
     addQrCode();
     loadCompanyNews();
     setInterval(loadCompanyNews, COMPANY_NEWS_REFRESH_TIME);
+    if(window.matchMedia && window.matchMedia('(max-width:600px)').matches){
+        ensureMobileRows();
+        refreshMobileRows();
+        setInterval(refreshMobileRows, 3000);
+    }
 
     // Start once after the page's original scripts have initialized.
     setTimeout(function(){
