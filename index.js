@@ -348,32 +348,37 @@ async function removePersistedSubscription(subscription) {
 /* =====================================================
    إرسال الإشعار
    ===================================================== */
-async function sendPushNotification(message, testMode = false) {
+async function sendPushNotification(message, testMode = false, customNotification = null) {
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
         console.error('لا يمكن إرسال الإشعار: مفاتيح VAPID غير موجودة');
-        return;
+        return { total: 0, sent: 0, failed: 0, error: 'VAPID keys unavailable' };
     }
     await ensureSubscriptionsLoaded();
     if (subscriptions.length === 0) {
         console.log('لا توجد أجهزة مسجلة للإشعارات');
-        return;
+        return { total: 0, sent: 0, failed: 0, error: 'No subscribed devices' };
     }
     const notificationData = {
-        title: testMode ? 'اختبار إشعارات شركة الاتحاد' : 'شركة الاتحاد 💰',
-        body: testMode ? 'إذا وصلك هذا الإشعار فالنظام يعمل بنجاح 🔔' : 'تم تحديث أسعار الصرف 🔔',
+        title: customNotification?.title || (testMode ? 'اختبار إشعارات شركة الاتحاد' : 'شركة الاتحاد 💰'),
+        body: customNotification?.body || (testMode ? 'إذا وصلك هذا الإشعار فالنظام يعمل بنجاح 🔔' : 'تم تحديث أسعار الصرف 🔔'),
         icon: 'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',
         badge: 'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',
-        tag: testMode ? 'al-ittihad-push-test' : 'al-ittihad-prices',
+        tag: customNotification ? 'al-ittihad-admin-notice' : (testMode ? 'al-ittihad-push-test' : 'al-ittihad-prices'),
         renotify: true,
         requireInteraction: false,
         data: { url: PRICING_PAGE }
     };
     const payload = JSON.stringify(notificationData);
+    let sent = 0;
+    let failed = 0;
+    const total = subscriptions.length;
     for (const subscription of [...subscriptions]) {
         try {
             await webpush.sendNotification(subscription, payload);
+            sent++;
             console.log('تم إرسال الإشعار بنجاح 🔔');
         } catch (error) {
+            failed++;
             console.error('Push Error:', error.statusCode, error.message);
             if (error.statusCode === 404 || error.statusCode === 410) {
                 subscriptions = subscriptions.filter(item => item.endpoint !== subscription.endpoint);
@@ -386,7 +391,8 @@ async function sendPushNotification(message, testMode = false) {
             }
         }
     }
-    console.log('عدد الأجهزة المسجلة حالياً:', subscriptions.length);
+    console.log('نتيجة الإشعار:', { total, sent, failed });
+    return { total, sent, failed };
 }
 
 /* =====================================================
@@ -528,6 +534,27 @@ app.post('/test-push', async (req, res) => {
     } catch (error) {
         console.error('تعذر إرسال إشعار الاختبار:', error.message);
         return res.status(503).json({ success: false, error: 'push test failed' });
+    }
+});
+
+app.post('/admin-send-notification', async (req, res) => {
+    const expectedPassword = String(process.env.NEWS_ADMIN_PASSWORD || '');
+    const suppliedPassword = String(req.body?.password || '');
+    if (!expectedPassword || suppliedPassword !== expectedPassword) {
+        return res.status(401).json({ success: false, error: 'unauthorized' });
+    }
+    const title = String(req.body?.title || '').trim().slice(0, 100);
+    const body = String(req.body?.body || '').trim().slice(0, 240);
+    if (!title || !body) {
+        return res.status(400).json({ success: false, error: 'title and body are required' });
+    }
+    try {
+        const result = await sendPushNotification('', false, { title, body });
+        if (result.error) return res.status(503).json({ success: false, error: result.error, ...result });
+        return res.json({ success: true, ...result });
+    } catch (error) {
+        console.error('تعذر إرسال إشعار الإدارة:', error.message);
+        return res.status(503).json({ success: false, error: 'notification send failed' });
     }
 });
 
