@@ -83,7 +83,10 @@
         const overflow = node.scrollWidth > node.parentElement.clientWidth;
         if(overflow){
             const distance = node.scrollWidth + node.parentElement.clientWidth;
-            node.style.animation = 'mobile-row-marquee ' + Math.max(12, distance / 32) + 's linear infinite';
+            const animationName = id === 'mobileCompanyText'
+                ? 'mobile-company-marquee'
+                : 'mobile-row-marquee';
+            node.style.animation = animationName + ' ' + Math.max(12, distance / 32) + 's linear infinite';
         }
     }
 
@@ -712,9 +715,10 @@
                 from{transform:translateX(100%);}
                 to{transform:translateX(-100%);}
             }
-            @keyframes mobile-markets-scroll{
-                from{transform:translateX(0);}
-                to{transform:translateX(-50%);}
+            /* Company news moves in the opposite direction on mobile. */
+            @keyframes mobile-company-marquee{
+                from{transform:translateX(-100%);}
+                to{transform:translateX(100%);}
             }
         }
         /* Mobile-only polish: keep QR codes on large displays, not phones. */
