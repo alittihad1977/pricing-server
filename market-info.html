@@ -160,8 +160,8 @@ function renderHistory(history){
   const currentValue=current.values[index];
   const series=reference.map(item=>({time:item.time,value:item.values[index].mid}));
   const first=series[0].value;
-  const delta=first?((currentValue.mid-first)/first)*100:0;
-  const trend=delta>0?1:delta<0?-1:0;
+  const delta=series.length>1&&first?((currentValue.mid-first)/first)*100:null;
+  const trend=delta===null?0:delta>0?1:delta<0?-1:0;
   const high=Math.max(...series.map(p=>p.value));
   const low=Math.min(...series.map(p=>p.value));
   const card=document.createElement("article");card.className="market-row";
@@ -174,19 +174,19 @@ function renderHistory(history){
   name.append(strong,ticker);id.append(icon,name);
   const price=document.createElement("div");price.className="last-price";price.textContent=formatPrice(currentValue.mid);
   const change=document.createElement("div");change.className="change "+(trend>0?"positive":trend<0?"negative":"neutral");
-  change.textContent=(trend>0?"▲ ":trend<0?"▼ ":"— ")+(trend>0?"+":"")+delta.toFixed(2)+"%";
+  change.textContent=delta===null?"بانتظار تحديث":(trend>0?"▲ ":trend<0?"▼ ":"— ")+(trend>0?"+":"")+delta.toFixed(2)+"%";
   main.append(id,price,change);
   const details=document.createElement("div");details.className="row-details";
   details.append(
    makeMetric("شراء",formatPrice(currentValue.buy)),
    makeMetric("مبيع",formatPrice(currentValue.sell)),
-   makeMetric("أعلى",formatPrice(high)),
-   makeMetric("أدنى",formatPrice(low))
+   makeMetric("أعلى",series.length>1?formatPrice(high):"—"),
+   makeMetric("أدنى",series.length>1?formatPrice(low):"—")
   );
   const bottom=document.createElement("div");bottom.className="row-bottom";
   const spark=makeSparkline(series.slice(-16).map(p=>p.value),trend);
   const time=document.createElement("span");time.className="row-time";
-  time.textContent=(usePeriod&&parsed[0].time<=cutoff?"تغير 24 ساعة":"منذ أول تحديث محفوظ")+" · "+dateLabel(current.time);
+  time.textContent=series.length<2?"بانتظار تحديث ثانٍ لحساب الحركة":(usePeriod&&parsed[0].time<=cutoff?"تغير 24 ساعة":"منذ أول تحديث محفوظ")+" · "+dateLabel(current.time);
   bottom.append(spark,time);
   card.append(main,details,bottom);root.appendChild(card);
  });
