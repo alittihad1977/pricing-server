@@ -99,7 +99,7 @@
             node.appendChild(secondCopy);
             void node.offsetWidth;
             const oneCopyWidth = node.scrollWidth / 2;
-            const duration = Math.max(12, oneCopyWidth / 32);
+            const duration = Math.max(12, oneCopyWidth / 64);
             node.style.animation = 'mobile-continuous-marquee ' + duration + 's linear infinite';
         }
     }
