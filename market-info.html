@@ -314,7 +314,7 @@ async function refreshMarkets(){
 
 function makeMetalAreaChart(series,symbol){
  const wrap=document.createElement("div");
- const heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · آخر العينات";
+ const heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · مباشر";
  wrap.appendChild(heading);
  if(series.length<2){
   const empty=document.createElement("div");empty.className="chart-empty";
@@ -355,7 +355,7 @@ function makeMetalAreaChart(series,symbol){
  dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.5");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
  wrap.appendChild(svg);
  const legend=document.createElement("div");legend.className="row-time";legend.style.marginTop="5px";
- legend.textContent="آخر "+points.length+" عينة · تُحفظ عينة كل 5 دقائق تقريباً.";
+ legend.textContent="آخر "+Math.max(0,points.length-1)+" عينات محفوظة + السعر الحالي المباشر.";
  wrap.appendChild(legend);
  return wrap;
 }
@@ -375,6 +375,10 @@ function renderMetalMarkets(data,history){
    const point=(Array.isArray(snapshot.markets)?snapshot.markets:[]).find(entry=>entry.symbol===item.symbol);
    return point?{value:Number(point.price),time:snapshot.updatedAt}:null;
   }).filter(point=>point&&Number.isFinite(point.value)&&point.value>0);
+  const livePrice=Number(item.price);
+  if(Number.isFinite(livePrice)&&livePrice>0){
+   series.push({value:livePrice,time:new Date().toISOString(),live:true});
+  }
   const chart=makeMetalAreaChart(series,item.symbol);
   const main=document.createElement("div");main.className="metal-main";
   const id=document.createElement("div");id.className="metal-id";
@@ -402,7 +406,7 @@ function renderMetalMarkets(data,history){
  });
  const count=Array.isArray(history)?history.length:0;
  document.getElementById("metalHistoryStatus").textContent=count>=2
-  ?"المخططات تعرض آخر العينات المحفوظة · عينة جديدة كل 5 دقائق تقريباً · تحديث الأسعار كل 10 ثوانٍ."
+  ?"المخططات تجمع العينات التاريخية مع السعر المباشر · تحديث الأسعار كل 10 ثوانٍ تقريباً."
   :count===1
    ?"تم حفظ أول عينة؛ سيظهر المخطط بعد العينة التالية خلال نحو 5 دقائق."
    :"بدأ تجميع سجل الحركة؛ سيظهر المخطط بعد حفظ عينتين بفاصل يقارب 5 دقائق.";
