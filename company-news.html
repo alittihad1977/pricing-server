@@ -139,7 +139,7 @@ async function loadBranchLocations(){
         const data=await api('/company-locations/admin-list',{password});
         branchLocations=data.branches||[];
         const b=branchLocations.find(x=>x.id===document.getElementById('branchSelect').value);
-        if(b&&Number.isFinite(Number(b.lat))&&Number.isFinite(Number(b.lng))){
+        if(b&&b.lat!==null&&b.lng!==null&&b.lat!==''&&b.lng!==''&&Number.isFinite(Number(b.lat))&&Number.isFinite(Number(b.lng))){
             selectedCoordinates={lat:Number(b.lat),lng:Number(b.lng)};
             if(branchMap){if(branchMarker)branchMarker.remove();branchMarker=new maplibregl.Marker({color:'#d49b00',draggable:true}).setLngLat([b.lng,b.lat]).addTo(branchMap);branchMarker.on('dragend',()=>{const p=branchMarker.getLngLat();selectedCoordinates={lat:p.lat,lng:p.lng};showBranchCoordinates();});branchMap.flyTo({center:[b.lng,b.lat],zoom:16});}
         }else{selectedCoordinates=null;if(branchMarker){branchMarker.remove();branchMarker=null;}if(branchMap)branchMap.flyTo({center:ALEPPO_CENTER,zoom:12});}
