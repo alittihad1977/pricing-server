@@ -22,6 +22,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 11px}
 .section-head h2{font-size:16px;margin:0}
 .section-head small{color:var(--muted);font-size:10px}
+.pair-picker{display:flex;flex-direction:column;gap:7px;margin:0 0 12px;padding:11px 12px;background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:13px}.pair-picker label{font-size:11px;color:var(--muted)}.pair-picker select{width:100%;appearance:auto;background:#0b1b3d;color:#fff;border:1px solid rgba(244,196,48,.45);border-radius:9px;padding:12px 10px;font-size:14px;font-weight:bold;outline:none}.pair-picker select:focus{border-color:var(--gold)}
 .market-list{display:flex;flex-direction:column;gap:9px}
 .market-row{background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:14px;padding:12px 13px;box-shadow:0 7px 18px rgba(0,0,0,.12)}
 .row-main{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
@@ -68,6 +69,16 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 <div class="section-head">
 <h2>أسعار العملات ومؤشرات السوق</h2>
 <small>حسب تحديثات قناة الاتحاد</small>
+</div>
+<div class="pair-picker">
+<label for="pairSelect">اختر زوج العملة</label>
+<select id="pairSelect" aria-label="اختر زوج العملة">
+<option value="USD/SYP">الدولار / الليرة السورية (USD/SYP)</option>
+<option value="TRY/SYP">الليرة التركية / الليرة السورية (TRY/SYP)</option>
+<option value="EUR/SYP">اليورو / الليرة السورية (EUR/SYP)</option>
+<option value="USD/TRY">الدولار / الليرة التركية (USD/TRY)</option>
+<option value="EUR/USD">اليورو / الدولار (EUR/USD)</option>
+</select>
 </div>
 <div id="marketList" class="market-list">
 <div class="status">جاري تحميل سجل أسعار الاتحاد...</div>
@@ -156,7 +167,8 @@ function renderHistory(history){
  const baseline=reference[0];
  const current=parsed[parsed.length-1];
  root.innerHTML="";
- assets.forEach((asset,index)=>{
+ const selectedPair=document.getElementById("pairSelect")?.value||assets[0].ticker;
+ assets.filter(asset=>asset.ticker===selectedPair).forEach((asset,index)=>{
   const currentValue=current.values[index];
   const series=reference.map(item=>({time:item.time,value:item.values[index].mid}));
   const first=series[0].value;
@@ -209,6 +221,7 @@ document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click
  document.querySelectorAll(".tab").forEach(item=>item.classList.toggle("active",item===button));
  document.querySelectorAll(".panel").forEach(panel=>panel.classList.toggle("active",panel.id===button.dataset.tab));
 }));
+document.getElementById("pairSelect").addEventListener("change",()=>refreshMarkets());
 document.getElementById("refreshButton").addEventListener("click",refreshMarkets);
 refreshMarkets();setInterval(refreshMarkets,30000);
 </script>
