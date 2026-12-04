@@ -22,7 +22,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 11px}
 .section-head h2{font-size:16px;margin:0}
 .section-head small{color:var(--muted);font-size:10px}
-.pair-picker{display:flex;flex-direction:column;gap:7px;margin:0 0 12px;padding:11px 12px;background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:13px}.pair-picker label{font-size:11px;color:var(--muted)}.pair-picker select{width:100%;appearance:auto;background:#0b1b3d;color:#fff;border:1px solid rgba(244,196,48,.45);border-radius:9px;padding:12px 10px;font-size:14px;font-weight:bold;outline:none}.pair-picker select:focus{border-color:var(--gold)}
+.pair-picker{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 12px;padding:11px 12px;background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:13px}.currency-choice{display:flex;flex-direction:column;gap:7px;min-width:0}.pair-picker label{font-size:11px;color:var(--muted)}.pair-picker select{width:100%;appearance:auto;background:#0b1b3d;color:#fff;border:1px solid rgba(244,196,48,.45);border-radius:9px;padding:12px 8px;font-size:13px;font-weight:bold;outline:none}.pair-picker select:focus{border-color:var(--gold)}.selected-pair{grid-column:1/-1;text-align:center;color:var(--gold);font-weight:bold;direction:ltr;font-size:15px;padding:5px 0 1px}.chart-title{font-size:11px;color:var(--muted);margin:13px 0 5px}.candle-chart{display:block;width:100%;height:auto;min-height:120px;background:rgba(5,15,34,.35);border-radius:10px}.chart-empty{color:var(--muted);font-size:11px;text-align:center;padding:22px 5px;background:rgba(5,15,34,.25);border-radius:10px}
 .market-list{display:flex;flex-direction:column;gap:9px}
 .market-row{background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:14px;padding:12px 13px;box-shadow:0 7px 18px rgba(0,0,0,.12)}
 .row-main{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
@@ -71,14 +71,19 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 <small>حسب تحديثات قناة الاتحاد</small>
 </div>
 <div class="pair-picker">
-<label for="pairSelect">اختر زوج العملة</label>
-<select id="pairSelect" aria-label="اختر زوج العملة">
-<option value="USD/SYP">الدولار / الليرة السورية (USD/SYP)</option>
-<option value="TRY/SYP">الليرة التركية / الليرة السورية (TRY/SYP)</option>
-<option value="EUR/SYP">اليورو / الليرة السورية (EUR/SYP)</option>
-<option value="USD/TRY">الدولار / الليرة التركية (USD/TRY)</option>
-<option value="EUR/USD">اليورو / الدولار (EUR/USD)</option>
+<div class="currency-choice">
+<label for="baseCurrency">العملة الأولى</label>
+<select id="baseCurrency" aria-label="اختر العملة الأولى">
+<option value="USD">الدولار الأمريكي (USD)</option>
+<option value="TRY">الليرة التركية (TRY)</option>
+<option value="EUR">اليورو (EUR)</option>
 </select>
+</div>
+<div class="currency-choice">
+<label for="quoteCurrency">العملة الثانية</label>
+<select id="quoteCurrency" aria-label="اختر العملة الثانية"></select>
+</div>
+<div class="selected-pair" id="selectedPairLabel">USD/SYP</div>
 </div>
 <div id="marketList" class="market-list">
 <div class="status">جاري تحميل سجل أسعار الاتحاد...</div>
@@ -116,12 +121,31 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 <script>
 const SERVER="https://pricing-server-yjam.onrender.com";
 const assets=[
- {ticker:"USD/SYP",name:"الدولار مقابل الليرة السورية",icon:"🇺🇸",index:0},
- {ticker:"TRY/SYP",name:"الليرة التركية مقابل السورية",icon:"🇹🇷",index:1},
- {ticker:"EUR/SYP",name:"اليورو مقابل الليرة السورية",icon:"🇪🇺",index:2},
- {ticker:"USD/TRY",name:"الدولار مقابل الليرة التركية",icon:"💱",index:3},
- {ticker:"EUR/USD",name:"اليورو مقابل الدولار",icon:"💶",index:4}
+ {ticker:"USD/SYP",base:"USD",quote:"SYP",name:"الدولار مقابل الليرة السورية",icon:"🇺🇸",index:0},
+ {ticker:"TRY/SYP",base:"TRY",quote:"SYP",name:"الليرة التركية مقابل السورية",icon:"🇹🇷",index:1},
+ {ticker:"EUR/SYP",base:"EUR",quote:"SYP",name:"اليورو مقابل الليرة السورية",icon:"🇪🇺",index:2},
+ {ticker:"USD/TRY",base:"USD",quote:"TRY",name:"الدولار مقابل الليرة التركية",icon:"💱",index:3},
+ {ticker:"EUR/USD",base:"EUR",quote:"USD",name:"اليورو مقابل الدولار",icon:"💶",index:4}
 ];
+const quoteOptions={USD:["SYP","TRY"],TRY:["SYP"],EUR:["SYP","USD"]};
+const currencyNames={SYP:"الليرة السورية (SYP)",TRY:"الليرة التركية (TRY)",USD:"الدولار الأمريكي (USD)",EUR:"اليورو (EUR)"};
+function selectedAsset(){
+ const base=document.getElementById("baseCurrency").value;
+ const quote=document.getElementById("quoteCurrency").value;
+ return assets.find(asset=>asset.base===base&&asset.quote===quote)||assets[0];
+}
+function updateQuoteOptions(preferred){
+ const base=document.getElementById("baseCurrency").value;
+ const quote=document.getElementById("quoteCurrency");
+ const options=quoteOptions[base]||[];
+ quote.innerHTML="";
+ options.forEach(code=>{
+  const option=document.createElement("option");
+  option.value=code;option.textContent=currencyNames[code];quote.appendChild(option);
+ });
+ quote.value=options.includes(preferred)?preferred:options[0];
+ document.getElementById("selectedPairLabel").textContent=base+"/"+quote.value;
+}
 const numberFormat=new Intl.NumberFormat("en-US",{maximumFractionDigits:5});
 function parseMessage(message){
  const buys=[...String(message||"").matchAll(/الشراء\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/g)].map(x=>Number(x[1]));
@@ -141,6 +165,52 @@ function makeSparkline(values,trend){
  path.setAttribute("d",points.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" "));
  path.setAttribute("stroke",trend>0?"#20c997":trend<0?"#ff7278":"#c6d0df");
  svg.appendChild(path);return svg;
+}
+function makeCandleChart(series){
+ const wrap=document.createElement("div");
+ const heading=document.createElement("div");heading.className="chart-title";heading.textContent="مخطط الشموع · كل شمعة تمثل ساعة";
+ wrap.appendChild(heading);
+ if(series.length<2){
+  const empty=document.createElement("div");empty.className="chart-empty";
+  empty.textContent="نحتاج تحديثين سعريين على الأقل لبدء رسم حركة العملة.";
+  wrap.appendChild(empty);return wrap;
+ }
+ const buckets=new Map();
+ series.forEach(point=>{
+  const bucketTime=Math.floor(point.time/3600000)*3600000;
+  if(!buckets.has(bucketTime))buckets.set(bucketTime,{time:bucketTime,open:point.value,high:point.value,low:point.value,close:point.value});
+  else{
+   const candle=buckets.get(bucketTime);
+   candle.high=Math.max(candle.high,point.value);
+   candle.low=Math.min(candle.low,point.value);
+   candle.close=point.value;
+  }
+ });
+ const candles=[...buckets.values()].slice(-36);
+ const min=Math.min(...candles.map(c=>c.low)),max=Math.max(...candles.map(c=>c.high));
+ const range=max-min||Math.max(Math.abs(max)*0.00001,0.00001);
+ const top=12,bottom=104,height=bottom-top;
+ const y=value=>bottom-((value-min)/range)*height;
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 340 130");svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط شموع لحركة السعر");
+ [0,.5,1].forEach(r=>{
+  const line=document.createElementNS("http://www.w3.org/2000/svg","line");
+  line.setAttribute("x1","5");line.setAttribute("x2","335");line.setAttribute("y1",String(top+r*height));line.setAttribute("y2",String(top+r*height));line.setAttribute("stroke","rgba(255,255,255,.10)");line.setAttribute("stroke-dasharray","3 4");svg.appendChild(line);
+ });
+ const slot=320/candles.length;
+ candles.forEach((c,i)=>{
+  const x=10+i*slot+slot/2;
+  const rising=c.close>=c.open,color=rising?"#20c997":"#ff7278";
+  const wick=document.createElementNS("http://www.w3.org/2000/svg","line");
+  wick.setAttribute("x1",x);wick.setAttribute("x2",x);wick.setAttribute("y1",y(c.high));wick.setAttribute("y2",y(c.low));wick.setAttribute("stroke",color);wick.setAttribute("stroke-width","1.5");svg.appendChild(wick);
+  const body=document.createElementNS("http://www.w3.org/2000/svg","rect");
+  const bodyTop=Math.min(y(c.open),y(c.close)),bodyHeight=Math.max(2,Math.abs(y(c.open)-y(c.close)));
+  body.setAttribute("x",x-Math.max(1,slot*.27));body.setAttribute("y",bodyTop);body.setAttribute("width",Math.max(2,slot*.54));body.setAttribute("height",bodyHeight);body.setAttribute("rx","1");body.setAttribute("fill",color);svg.appendChild(body);
+ });
+ wrap.appendChild(svg);
+ const legend=document.createElement("div");legend.className="row-time";legend.style.marginTop="5px";legend.textContent="الأخضر: إغلاق أعلى من الافتتاح · الأحمر: إغلاق أقل أو مساوٍ · الشمعة تُحسب من تحديثات القناة ضمن الساعة.";
+ wrap.appendChild(legend);
+ return wrap;
 }
 function makeMetric(label,value){
  const box=document.createElement("div");box.className="metric";
@@ -167,8 +237,9 @@ function renderHistory(history){
  const baseline=reference[0];
  const current=parsed[parsed.length-1];
  root.innerHTML="";
- const selectedPair=document.getElementById("pairSelect")?.value||assets[0].ticker;
- assets.filter(asset=>asset.ticker===selectedPair).forEach((asset,index)=>{
+ const asset=selectedAsset();
+ const index=asset.index;
+ {
   const currentValue=current.values[index];
   const series=reference.map(item=>({time:item.time,value:item.values[index].mid}));
   const first=series[0].value;
@@ -188,6 +259,7 @@ function renderHistory(history){
   const change=document.createElement("div");change.className="change "+(trend>0?"positive":trend<0?"negative":"neutral");
   change.textContent=delta===null?"بانتظار تحديث":(trend>0?"▲ ":trend<0?"▼ ":"— ")+(trend>0?"+":"")+delta.toFixed(2)+"%";
   main.append(id,price,change);
+  const chart=makeCandleChart(series);
   const details=document.createElement("div");details.className="row-details";
   details.append(
    makeMetric("شراء",formatPrice(currentValue.buy)),
@@ -200,8 +272,8 @@ function renderHistory(history){
   const time=document.createElement("span");time.className="row-time";
   time.textContent=series.length<2?"بانتظار تحديث ثانٍ لحساب الحركة":(usePeriod&&parsed[0].time<=cutoff?"تغير 24 ساعة":"منذ أول تحديث محفوظ")+" · "+dateLabel(current.time);
   bottom.append(spark,time);
-  card.append(main,details,bottom);root.appendChild(card);
- });
+  card.append(main,chart,details,bottom);root.appendChild(card);
+ }
  document.getElementById("historyStatus").textContent="آخر تحديث: "+dateLabel(current.time)+" · "+parsed.length+" تحديث محفوظ";
 }
 async function refreshMarkets(){
@@ -221,7 +293,15 @@ document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click
  document.querySelectorAll(".tab").forEach(item=>item.classList.toggle("active",item===button));
  document.querySelectorAll(".panel").forEach(panel=>panel.classList.toggle("active",panel.id===button.dataset.tab));
 }));
-document.getElementById("pairSelect").addEventListener("change",()=>refreshMarkets());
+document.getElementById("baseCurrency").addEventListener("change",()=>{
+ updateQuoteOptions();
+ refreshMarkets();
+});
+document.getElementById("quoteCurrency").addEventListener("change",()=>{
+ document.getElementById("selectedPairLabel").textContent=selectedAsset().ticker;
+ refreshMarkets();
+});
+updateQuoteOptions("SYP");
 document.getElementById("refreshButton").addEventListener("click",refreshMarkets);
 refreshMarkets();setInterval(refreshMarkets,30000);
 </script>
