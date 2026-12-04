@@ -55,7 +55,13 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 .formula{direction:ltr;text-align:center;color:var(--gold);font-weight:bold;font-size:13px;padding:10px;background:rgba(255,255,255,.04);border-radius:9px;margin-top:9px}
 .footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:15px;color:var(--muted);font-size:11px}
 .refresh{border:1px solid var(--line);background:transparent;color:var(--gold);border-radius:10px;padding:9px 12px;font-size:12px}
-.metal-section{margin-top:22px;padding-top:15px;border-top:1px solid var(--line)}.metal-grid{display:grid;grid-template-columns:1fr;gap:9px}.metal-card{background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:14px;padding:13px}.metal-main{display:flex;align-items:center;justify-content:space-between;gap:10px}.metal-id{display:flex;align-items:center;gap:9px;min-width:0}.metal-id .asset-icon{width:36px;height:36px}.metal-title strong{display:block;font-size:14px}.metal-title small{display:block;color:var(--muted);font-size:10px;margin-top:4px;direction:ltr}.metal-price{text-align:left;direction:ltr;font-size:18px;font-weight:bold;font-variant-numeric:tabular-nums}.metal-change{display:inline-block;margin-top:8px;direction:ltr;font-size:11px;font-weight:bold;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05)}.metal-details{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:11px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}.metal-source{display:flex;justify-content:space-between;gap:8px;margin-top:9px;color:var(--muted);font-size:10px}.metal-history{margin:8px 2px 0;color:var(--muted);font-size:10px;line-height:1.7}@media(max-width:390px){.page{padding:12px 9px}.row-main{gap:6px;grid-template-columns:minmax(0,1fr) auto auto}.asset-name strong{font-size:12px}.last-price{font-size:14px}.change{min-width:67px;font-size:11px;padding:6px}.row-details{gap:2px}.metric strong{font-size:10px}}
+.metal-section{margin-top:22px;padding-top:15px;border-top:1px solid var(--line)}.metal-grid{display:grid;grid-template-columns:1fr;gap:9px}.metal-card{background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:14px;padding:13px}.metal-main{display:flex;align-items:center;justify-content:space-between;gap:10px}.metal-id{display:flex;align-items:center;gap:9px;min-width:0}.metal-id .asset-icon{width:36px;height:36px}.metal-title strong{display:block;font-size:14px}.metal-title small{display:block;color:var(--muted);font-size:10px;margin-top:4px;direction:ltr}.metal-price{text-align:left;direction:ltr;font-size:18px;font-weight:bold;font-variant-numeric:tabular-nums}.metal-change{display:inline-block;margin-top:8px;direction:ltr;font-size:11px;font-weight:bold;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05)}.metal-details{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:11px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}.metal-source{display:flex;justify-content:space-between;gap:8px;margin-top:9px;color:var(--muted);font-size:10px}.metal-history{margin:8px 2px 0;color:var(--muted);font-size:10px;line-height:1.7}
+.chart-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:7px 0 5px}
+.chart-control{min-width:31px;height:29px;padding:0 8px;border:1px solid rgba(244,196,48,.28);border-radius:8px;background:rgba(255,255,255,.045);color:#f4c430;font-size:15px;font-weight:bold}
+.chart-control:active{background:rgba(244,196,48,.18)}
+.metal-chart-info{margin-right:auto;color:var(--muted);font-size:10px}
+.metal-interactive-chart{touch-action:pan-y}
+@media(max-width:390px){.page{padding:12px 9px}.row-main{gap:6px;grid-template-columns:minmax(0,1fr) auto auto}.asset-name strong{font-size:12px}.last-price{font-size:14px}.change{min-width:67px;font-size:11px;padding:6px}.row-details{gap:2px}.metric strong{font-size:10px}}
 </style>
 </head>
 <body>
@@ -323,40 +329,71 @@ function makeMetalAreaChart(series,symbol){
    :"يتم تجميع بيانات الحركة؛ ستظهر الرسمة بعد حفظ عينتين.";
   wrap.appendChild(empty);return wrap;
  }
- const points=series.slice(-60),values=points.map(point=>point.value);
- const min=Math.min(...values),max=Math.max(...values);
- const range=max-min||Math.max(Math.abs(max)*0.00001,0.00001);
- const left=9,right=331,top=12,bottom=104;
- const x=i=>left+(i/(points.length-1))*(right-left);
- const y=value=>bottom-((value-min)/range)*(bottom-top);
- const coords=points.map((point,i)=>[x(i),y(point.value)]);
- const linePath=coords.map((point,i)=>(i?"L":"M")+point[0].toFixed(2)+" "+point[1].toFixed(2)).join(" ");
- const areaPath=linePath+" L "+right+" "+bottom+" L "+left+" "+bottom+" Z";
- const rising=values[values.length-1]>=values[0];
- const color=rising?"#20c997":"#ff7278";
- const gradientId="metalAreaGradient"+String(symbol).replace(/[^a-zA-Z0-9]/g,"");
+ const allPoints=series.slice(-120);
+ let visibleCount=Math.min(60,allPoints.length);
+ let endIndex=allPoints.length;
+ let verticalZoom=1;
+ const controls=document.createElement("div");
+ controls.className="chart-controls";
+ controls.setAttribute("aria-label","أدوات تكبير وتحريك المخطط");
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
- svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 340 130");svg.setAttribute("role","img");
- svg.setAttribute("aria-label","مخطط خطي لحركة "+symbol);
- const defs=document.createElementNS("http://www.w3.org/2000/svg","defs");
- const gradient=document.createElementNS("http://www.w3.org/2000/svg","linearGradient");
- gradient.setAttribute("id",gradientId);gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","0");gradient.setAttribute("y2","1");
- const stopTop=document.createElementNS("http://www.w3.org/2000/svg","stop");stopTop.setAttribute("offset","0%");stopTop.setAttribute("stop-color",color);stopTop.setAttribute("stop-opacity",".32");
- const stopBottom=document.createElementNS("http://www.w3.org/2000/svg","stop");stopBottom.setAttribute("offset","100%");stopBottom.setAttribute("stop-color",color);stopBottom.setAttribute("stop-opacity","0");
- gradient.append(stopTop,stopBottom);defs.appendChild(gradient);svg.appendChild(defs);
- [0,.5,1].forEach(r=>{
-  const grid=document.createElementNS("http://www.w3.org/2000/svg","line");
-  grid.setAttribute("x1",String(left));grid.setAttribute("x2",String(right));grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));
-  grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);
- });
- const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",areaPath);area.setAttribute("fill","url(#"+gradientId+")");svg.appendChild(area);
- const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.4");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
- const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");
- dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.5");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
- wrap.appendChild(svg);
- const legend=document.createElement("div");legend.className="row-time";legend.style.marginTop="5px";
- legend.textContent="آخر "+Math.max(0,points.length-1)+" عينات محفوظة + السعر الحالي المباشر.";
- wrap.appendChild(legend);
+ svg.setAttribute("class","candle-chart metal-interactive-chart");
+ svg.setAttribute("viewBox","0 0 340 130");
+ svg.setAttribute("role","img");
+ svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة "+symbol);
+ function control(label,title,action){
+  const button=document.createElement("button");
+  button.type="button";button.className="chart-control";
+  button.textContent=label;button.title=title;button.setAttribute("aria-label",title);
+  button.addEventListener("click",action);controls.appendChild(button);return button;
+ }
+ function draw(){
+  const from=Math.max(0,endIndex-visibleCount);
+  const points=allPoints.slice(from,endIndex);
+  const values=points.map(point=>point.value);
+  const min=Math.min(...values),max=Math.max(...values);
+  const midpoint=(min+max)/2;
+  const range=(max-min||Math.max(Math.abs(max)*0.00001,0.00001))/verticalZoom;
+  const scaledMin=midpoint-range/2,scaledMax=midpoint+range/2;
+  const left=9,right=331,top=12,bottom=104;
+  const x=i=>left+(i/(points.length-1))*(right-left);
+  const y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
+  const coords=points.map((point,i)=>[x(i),y(point.value)]);
+  const linePath=coords.map((point,i)=>(i?"L":"M")+point[0].toFixed(2)+" "+point[1].toFixed(2)).join(" ");
+  const areaPath=linePath+" L "+right+" "+bottom+" L "+left+" "+bottom+" Z";
+  const rising=values[values.length-1]>=values[0],color=rising?"#20c997":"#ff7278";
+  const gradientId="metalAreaGradient"+String(symbol).replace(/[^a-zA-Z0-9]/g,"");
+  svg.replaceChildren();
+  const defs=document.createElementNS("http://www.w3.org/2000/svg","defs");
+  const gradient=document.createElementNS("http://www.w3.org/2000/svg","linearGradient");
+  gradient.setAttribute("id",gradientId);gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","0");gradient.setAttribute("y2","1");
+  const stopTop=document.createElementNS("http://www.w3.org/2000/svg","stop");stopTop.setAttribute("offset","0%");stopTop.setAttribute("stop-color",color);stopTop.setAttribute("stop-opacity",".32");
+  const stopBottom=document.createElementNS("http://www.w3.org/2000/svg","stop");stopBottom.setAttribute("offset","100%");stopBottom.setAttribute("stop-color",color);stopBottom.setAttribute("stop-opacity","0");
+  gradient.append(stopTop,stopBottom);defs.appendChild(gradient);svg.appendChild(defs);
+  [0,.5,1].forEach(r=>{
+   const grid=document.createElementNS("http://www.w3.org/2000/svg","line");
+   grid.setAttribute("x1",String(left));grid.setAttribute("x2",String(right));
+   grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));
+   grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);
+  });
+  const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",areaPath);area.setAttribute("fill","url(#"+gradientId+")");svg.appendChild(area);
+  const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.4");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
+  const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");
+  dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.5");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
+  const info=wrap.querySelector(".metal-chart-info");
+  if(info)info.textContent="عرض "+points.length+" من "+allPoints.length+" عينة";
+ }
+ control("＋","تكبير أفقي",()=>{visibleCount=Math.max(2,Math.floor(visibleCount/1.5));draw();});
+ control("－","تصغير أفقي",()=>{visibleCount=Math.min(allPoints.length,Math.ceil(visibleCount*1.5));draw();});
+ control("↑","تكبير عمودي",()=>{verticalZoom=Math.min(8,verticalZoom*1.35);draw();});
+ control("↓","تصغير عمودي",()=>{verticalZoom=Math.max(.25,verticalZoom/1.35);draw();});
+ control("‹","تحريك إلى البيانات الأقدم",()=>{endIndex=Math.max(2,endIndex-Math.max(1,Math.floor(visibleCount/4)));draw();});
+ control("›","تحريك إلى البيانات الأحدث",()=>{endIndex=Math.min(allPoints.length,endIndex+Math.max(1,Math.floor(visibleCount/4)));draw();});
+ control("↺","إعادة ضبط المخطط",()=>{visibleCount=Math.min(60,allPoints.length);endIndex=allPoints.length;verticalZoom=1;draw();});
+ const info=document.createElement("span");info.className="metal-chart-info";info.textContent="";
+ controls.appendChild(info);
+ wrap.append(controls,svg);
+ draw();
  return wrap;
 }
 function renderMetalMarkets(data,history){
