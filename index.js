@@ -48,6 +48,7 @@ const PRICE_STORE_TOKEN = process.env.GITHUB_TOKEN || '';
 
 let lastMessage = '';
 let lastMessageUpdatedAt = null;
+let priceHistory = [];
 let priceWriteQueue = Promise.resolve();
 
 async function priceStoreRequest(method, body) {
@@ -77,13 +78,19 @@ async function priceStoreRequest(method, body) {
 async function loadPersistedPrices() {
     try {
         const data = await priceStoreRequest('GET');
-        const decoded = Buffer.from(String(data.content || '').replace(/\s/g, ''), 'base64').toString('utf8');
+        const decoded = Buffer.from(String(data.content || '').replace(/\\s/g, ''), 'base64').toString('utf8');
         const saved = JSON.parse(decoded);
         if (saved && typeof saved.message === 'string' && saved.message.trim()) {
             lastMessage = saved.message;
             const parsedDate = new Date(saved.updatedAt);
             lastMessageUpdatedAt = Number.isNaN(parsedDate.getTime()) ? null : parsedDate.toISOString();
-            console.log('تم تحميل آخر أسعار محفوظة من التخزين الدائم');
+            priceHistory = Array.isArray(saved.history)
+                ? saved.history.filter(item => item && typeof item.message === 'string' && item.updatedAt)
+                : [];
+            if (!priceHistory.length) {
+                priceHistory = [{ message: saved.message, updatedAt: saved.updatedAt || new Date().toISOString() }];
+            }
+            console.log('تم تحميل آخر أسعار وسجل التحديثات من التخزين الدائم:', priceHistory.length);
         } else {
             console.log('لا توجد أسعار محفوظة حالياً؛ اللوحة ستنتظر رسالة أسعار جديدة');
         }
@@ -99,17 +106,37 @@ function persistPriceMessage(message, updatedAt) {
         for (let attempt = 1; attempt <= 3; attempt++) {
             try {
                 const current = await priceStoreRequest('GET');
+                const saved = JSON.parse(Buffer.from(String(current.content || '').replace(/\\s/g, ''), 'base64').toString('utf8') || '{}');
+                const history = Array.isArray(saved.history) ? [...saved.history] : [];
+
+                if (saved.message && saved.updatedAt &&
+                    (!history.length || history[history.length - 1].message !== saved.message)) {
+                    history.push({ message: saved.message, updatedAt: saved.updatedAt });
+                }
+
+                if (!history.length && saved.message) {
+                    history.push({ message: saved.message, updatedAt: saved.updatedAt || updatedAt });
+                }
+
+                if (!history.length || history[history.length - 1].message !== message) {
+                    history.push({ message, updatedAt });
+                }
+
+                const trimmedHistory = history.slice(-100);
                 const content = Buffer.from(JSON.stringify({
-                    version: 1,
+                    version: 2,
                     message,
-                    updatedAt
+                    updatedAt,
+                    history: trimmedHistory
                 }, null, 2), 'utf8').toString('base64');
+
                 await priceStoreRequest('PUT', {
-                    message: 'Save latest exchange prices',
+                    message: 'Save latest exchange prices and market history',
                     content,
                     sha: current.sha,
                     branch: PRICE_STORE_BRANCH
                 });
+                priceHistory = trimmedHistory;
                 return;
             } catch (error) {
                 if ((error.status === 409 || error.status === 422) && attempt < 3) continue;
