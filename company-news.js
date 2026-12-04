@@ -72,6 +72,10 @@
         const node = document.getElementById(id);
         if(!node) return;
         const text = String(value || '').trim() || 'لا توجد أخبار حالياً';
+        // Do not restart the marquee on every 3-second refresh.
+        // Rebuild its animation only when the actual news text changes.
+        if(node.dataset.currentText === text) return;
+        node.dataset.currentText = text;
         node.textContent = text;
         node.style.animation = 'none';
         node.style.transform = 'translateX(0)';
@@ -694,13 +698,15 @@
             }
             .mobile-company-row .mobile-news-text{color:#f4c430;}
             #mobileMarketsContent{
-                display:flex;align-items:center;gap:16px;width:max-content;
-                min-width:100%;height:100%;white-space:nowrap;
-                animation:mobile-markets-scroll 24s linear infinite;
+                display:flex;align-items:center;justify-content:center;
+                flex-direction:row;gap:5px;width:100%;min-width:0;
+                height:100%;white-space:nowrap;overflow:hidden;
+                animation:none !important;transform:none !important;
             }
             #mobileMarketsContent .market-item{
-                width:auto;min-width:max-content;flex:0 0 auto;
-                font-size:10px;gap:5px;padding:0 5px;
+                width:auto;min-width:0;flex:0 1 auto;
+                font-size:8px;gap:3px;padding:0 2px;
+                white-space:nowrap;justify-content:center;
             }
             @keyframes mobile-row-marquee{
                 from{transform:translateX(100%);}
