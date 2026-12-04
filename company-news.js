@@ -764,8 +764,8 @@
                 to{transform:translateX(0);}
             }
             @keyframes mobile-general-marquee{
-                from{transform:translateX(0);}
-                to{transform:translateX(-50%);}
+                from{transform:translateX(-50%);}
+                to{transform:translateX(0);}
             }
         }
         /* Mobile-only polish: keep QR codes on large displays, not phones. */
