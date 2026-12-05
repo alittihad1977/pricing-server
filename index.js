@@ -390,10 +390,10 @@ async function sendPushNotification(message, testMode = false, customNotificatio
         body: customNotification?.body || (testMode ? 'إذا وصلك هذا الإشعار فالنظام يعمل بنجاح 🔔' : 'تم تحديث أسعار الصرف 🔔'),
         icon: 'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',
         badge: 'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',
-        tag: customNotification ? 'al-ittihad-admin-notice' : (testMode ? 'al-ittihad-push-test' : 'al-ittihad-prices'),
+        tag: customNotification?.tag || (customNotification ? 'al-ittihad-admin-notice' : (testMode ? 'al-ittihad-push-test' : 'al-ittihad-prices')),
         renotify: true,
         requireInteraction: false,
-        data: { url: PRICING_PAGE }
+        data: { url: customNotification?.url || PRICING_PAGE }
     };
     const payload = JSON.stringify(notificationData);
     let sent = 0;
@@ -421,6 +421,110 @@ async function sendPushNotification(message, testMode = false, customNotificatio
     console.log('نتيجة الإشعار:', { total, sent, failed });
     return { total, sent, failed };
 }
+
+/* =====================================================
+   تنبيهات أذان الصلوات الخمس - حلب
+   تعمل من الخادم حتى لو التطبيق مغلق
+   ===================================================== */
+
+const PRAYER_TIMEZONE = 'Asia/Damascus';
+const PRAYER_API_LOCATION = { latitude: 36.2021, longitude: 37.1343 };
+const PRAYER_PUSH_NAMES = [
+    ['Fajr', 'الفجر'],
+    ['Dhuhr', 'الظهر'],
+    ['Asr', 'العصر'],
+    ['Maghrib', 'المغرب'],
+    ['Isha', 'العشاء']
+];
+let prayerPushSchedule = [];
+let prayerPushLoadedAt = 0;
+let prayerPushLoading = false;
+let prayerPushChecking = false;
+const prayerPushSent = new Set();
+
+function prayerLocalDate(offsetDays = 0) {
+    const date = new Date(Date.now() + offsetDays * 86400000);
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: PRAYER_TIMEZONE, day: '2-digit', month: '2-digit', year: 'numeric'
+    }).formatToParts(date);
+    const values = {};
+    parts.forEach(part => { values[part.type] = part.value; });
+    return {
+        apiDate: values.day + '-' + values.month + '-' + values.year,
+        isoDate: values.year + '-' + values.month + '-' + values.day
+    };
+}
+
+function prayerLocalTimestamp(isoDate, timeText) {
+    const match = String(timeText || '').match(/(\\d{1,2}):(\\d{2})/);
+    if (!match) return null;
+    return new Date(isoDate + 'T' + match[1].padStart(2, '0') + ':' +
+        match[2] + ':00+03:00').getTime();
+}
+
+async function refreshPrayerPushSchedule() {
+    if (prayerPushLoading) return;
+    prayerPushLoading = true;
+    try {
+        const days = [prayerLocalDate(0), prayerLocalDate(1)];
+        const fetched = await Promise.all(days.map(async day => {
+            const url = 'https://api.aladhan.com/v1/timings/' + day.apiDate +
+                '?latitude=' + PRAYER_API_LOCATION.latitude +
+                '&longitude=' + PRAYER_API_LOCATION.longitude + '&method=3&school=0';
+            const response = await fetch(url, { headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error('Aladhan HTTP ' + response.status);
+            const payload = await response.json();
+            if (payload.code !== 200 || !payload.data?.timings) throw new Error('Invalid Aladhan prayer timings');
+            return { date: day.isoDate, timings: payload.data.timings };
+        }));
+        prayerPushSchedule = [];
+        fetched.forEach(day => PRAYER_PUSH_NAMES.forEach(([key, label]) => {
+            const timestamp = prayerLocalTimestamp(day.date, day.timings[key]);
+            if (timestamp !== null) prayerPushSchedule.push({ key, label, date: day.date, timestamp });
+        }));
+        prayerPushSchedule.sort((a, b) => a.timestamp - b.timestamp);
+        prayerPushLoadedAt = Date.now();
+        console.log('تم تحديث جدول تنبيهات الأذان لحلب:', prayerPushSchedule.length, 'مواعيد');
+    } catch (error) {
+        console.error('تعذر تحديث جدول تنبيهات الأذان:', error.message);
+    } finally {
+        prayerPushLoading = false;
+    }
+}
+
+async function checkPrayerPushSchedule() {
+    if (prayerPushChecking) return;
+    prayerPushChecking = true;
+    try {
+        if (!prayerPushLoadedAt || Date.now() - prayerPushLoadedAt > 6 * 60 * 60 * 1000) {
+            await refreshPrayerPushSchedule();
+        }
+        if (!prayerPushSchedule.length) return;
+        const now = Date.now();
+        const due = prayerPushSchedule.find(prayer =>
+            now >= prayer.timestamp && now - prayer.timestamp <= 3 * 60 * 1000 &&
+            !prayerPushSent.has(prayer.date + ':' + prayer.key)
+        );
+        if (!due) return;
+        const id = due.date + ':' + due.key;
+        prayerPushSent.add(id);
+        console.log('موعد أذان ' + due.label + ' - جارٍ إرسال التنبيه');
+        const result = await sendPushNotification('', false, {
+            title: '🕌 حان موعد أذان ' + due.label,
+            body: 'حان الآن موعد أذان ' + due.label + ' في مدينة حلب. تقبّل الله طاعتكم.',
+            tag: 'al-ittihad-prayer-' + id,
+            url: 'https://alittihad1977.github.io/pricing-server/prayer-times.html'
+        });
+        console.log('نتيجة تنبيه أذان ' + due.label + ':', result);
+    } catch (error) {
+        console.error('خطأ في جدولة تنبيهات الأذان:', error.message);
+    } finally {
+        prayerPushChecking = false;
+    }
+}
+
+refreshPrayerPushSchedule();
+setInterval(checkPrayerPushSchedule, 15000);
 
 /* =====================================================
    استقبال Telegram
