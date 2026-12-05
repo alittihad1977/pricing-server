@@ -172,5 +172,6 @@ el("swap").addEventListener("click",()=>{const a=el("from").value;el("from").val
 document.querySelectorAll("[data-mode]").forEach(button=>button.addEventListener("click",()=>{mode=button.dataset.mode;document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b===button));calculate()}));
 refresh();setInterval(refresh,5000);
 </script>
+<script src="./app-navigation.js?v=1"></script>
 </body>
 </html>
