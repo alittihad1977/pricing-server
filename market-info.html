@@ -227,36 +227,65 @@ function makeAreaChart(series){
   empty.textContent="نحتاج تحديثين سعريين على الأقل لعرض حركة العملة.";
   wrap.appendChild(empty);return wrap;
  }
- const points=series.slice(-60);
- const values=points.map(point=>point.value);
- const min=Math.min(...values),max=Math.max(...values);
- const range=max-min||Math.max(Math.abs(max)*0.00001,0.00001);
- const left=9,right=331,top=12,bottom=104;
- const x=i=>left+(i/(points.length-1))*(right-left);
- const y=value=>bottom-((value-min)/range)*(bottom-top);
- const coords=points.map((point,i)=>[x(i),y(point.value)]);
- const linePath=coords.map((point,i)=>(i?"L":"M")+point[0].toFixed(2)+" "+point[1].toFixed(2)).join(" ");
- const areaPath=linePath+" L "+right+" "+bottom+" L "+left+" "+bottom+" Z";
+ const allPoints=series.slice(-120);
+ let visibleCount=Math.min(60,allPoints.length);
+ let endIndex=allPoints.length;
+ let verticalZoom=1;
+ const controls=document.createElement("div");controls.className="chart-controls";
+ controls.setAttribute("aria-label","أدوات تكبير وتحريك مخطط العملة");
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
- svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 340 130");svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط خطي مساحي لحركة السعر");
- const defs=document.createElementNS("http://www.w3.org/2000/svg","defs");
- const gradient=document.createElementNS("http://www.w3.org/2000/svg","linearGradient");
- gradient.setAttribute("id","priceAreaGradient");gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","0");gradient.setAttribute("y2","1");
- const stopTop=document.createElementNS("http://www.w3.org/2000/svg","stop");stopTop.setAttribute("offset","0%");stopTop.setAttribute("stop-color","#20c997");stopTop.setAttribute("stop-opacity",".34");
- const stopBottom=document.createElementNS("http://www.w3.org/2000/svg","stop");stopBottom.setAttribute("offset","100%");stopBottom.setAttribute("stop-color","#20c997");stopBottom.setAttribute("stop-opacity","0");
- gradient.append(stopTop,stopBottom);defs.appendChild(gradient);svg.appendChild(defs);
- [0,.5,1].forEach(r=>{
-  const grid=document.createElementNS("http://www.w3.org/2000/svg","line");
-  grid.setAttribute("x1",String(left));grid.setAttribute("x2",String(right));grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);
- });
- const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",areaPath);area.setAttribute("fill","url(#priceAreaGradient)");svg.appendChild(area);
- const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",linePath);line.setAttribute("fill","none");line.setAttribute("stroke","#20c997");line.setAttribute("stroke-width","2.4");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
- const last=coords[coords.length-1];
- const dot=document.createElementNS("http://www.w3.org/2000/svg","circle");dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.5");dot.setAttribute("fill","#20c997");dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
- wrap.appendChild(svg);
- const legend=document.createElement("div");legend.className="row-time";legend.style.marginTop="5px";legend.textContent="كل نقطة تمثل تحديثاً سعرياً منشوراً من قناة الاتحاد · آخر "+points.length+" تحديثات متاحة.";
- wrap.appendChild(legend);
- return wrap;
+ svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 340 130");
+ svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة العملة");
+ function control(label,title,action){
+  const button=document.createElement("button");button.type="button";
+  button.className="chart-control";button.textContent=label;button.title=title;
+  button.setAttribute("aria-label",title);button.addEventListener("click",action);
+  controls.appendChild(button);
+ }
+ function draw(){
+  const from=Math.max(0,endIndex-visibleCount);
+  const points=allPoints.slice(from,endIndex);
+  const values=points.map(point=>point.value);
+  const min=Math.min(...values),max=Math.max(...values),midpoint=(min+max)/2;
+  const range=(max-min||Math.max(Math.abs(max)*0.00001,0.00001))/verticalZoom;
+  const scaledMin=midpoint-range/2,scaledMax=midpoint+range/2;
+  const left=9,right=331,top=12,bottom=104;
+  const x=i=>left+(i/(points.length-1))*(right-left);
+  const y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
+  const coords=points.map((point,i)=>[x(i),y(point.value)]);
+  const linePath=coords.map((point,i)=>(i?"L":"M")+point[0].toFixed(2)+" "+point[1].toFixed(2)).join(" ");
+  const areaPath=linePath+" L "+right+" "+bottom+" L "+left+" "+bottom+" Z";
+  const rising=values[values.length-1]>=values[0],color=rising?"#20c997":"#ff7278";
+  svg.replaceChildren();
+  const defs=document.createElementNS("http://www.w3.org/2000/svg","defs");
+  const gradient=document.createElementNS("http://www.w3.org/2000/svg","linearGradient");
+  gradient.setAttribute("id","currencyAreaGradient");gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","0");gradient.setAttribute("y2","1");
+  const stopTop=document.createElementNS("http://www.w3.org/2000/svg","stop");stopTop.setAttribute("offset","0%");stopTop.setAttribute("stop-color",color);stopTop.setAttribute("stop-opacity",".34");
+  const stopBottom=document.createElementNS("http://www.w3.org/2000/svg","stop");stopBottom.setAttribute("offset","100%");stopBottom.setAttribute("stop-color",color);stopBottom.setAttribute("stop-opacity","0");
+  gradient.append(stopTop,stopBottom);defs.appendChild(gradient);svg.appendChild(defs);
+  [0,.5,1].forEach(r=>{
+   const grid=document.createElementNS("http://www.w3.org/2000/svg","line");
+   grid.setAttribute("x1",String(left));grid.setAttribute("x2",String(right));
+   grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));
+   grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);
+  });
+  const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",areaPath);area.setAttribute("fill","url(#currencyAreaGradient)");svg.appendChild(area);
+  const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.4");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
+  const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");
+  dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.5");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
+  const info=wrap.querySelector(".currency-chart-info");
+  if(info)info.textContent="عرض "+points.length+" من "+allPoints.length+" تحديثات";
+ }
+ control("＋","تكبير أفقي",()=>{visibleCount=Math.max(2,Math.floor(visibleCount/1.5));draw();});
+ control("－","تصغير أفقي",()=>{visibleCount=Math.min(allPoints.length,Math.ceil(visibleCount*1.5));draw();});
+ control("↑","تكبير عمودي",()=>{verticalZoom=Math.min(8,verticalZoom*1.35);draw();});
+ control("↓","تصغير عمودي",()=>{verticalZoom=Math.max(.25,verticalZoom/1.35);draw();});
+ control("‹","البيانات الأقدم",()=>{endIndex=Math.max(2,endIndex-Math.max(1,Math.floor(visibleCount/4)));draw();});
+ control("›","البيانات الأحدث",()=>{endIndex=Math.min(allPoints.length,endIndex+Math.max(1,Math.floor(visibleCount/4)));draw();});
+ control("↺","إعادة ضبط المخطط",()=>{visibleCount=Math.min(60,allPoints.length);endIndex=allPoints.length;verticalZoom=1;draw();});
+ const info=document.createElement("span");info.className="metal-chart-info currency-chart-info";
+ controls.appendChild(info);
+ wrap.append(controls,svg);draw();return wrap;
 }
 function makeMetric(label,value){
  const box=document.createElement("div");box.className="metric";
