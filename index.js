@@ -456,7 +456,7 @@ function prayerLocalDate(offsetDays = 0) {
 }
 
 function prayerLocalTimestamp(isoDate, timeText) {
-    const match = String(timeText || '').match(/(\\d{1,2}):(\\d{2})/);
+    const match = String(timeText || '').match(/(\d{1,2}):(\d{2})/);
     if (!match) return null;
     return new Date(isoDate + 'T' + match[1].padStart(2, '0') + ':' +
         match[2] + ':00+03:00').getTime();
