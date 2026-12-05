@@ -1037,27 +1037,33 @@ body.company-image-fullscreen{
 }
 
 
-/* Experimental market information entry: mobile only. */
-.market-info-entry{display:none;}
+/* Compact icon-only shortcuts: mobile only. */
+.home-shortcuts{display:none;}
 @media screen and (max-width:600px){
-  .market-info-entry{
+  .home-shortcuts{
     display:flex;
     align-items:center;
     justify-content:center;
-    gap:8px;
+    gap:10px;
     width:100%;
-    min-height:42px;
     margin:8px 0 12px;
-    padding:9px 12px;
-    border:1px solid rgba(244,196,48,.45);
-    border-radius:11px;
-    background:linear-gradient(110deg,rgba(244,196,48,.16),rgba(255,255,255,.045));
-    color:#f4c430;
-    font-size:.82rem;
-    font-weight:bold;
-    text-decoration:none;
   }
-  .market-info-entry span:last-child{color:rgba(255,255,255,.8);font-size:.72rem;font-weight:normal;}
+  .home-shortcut{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:43px;
+    height:40px;
+    border:1px solid rgba(244,196,48,.48);
+    border-radius:12px;
+    background:linear-gradient(145deg,rgba(244,196,48,.19),rgba(255,255,255,.055));
+    color:#f4c430;
+    text-decoration:none;
+    box-shadow:0 3px 10px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08);
+    transition:transform .15s ease,background .15s ease;
+  }
+  .home-shortcut:active{transform:scale(.94);background:rgba(244,196,48,.25);}
+  .home-shortcut span{font-size:21px;line-height:1;}
 }
 
 
@@ -1238,9 +1244,10 @@ body.company-image-fullscreen{
 
 <div id="priceUpdatedAt" aria-live="polite">بانتظار تحديث أسعار جديدة</div>
 
-<a class="market-info-entry" href="./currency-calculator.html"><span>🧮 حاسبة العملات</span><span>احسب التحويل حسب أسعار الشركة</span><span>←</span></a>
-
-<a class="market-info-entry" href="./locations.html"><span>📍 موقع فروع الشركة</span><span>شوف مواقع فروعنا واعرف كيف توصل إلنا</span><span>←</span></a>
+<div class="home-shortcuts" aria-label="اختصارات">
+  <a class="home-shortcut" href="./locations.html" aria-label="موقع الفروع" title="موقع الفروع"><span aria-hidden="true">🗺️</span></a>
+  <a class="home-shortcut" href="./currency-calculator.html" aria-label="حاسبة العملات" title="حاسبة العملات"><span aria-hidden="true">🧮</span></a>
+</div>
 
 <div id="companyImageStage" aria-label="صور وفيديوهات شركة الاتحاد">
     <img id="companyImageDisplay" alt="صورة شركة الاتحاد">
