@@ -22,9 +22,6 @@ select{appearance:none;width:100%;height:43px;border-radius:11px;border:1px soli
 select:focus{border-color:#f4c430}
 #to{direction:rtl}
 .swap{height:40px;width:40px;margin-bottom:1px;border:1px solid rgba(244,196,48,.45);border-radius:12px;background:rgba(244,196,48,.13);color:#f4c430;font-size:1.35rem;cursor:pointer}
-.mode{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:3px;background:#091a38;border-radius:11px}
-.mode button{height:34px;border:0;border-radius:8px;background:transparent;color:#c5d0e1;font-size:.82rem;font-weight:700}
-.mode button.active{background:#f4c430;color:#0b1b3d}
 .amount-box{height:48px;border:1px solid rgba(244,196,48,.42);border-radius:12px;background:#091a38;display:flex;align-items:center;justify-content:space-between;padding:0 12px;direction:rtl}
 .amount-box small{font-size:.72rem;color:#aebdd3}
 #amountDisplay{font-size:1.3rem;font-weight:800;color:#fff;direction:ltr;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -43,7 +40,7 @@ select:focus{border-color:#f4c430}
 .app-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:43px;border:0;border-radius:9px;background:transparent;color:#c4cee0;text-decoration:none;font:inherit;font-size:9px;font-weight:bold;min-width:0}
 .nav-icon{font-size:16px;line-height:1.1}.app-nav-item.active{background:rgba(244,196,48,.14);color:#f4c430}
 @media(max-width:380px){body{padding:6px 8px 72px}.wrap{min-height:calc(100dvh - 78px)}.card{padding:10px}.sub{margin-bottom:6px}select{height:40px;font-size:.76rem}.field{margin-bottom:7px}.amount-box{height:44px}#amountDisplay{font-size:1.18rem}.keypad{gap:5px}.key{height:clamp(33px,5vh,40px)}.result{margin-top:7px;padding:8px 10px}.app-nav-item{font-size:8px;min-height:40px}.nav-icon{font-size:15px}}
-@media(max-height:700px){body{padding-top:4px;padding-bottom:66px}.wrap{min-height:calc(100dvh - 72px)}.top{min-height:23px;margin-bottom:3px}h1{font-size:1.08rem}.sub{font-size:.66rem;margin-bottom:5px}.card{padding:8px 10px}.field{margin-bottom:6px}label{font-size:.66rem;margin-bottom:3px}select{height:36px}.swap{height:34px;width:34px}.mode button{height:29px}.amount-box{height:39px}.keypad{gap:4px;margin-top:6px}.key{height:32px;font-size:.95rem}.result{margin-top:6px;padding:7px 9px}#resultValue{font-size:1.3rem}.status{margin-top:5px;font-size:.62rem}.foot{margin-top:5px}}
+@media(max-height:700px){body{padding-top:4px;padding-bottom:66px}.wrap{min-height:calc(100dvh - 72px)}.top{min-height:23px;margin-bottom:3px}h1{font-size:1.08rem}.sub{font-size:.66rem;margin-bottom:5px}.card{padding:8px 10px}.field{margin-bottom:6px}label{font-size:.66rem;margin-bottom:3px}select{height:36px}.swap{height:34px;width:34px} .amount-box{height:39px}.keypad{gap:4px;margin-top:6px}.key{height:32px;font-size:.95rem}.result{margin-top:6px;padding:7px 9px}#resultValue{font-size:1.3rem}.status{margin-top:5px;font-size:.62rem}.foot{margin-top:5px}}
 </style>
 </head>
 <body>
@@ -60,13 +57,6 @@ select:focus{border-color:#f4c430}
    <div class="field">
     <label for="to">إلى العملة</label>
     <select id="to"><option value="USD" selected>دولار USD</option><option value="SYP">ليرة سورية SYP</option><option value="TRY">ليرة تركية TRY</option><option value="EUR">يورو EUR</option></select>
-   </div>
-  </div>
-  <div class="field">
-   <label>نوع السعر</label>
-   <div class="mode">
-    <button type="button" class="active" data-mode="buy">شراء</button>
-    <button type="button" data-mode="sell">مبيع</button>
    </div>
   </div>
   <div class="field" style="margin-bottom:0">
@@ -104,7 +94,6 @@ select:focus{border-color:#f4c430}
 const SERVER="https://pricing-server-yjam.onrender.com";
 const pairs=[["USD","SYP","دولار / ليرة سورية"],["TRY","SYP","تركي / ليرة سورية"],["EUR","SYP","يورو / ليرة سورية"],["USD","TRY","دولار / ليرة تركية"],["EUR","USD","يورو / دولار"]];
 let current={buys:[],sells:[],updatedAt:null};
-let mode="buy";
 const el=id=>document.getElementById(id);
 function parseMessage(message){
  const buys=[...message.matchAll(/الشراء\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/g)].map(x=>Number(x[1]));
@@ -117,8 +106,9 @@ function buildGraph(){
  pairs.forEach(([base,quote],i)=>{
   const buy=current.buys[i],sell=current.sells[i];
   if(!(buy>0&&sell>0))return;
-  const forward=mode==="buy"?buy:sell;
-  const reverse=mode==="buy"?1/sell:1/buy;
+  // اتجاه العميل يحدد السعر تلقائياً: بيع العملة الأساسية للشركة = شراء، وشراءها من الشركة = مبيع.
+  const forward=buy;
+  const reverse=1/sell;
   graph[base].push({to:quote,rate:forward});
   graph[quote].push({to:base,rate:reverse});
  });
@@ -183,7 +173,6 @@ async function refresh(){
 ["from","to"].forEach(id=>el(id).addEventListener("change",calculate));
 document.querySelectorAll("[data-key]").forEach(button=>button.addEventListener("click",()=>pressKey(button.dataset.key)));
 el("swap").addEventListener("click",()=>{const a=el("from").value;el("from").value=el("to").value;el("to").value=a;calculate()});
-document.querySelectorAll("[data-mode]").forEach(button=>button.addEventListener("click",()=>{mode=button.dataset.mode;document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b===button));calculate()}));
 refresh();setInterval(refresh,5000);
 </script>
 <script src="./app-navigation.js?v=2"></script>
