@@ -219,8 +219,6 @@ function makeSparkline(values,trend){
  path.setAttribute("stroke",trend>0?"#20c997":trend<0?"#ff7278":"#c6d0df");
  svg.appendChild(path);return svg;
 }
-function makeAreaChart(series,chartKey){
- const seriesSource=series;
 const CHART_PERIODS=[
  {key:"24h",label:"24 ساعة",ms:24*60*60*1000},
  {key:"3d",label:"3 أيام",ms:3*24*60*60*1000},
@@ -252,6 +250,8 @@ function applyChartPeriod(wrap,series,chartKey,rebuild){
  });
 }
 
+function makeAreaChart(series,chartKey){
+ const seriesSource=series;
  const wrap=document.createElement("div");
  const heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · مخطط خطّي مساحي";
  wrap.appendChild(heading);
