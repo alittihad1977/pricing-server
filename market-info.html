@@ -59,6 +59,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 .chart-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:7px 0 5px}
 .chart-control{min-width:31px;height:29px;padding:0 8px;border:1px solid rgba(244,196,48,.28);border-radius:8px;background:rgba(255,255,255,.045);color:#f4c430;font-size:15px;font-weight:bold}
 .chart-control:active{background:rgba(244,196,48,.18)}
+.chart-periods{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:7px 0 5px}.chart-period{height:27px;padding:0 9px;border:1px solid rgba(244,196,48,.25);border-radius:8px;background:rgba(255,255,255,.045);color:#cbd6e8;font-size:10px;font-weight:bold}.chart-period.active{background:rgba(244,196,48,.16);border-color:#f4c430;color:#f4c430}
 .metal-chart-info{margin-right:auto;color:var(--muted);font-size:10px}
 .metal-interactive-chart{touch-action:pan-y}
 @media(max-width:390px){.page{padding:12px 9px}.row-main{gap:6px;grid-template-columns:minmax(0,1fr) auto auto}.asset-name strong{font-size:12px}.last-price{font-size:14px}.change{min-width:67px;font-size:11px;padding:6px}.row-details{gap:2px}.metric strong{font-size:10px}}
@@ -218,16 +219,49 @@ function makeSparkline(values,trend){
  path.setAttribute("stroke",trend>0?"#20c997":trend<0?"#ff7278":"#c6d0df");
  svg.appendChild(path);return svg;
 }
-function makeAreaChart(series){
+function makeAreaChart(series,chartKey){
+ const seriesSource=series;
+const CHART_PERIODS=[
+ {key:"24h",label:"24 ساعة",ms:24*60*60*1000},
+ {key:"3d",label:"3 أيام",ms:3*24*60*60*1000},
+ {key:"7d",label:"7 أيام",ms:7*24*60*60*1000},
+ {key:"30d",label:"30 يوم",ms:30*24*60*60*1000}
+];
+const selectedChartPeriods=Object.create(null);
+function applyChartPeriod(wrap,series,chartKey,rebuild){
+ const selected=selectedChartPeriods[chartKey]||"24h";
+ const bar=document.createElement("div");bar.className="chart-periods";
+ bar.setAttribute("aria-label","الفترة الزمنية للمخطط");
+ CHART_PERIODS.forEach(period=>{
+  const button=document.createElement("button");button.type="button";
+  button.className="chart-period"+(selected===period.key?" active":"");
+  button.textContent=period.label;button.setAttribute("aria-pressed",selected===period.key?"true":"false");
+  button.addEventListener("click",()=>{
+   if(selectedChartPeriods[chartKey]===period.key)return;
+   selectedChartPeriods[chartKey]=period.key;
+   wrap.replaceWith(rebuild());
+  });
+  bar.appendChild(button);
+ });
+ wrap.appendChild(bar);
+ const activePeriod=CHART_PERIODS.find(period=>period.key===selected)||CHART_PERIODS[0];
+ const cutoff=Date.now()-activePeriod.ms;
+ return series.filter(point=>{
+  const time=typeof point.time==="number"?point.time:new Date(point.time).getTime();
+  return Number.isFinite(time)&&time>=cutoff;
+ });
+}
+
  const wrap=document.createElement("div");
  const heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · مخطط خطّي مساحي";
  wrap.appendChild(heading);
+ series=applyChartPeriod(wrap,series,chartKey,()=>makeAreaChart(seriesSource,chartKey));
  if(series.length<2){
   const empty=document.createElement("div");empty.className="chart-empty";
   empty.textContent="نحتاج تحديثين سعريين على الأقل لعرض حركة العملة.";
   wrap.appendChild(empty);return wrap;
  }
- const allPoints=series.slice(-120);
+ const allPoints=series;
  let visibleCount=Math.min(60,allPoints.length);
  let endIndex=allPoints.length;
  let verticalZoom=1;
@@ -334,7 +368,7 @@ function renderHistory(history){
   const change=document.createElement("div");change.className="change "+(trend>0?"positive":trend<0?"negative":"neutral");
   change.textContent=delta===null?"بانتظار تحديث":(trend>0?"▲ ":trend<0?"▼ ":"— ")+(trend>0?"+":"")+delta.toFixed(2)+"%";
   main.append(id,price,change);
-  const chart=makeAreaChart(series);
+  const chart=makeAreaChart(series,"currency-"+index);
   const details=document.createElement("div");details.className="row-details";
   details.append(
    makeMetric("شراء",formatPrice(currentValue.buy)),
@@ -366,9 +400,11 @@ async function refreshMarkets(){
 }
 
 function makeMetalAreaChart(series,symbol){
+ const seriesSource=series;
  const wrap=document.createElement("div");
- const heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · مباشر";
+ const heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · تاريخي";
  wrap.appendChild(heading);
+ series=applyChartPeriod(wrap,series,"metal-"+symbol,()=>makeMetalAreaChart(seriesSource,symbol));
  if(series.length<2){
   const empty=document.createElement("div");empty.className="chart-empty";
   empty.textContent=series.length===1
@@ -492,8 +528,8 @@ function renderMetalMarkets(data,history){
  document.getElementById("metalHistoryStatus").textContent=count>=2
   ?"المخططات تجمع العينات التاريخية مع السعر المباشر · تحديث الأسعار كل 10 ثوانٍ تقريباً."
   :count===1
-   ?"تم حفظ أول عينة؛ سيظهر المخطط بعد العينة التالية خلال نحو 5 دقائق."
-   :"بدأ تجميع سجل الحركة؛ سيظهر المخطط بعد حفظ عينتين بفاصل يقارب 5 دقائق.";
+   ?"تم حفظ أول عينة؛ سيظهر المخطط بعد العينة التالية خلال نحو ساعة."
+   :"بدأ تجميع سجل الحركة؛ تُحفظ عينة تقريباً كل ساعة.";
 }
 async function refreshMetalMarkets(){
  const root=document.getElementById("metalMarketList");
