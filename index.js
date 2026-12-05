@@ -122,7 +122,7 @@ function persistPriceMessage(message, updatedAt) {
                     history.push({ message, updatedAt });
                 }
 
-                const trimmedHistory = history.slice(-100);
+                const trimmedHistory = history.slice(-1000);
                 const content = Buffer.from(JSON.stringify({
                     version: 2,
                     message,
@@ -607,7 +607,7 @@ app.get('/price-history', async (req, res) => {
 
     res.json({
         success: true,
-        history: priceHistory.slice(-100)
+        history: priceHistory.slice(-1000)
     });
 });
 
@@ -1095,7 +1095,7 @@ marketAssetHistoryReady = loadMarketAssetHistory();
 
 function recordMarketAssetSnapshot(markets) {
     const now = Date.now();
-    if (!Array.isArray(markets) || !markets.length || marketAssetWritePending || now - lastMarketAssetSavedAt < 5 * 60 * 1000) return;
+    if (!Array.isArray(markets) || !markets.length || marketAssetWritePending || now - lastMarketAssetSavedAt < 60 * 60 * 1000) return;
     marketAssetWritePending = true;
     const snapshot = {
         updatedAt: new Date(now).toISOString(),
@@ -1120,7 +1120,7 @@ function recordMarketAssetSnapshot(markets) {
                 const saved = JSON.parse(Buffer.from(String(current.content || '').replace(/\\s/g, ''), 'base64').toString('utf8') || '{}');
                 const history = Array.isArray(saved.history) ? [...saved.history] : [];
                 history.push(snapshot);
-                const trimmed = history.slice(-500);
+                const trimmed = history.slice(-800);
                 const content = Buffer.from(JSON.stringify({ version: 1, history: trimmed }, null, 2), 'utf8').toString('base64');
                 await marketAssetStoreRequest('PUT', {
                     message: 'Save gold silver and oil market history',
@@ -1147,7 +1147,7 @@ app.get('/markets-history', async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.json({ success: true, history: marketAssetHistory.slice(-500) });
+    res.json({ success: true, history: marketAssetHistory.slice(-800) });
 });
 
 
