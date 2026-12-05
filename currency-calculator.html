@@ -18,12 +18,6 @@ label{display:block;color:#dce4f2;font-size:.85rem;margin:0 0 8px}
 input,select{width:100%;height:48px;border-radius:11px;border:1px solid rgba(255,255,255,.17);background:#091a38;color:#fff;padding:0 12px;font-size:1rem;outline:none}
 input{direction:ltr;text-align:right;font-weight:bold;font-size:1.2rem}
 input{direction:ltr;text-align:right;font-weight:bold;font-size:1.35rem;letter-spacing:.4px}
-.keypad{margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;direction:ltr}
-.keypad button{height:54px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:#091a38;color:#fff;font-size:1.25rem;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.18);touch-action:manipulation}
-.keypad button:active{transform:translateY(2px);background:#1b3767}
-.keypad button.utility{background:rgba(244,196,48,.13);border-color:rgba(244,196,48,.35);color:#f4c430;font-size:1rem}
-.keypad button.zero{grid-column:span 1}
-.keypad-hint{font-size:.73rem;color:#aebbd0;text-align:center;margin:9px 0 0}
 select{font-weight:bold}
 .field{margin-bottom:15px}
 .currency-row{display:grid;grid-template-columns:1fr 54px;gap:9px;align-items:end}
@@ -64,10 +58,6 @@ select{font-weight:bold}
  input{font-size:1.12rem}
  .currency-row{grid-template-columns:1fr 42px;gap:6px}
  .swap{height:38px;font-size:1.15rem}
- .keypad{margin-top:5px;gap:5px}
- .keypad button{height:39px;border-radius:9px;font-size:1.08rem}
- .keypad button.utility{font-size:.82rem}
- .keypad-hint{font-size:.62rem;margin:4px 0 0}
  .mode{gap:6px}
  .mode button{height:34px;border-radius:8px;font-size:.75rem}
  .result{padding:8px 10px;border-radius:11px;margin-top:2px}
@@ -94,9 +84,6 @@ select{font-weight:bold}
  .field{margin-bottom:3px}
  label{font-size:.66rem;margin-bottom:2px}
  input,select,.swap{height:33px}
- .keypad{gap:4px;margin-top:3px}
- .keypad button{height:33px;font-size:1rem}
- .keypad-hint{margin-top:2px;font-size:.56rem}
  .mode button{height:30px;font-size:.68rem}
  .result{padding:5px 8px}
  #resultValue{font-size:1.15rem}
@@ -112,19 +99,8 @@ select{font-weight:bold}
 <body>
 <div class="wrap">
  <div class="top"><a class="back" href="./asd.html">← الرئيسية</a><h1>حاسبة العملات</h1></div>
- <p class="sub">احسب قيمة التحويل مباشرةً وفق أسعار الشراء والمبيع المنشورة من شركة الاتحاد.</p>
+ <p class="sub">اختر العملتين ليظهر سعر الصرف بينهما مباشرةً.</p>
  <section class="card">
-  <div class="field">
-   <label for="amount">المبلغ</label>
-   <input id="amount" type="text" inputmode="none" autocomplete="off" value="100" readonly aria-label="المبلغ">
-   <div class="keypad" id="keypad" aria-label="لوحة الأرقام">
-    <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
-    <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
-    <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
-    <button type="button" class="utility" data-action="clear">مسح</button><button type="button" class="zero" data-key="0">0</button><button type="button" class="utility" data-action="delete" aria-label="حذف آخر رقم">⌫</button>
-   </div>
-   <p class="keypad-hint">استخدم الأزرار لإدخال المبلغ — لن تظهر لوحة مفاتيح الهاتف</p>
-  </div>
   <div class="field">
    <label>من عملة</label>
    <div class="currency-row">
@@ -137,25 +113,21 @@ select{font-weight:bold}
    <select id="to"><option value="USD" selected>دولار أمريكي (USD)</option><option value="SYP">ليرة سورية (SYP)</option><option value="TRY">ليرة تركية (TRY)</option><option value="EUR">يورو (EUR)</option></select>
   </div>
   <div class="field">
-   <label>طريقة الاحتساب</label>
+   <label>نوع السعر</label>
    <div class="mode">
-    <button type="button" class="active" data-mode="buy">سعر شراء الشركة</button>
-    <button type="button" data-mode="sell">سعر مبيع الشركة</button>
+    <button type="button" class="active" data-mode="buy">شراء</button>
+    <button type="button" data-mode="sell">مبيع</button>
    </div>
   </div>
   <div class="result">
-   <small>الناتج التقريبي</small>
+   <small>سعر الصرف</small>
    <div id="resultValue">—</div>
-   <div id="resultLabel">—</div>
+   <div id="resultLabel">اختر العملتين لعرض السعر</div>
   </div>
   <p class="status" id="status">جارٍ تحميل أحدث أسعار القناة…</p>
  </section>
- <section class="card">
-  <div class="rates-title">أسعار الشركة الحالية</div>
-  <div id="rates"><div class="status">بانتظار الأسعار…</div></div>
-  <div class="foot" id="updatedAt">المصدر: رسالة الأسعار المنشورة من شركة الاتحاد</div>
- </section>
- <p class="foot">الحاسبة تقديرية وتعتمد آخر رسالة أسعار وصلت إلى النظام. قد تختلف نتيجة التحويل النهائي حسب السعر المعتمد عند تنفيذ العملية في الفرع.</p>
+
+ <p class="foot">السعر المعروض تقديري ويعتمد آخر تحديث لأسعار قناة الشركة.</p>
 </div>
 
 <nav class="app-bottom-nav" aria-label="التنقل الرئيسي" style="position:fixed!important;right:50%!important;bottom:0!important;transform:translateX(50%)!important;z-index:99999!important;display:grid!important;visibility:visible!important;opacity:1!important;width:calc(100% - 12px)!important;max-width:560px!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;padding:6px 4px max(6px,env(safe-area-inset-bottom))!important;background:#08152f!important;border:1px solid rgba(244,196,48,.55)!important;border-radius:14px!important;box-shadow:0 0 20px rgba(0,0,0,.5)!important">
@@ -209,19 +181,14 @@ function fmt(n){
  return new Intl.NumberFormat("en-US",{maximumFractionDigits:6}).format(n);
 }
 function calculate(){
- const amount=Number(el("amount").value),from=el("from").value,to=el("to").value;
- if(!current.buys.length){el("resultValue").textContent="—";return}
- if(!Number.isFinite(amount)||amount<0){el("resultValue").textContent="أدخل مبلغاً صحيحاً";return}
+ const from=el("from").value,to=el("to").value;
+ if(!current.buys.length){el("resultValue").textContent="—";el("resultLabel").textContent="بانتظار تحديث الأسعار";return}
  const found=getRate(from,to);
- if(!found){el("resultValue").textContent="غير متاح";el("resultLabel").textContent="لا يوجد مسار تحويل بين العملتين";return}
- el("resultValue").textContent=fmt(amount*found.rate)+" "+to;
- el("resultLabel").textContent=fmt(amount)+" "+from+" × "+fmt(found.rate)+" "+to+" لكل "+from;
+ if(!found){el("resultValue").textContent="غير متاح";el("resultLabel").textContent="لا يوجد سعر متاح بين العملتين المختارتين";return}
+ el("resultValue").textContent=fmt(found.rate)+" "+to;
+ el("resultLabel").textContent="1 "+from+" = "+fmt(found.rate)+" "+to;
 }
-function renderRates(){
- el("rates").innerHTML=pairs.map((p,i)=>'<div class="rate-row"><span>'+p[2]+'</span><b>'+fmt(current.buys[i])+' / '+fmt(current.sells[i])+'</b></div>').join("");
- el("updatedAt").textContent=current.updatedAt?"آخر تحديث: "+new Date(current.updatedAt).toLocaleString("ar-SY"):"المصدر: رسالة الأسعار المنشورة من شركة الاتحاد";
- calculate();
-}
+function renderRates(){calculate()}
 async function refresh(){
  try{
   const response=await fetch(SERVER+"/msg",{cache:"no-store"});
@@ -232,8 +199,8 @@ async function refresh(){
   const stamp=response.headers.get("X-Prices-Updated-At");
   const changed=JSON.stringify(parsed)!==JSON.stringify({buys:current.buys,sells:current.sells});
   current={...parsed,updatedAt:stamp||current.updatedAt};
-  if(changed||!el("rates").dataset.loaded){renderRates();el("rates").dataset.loaded="1"}
-  el("status").textContent="متصل — يتم تحديث الأسعار تلقائياً من قناة الشركة";
+  if(changed)renderRates();
+  el("status").textContent="متصل — سعر الصرف يتحدث تلقائياً";
   el("status").classList.remove("error");
  }catch(error){
   el("status").textContent=error.message||"تعذر تحميل الأسعار";
@@ -241,19 +208,6 @@ async function refresh(){
  }
 }
 ["from","to"].forEach(id=>el(id).addEventListener("change",calculate));
-el("keypad").addEventListener("click",event=>{
- const button=event.target.closest("button");if(!button)return;
- const amount=el("amount");let value=amount.value||"";
- if(button.dataset.action==="clear")value="";
- else if(button.dataset.action==="delete")value=value.slice(0,-1);
- else if(button.dataset.key!==undefined){
-  const digit=button.dataset.key;
-  if(value.length>=15)return;
-  if(digit==="."&&value.includes("."))return;
-  value=value==="0"&&digit!=="."?digit:value+digit;
- }
- amount.value=value||"0";calculate();
-});
 el("swap").addEventListener("click",()=>{const a=el("from").value;el("from").value=el("to").value;el("to").value=a;calculate()});
 document.querySelectorAll("[data-mode]").forEach(button=>button.addEventListener("click",()=>{mode=button.dataset.mode;document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b===button));calculate()}));
 refresh();setInterval(refresh,5000);
