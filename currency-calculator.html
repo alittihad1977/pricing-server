@@ -8,64 +8,82 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;min-height:100%;font-family:Arial,sans-serif;background:#0b1b3d;color:#fff}
-body{min-height:100vh;padding:18px 14px 86px}
-.wrap{width:min(100%,460px);margin:0 auto;min-height:calc(100vh - 104px);display:flex;flex-direction:column;justify-content:center}
-.top{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}
-.back{color:#f4c430;text-decoration:none;font-weight:bold;font-size:.9rem}
-h1{font-size:1.4rem;color:#f4c430;margin:0}
-.sub{color:#b9c6da;font-size:.82rem;line-height:1.5;text-align:center;margin:0 0 18px}
-.card{background:linear-gradient(155deg,#172f59,#0d2042);border:1px solid rgba(244,196,48,.28);border-radius:22px;padding:20px;box-shadow:0 12px 32px rgba(0,0,0,.25)}
-.field{margin-bottom:16px}
-label{display:block;color:#cbd5e5;font-size:.82rem;margin:0 0 7px;font-weight:600}
-.currency-row{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:9px;align-items:center}
-select{appearance:none;width:100%;height:54px;border-radius:13px;border:1px solid rgba(255,255,255,.14);background:#091a38;color:#fff;padding:0 14px;font-size:1rem;font-weight:700;outline:none}
+body{min-height:100vh;min-height:100dvh;padding:8px 10px 76px}
+.wrap{width:min(100%,460px);margin:0 auto;min-height:calc(100dvh - 84px);display:flex;flex-direction:column;justify-content:flex-start}
+.top{display:flex;align-items:center;justify-content:space-between;margin:0 2px 5px;min-height:27px}
+.back{color:#f4c430;text-decoration:none;font-weight:bold;font-size:.82rem}
+h1{font-size:1.2rem;color:#f4c430;margin:0}
+.sub{color:#b9c6da;font-size:.72rem;line-height:1.35;text-align:center;margin:0 0 8px}
+.card{background:linear-gradient(155deg,#172f59,#0d2042);border:1px solid rgba(244,196,48,.28);border-radius:19px;padding:12px;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+.currency-pair{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);gap:7px;align-items:end}
+.field{min-width:0;margin-bottom:9px}
+label{display:block;color:#cbd5e5;font-size:.72rem;margin:0 0 5px;font-weight:600}
+select{appearance:none;width:100%;height:43px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:#091a38;color:#fff;padding:0 9px;font-size:.82rem;font-weight:700;outline:none}
 select:focus{border-color:#f4c430}
 #to{direction:rtl}
-.swap{height:48px;width:48px;border:1px solid rgba(244,196,48,.45);border-radius:14px;background:rgba(244,196,48,.13);color:#f4c430;font-size:1.5rem;cursor:pointer}
-.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:5px;background:#091a38;border-radius:13px}
-.mode button{height:42px;border:0;border-radius:10px;background:transparent;color:#c5d0e1;font-size:.9rem;font-weight:700}
-.mode button.active{background:#f4c430;color:#0b1b3d;box-shadow:0 2px 8px rgba(0,0,0,.2)}
-.result{margin-top:20px;padding:20px 14px;border:1px solid rgba(244,196,48,.55);border-radius:17px;text-align:center;background:linear-gradient(130deg,rgba(244,196,48,.16),rgba(255,255,255,.035))}
-.result small{display:block;color:#d6deea;font-size:.8rem;margin-bottom:10px}
-#resultValue{font-size:clamp(1.65rem,8vw,2.25rem);font-weight:800;color:#f4c430;direction:ltr;overflow-wrap:anywhere;line-height:1.25}
-#resultLabel{font-size:.88rem;color:#e0e6ef;margin-top:9px;direction:ltr}
-.status{font-size:.76rem;color:#b9c6da;text-align:center;margin:14px 0 0;line-height:1.5}
+.swap{height:40px;width:40px;margin-bottom:1px;border:1px solid rgba(244,196,48,.45);border-radius:12px;background:rgba(244,196,48,.13);color:#f4c430;font-size:1.35rem;cursor:pointer}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:3px;background:#091a38;border-radius:11px}
+.mode button{height:34px;border:0;border-radius:8px;background:transparent;color:#c5d0e1;font-size:.82rem;font-weight:700}
+.mode button.active{background:#f4c430;color:#0b1b3d}
+.amount-box{height:48px;border:1px solid rgba(244,196,48,.42);border-radius:12px;background:#091a38;display:flex;align-items:center;justify-content:space-between;padding:0 12px;direction:rtl}
+.amount-box small{font-size:.72rem;color:#aebdd3}
+#amountDisplay{font-size:1.3rem;font-weight:800;color:#fff;direction:ltr;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.key{height:clamp(35px,5.3vh,44px);border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#10294f;color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer;touch-action:manipulation}
+.key:active{background:#24436f;transform:scale(.98)}
+.key.action{background:rgba(244,196,48,.14);border-color:rgba(244,196,48,.35);color:#f4c430}
+.result{margin-top:9px;padding:10px 12px;border:1px solid rgba(244,196,48,.55);border-radius:13px;text-align:center;background:linear-gradient(130deg,rgba(244,196,48,.16),rgba(255,255,255,.035))}
+.result small{display:block;color:#d6deea;font-size:.7rem;margin-bottom:4px}
+#resultValue{font-size:clamp(1.35rem,6vw,1.8rem);font-weight:800;color:#f4c430;direction:ltr;overflow-wrap:anywhere;line-height:1.2}
+#resultLabel{font-size:.72rem;color:#e0e6ef;margin-top:4px;direction:ltr}
+.status{font-size:.68rem;color:#b9c6da;text-align:center;margin:7px 0 0;line-height:1.3}
 .status.error{color:#ff9c8f}
-.foot{font-size:.7rem;color:#8999b4;text-align:center;line-height:1.5;margin:14px 8px 0}
+.foot{font-size:.62rem;color:#8999b4;text-align:center;line-height:1.3;margin:7px 8px 0}
 .app-bottom-nav{position:fixed;right:50%;bottom:max(5px,env(safe-area-inset-bottom));transform:translateX(50%);z-index:20;width:min(560px,calc(100% - 12px));display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:5px;background:rgba(8,21,47,.98);border:1px solid rgba(244,196,48,.4);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .app-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:43px;border:0;border-radius:9px;background:transparent;color:#c4cee0;text-decoration:none;font:inherit;font-size:9px;font-weight:bold;min-width:0}
 .nav-icon{font-size:16px;line-height:1.1}.app-nav-item.active{background:rgba(244,196,48,.14);color:#f4c430}
-@media(max-width:380px){body{padding:12px 10px 76px}.wrap{min-height:calc(100vh - 88px)}.card{padding:15px;border-radius:18px}.top{margin-bottom:8px}h1{font-size:1.2rem}.sub{font-size:.75rem;margin-bottom:13px}select{height:48px;font-size:.9rem}.field{margin-bottom:13px}.result{margin-top:15px;padding:16px 10px}#resultValue{font-size:1.65rem}.app-nav-item{font-size:8px;min-height:40px}.nav-icon{font-size:15px}}
-@media(max-height:700px) and (max-width:600px){body{padding-top:7px;padding-bottom:67px}.wrap{min-height:calc(100dvh - 78px)}.top{margin-bottom:6px}.sub{margin-bottom:9px;font-size:.7rem}.card{padding:12px 14px}.field{margin-bottom:9px}label{margin-bottom:5px;font-size:.72rem}select{height:42px}.swap{height:40px;width:40px}.mode{padding:4px}.mode button{height:34px}.result{margin-top:11px;padding:12px 9px}.result small{margin-bottom:5px}#resultValue{font-size:1.45rem}#resultLabel{font-size:.78rem;margin-top:5px}.status{margin-top:8px;font-size:.68rem}.foot{margin-top:8px;font-size:.62rem}}
+@media(max-width:380px){body{padding:6px 8px 72px}.wrap{min-height:calc(100dvh - 78px)}.card{padding:10px}.sub{margin-bottom:6px}select{height:40px;font-size:.76rem}.field{margin-bottom:7px}.amount-box{height:44px}#amountDisplay{font-size:1.18rem}.keypad{gap:5px}.key{height:clamp(33px,5vh,40px)}.result{margin-top:7px;padding:8px 10px}.app-nav-item{font-size:8px;min-height:40px}.nav-icon{font-size:15px}}
+@media(max-height:700px){body{padding-top:4px;padding-bottom:66px}.wrap{min-height:calc(100dvh - 72px)}.top{min-height:23px;margin-bottom:3px}h1{font-size:1.08rem}.sub{font-size:.66rem;margin-bottom:5px}.card{padding:8px 10px}.field{margin-bottom:6px}label{font-size:.66rem;margin-bottom:3px}select{height:36px}.swap{height:34px;width:34px}.mode button{height:29px}.amount-box{height:39px}.keypad{gap:4px;margin-top:6px}.key{height:32px;font-size:.95rem}.result{margin-top:6px;padding:7px 9px}#resultValue{font-size:1.3rem}.status{margin-top:5px;font-size:.62rem}.foot{margin-top:5px}}
 </style>
 </head>
 <body>
 <div class="wrap">
  <div class="top"><a class="back" href="./asd.html">← الرئيسية</a><h1>حاسبة العملات</h1></div>
- <p class="sub">اختر العملتين وحدد نوع السعر لعرض سعر الصرف مباشرةً.</p>
+ <p class="sub">أدخل المبلغ واختر العملتين لتحصل على الناتج فوراً.</p>
  <section class="card">
-  <div class="field">
-   <label for="from">العملة الأولى</label>
-   <div class="currency-row">
-    <select id="from"><option value="USD">دولار أمريكي (USD)</option><option value="SYP" selected>ليرة سورية (SYP)</option><option value="TRY">ليرة تركية (TRY)</option><option value="EUR">يورو (EUR)</option></select>
-    <button class="swap" id="swap" type="button" aria-label="تبديل العملتين">⇅</button>
+  <div class="currency-pair">
+   <div class="field">
+    <label for="from">من العملة</label>
+    <select id="from"><option value="USD">دولار USD</option><option value="SYP" selected>ليرة سورية SYP</option><option value="TRY">ليرة تركية TRY</option><option value="EUR">يورو EUR</option></select>
+   </div>
+   <button class="swap" id="swap" type="button" aria-label="تبديل العملتين">⇄</button>
+   <div class="field">
+    <label for="to">إلى العملة</label>
+    <select id="to"><option value="USD" selected>دولار USD</option><option value="SYP">ليرة سورية SYP</option><option value="TRY">ليرة تركية TRY</option><option value="EUR">يورو EUR</option></select>
    </div>
   </div>
   <div class="field">
-   <label for="to">العملة الثانية</label>
-   <select id="to"><option value="USD" selected>دولار أمريكي (USD)</option><option value="SYP">ليرة سورية (SYP)</option><option value="TRY">ليرة تركية (TRY)</option><option value="EUR">يورو (EUR)</option></select>
-  </div>
-  <div class="field">
-   <label>احتساب السعر</label>
+   <label>نوع السعر</label>
    <div class="mode">
     <button type="button" class="active" data-mode="buy">شراء</button>
     <button type="button" data-mode="sell">مبيع</button>
    </div>
   </div>
+  <div class="field" style="margin-bottom:0">
+   <label>المبلغ المراد تحويله</label>
+   <div class="amount-box"><small>المبلغ</small><strong id="amountDisplay">0</strong></div>
+  </div>
+  <div class="keypad" aria-label="لوحة الأرقام">
+   <button class="key" type="button" data-key="7">7</button><button class="key" type="button" data-key="8">8</button><button class="key" type="button" data-key="9">9</button>
+   <button class="key" type="button" data-key="4">4</button><button class="key" type="button" data-key="5">5</button><button class="key" type="button" data-key="6">6</button>
+   <button class="key" type="button" data-key="1">1</button><button class="key" type="button" data-key="2">2</button><button class="key" type="button" data-key="3">3</button>
+   <button class="key action" type="button" data-key="clear">مسح</button><button class="key" type="button" data-key="0">0</button><button class="key action" type="button" data-key="back">⌫</button>
+   <button class="key" type="button" data-key=".">.</button><button class="key" type="button" data-key="00">00</button><button class="key action" type="button" data-key="reset">C</button>
+  </div>
   <div class="result">
-   <small>سعر صرف وحدة واحدة</small>
+   <small>المبلغ بعد التحويل</small>
    <div id="resultValue">—</div>
-   <div id="resultLabel">سيظهر السعر هنا بعد تحميل الأسعار</div>
+   <div id="resultLabel">سعر الصرف سيظهر هنا</div>
   </div>
   <p class="status" id="status">جارٍ تحميل أحدث أسعار القناة…</p>
  </section>
@@ -123,13 +141,25 @@ function getRate(from,to){
 function fmt(n){
  return new Intl.NumberFormat("en-US",{maximumFractionDigits:6}).format(n);
 }
+let amount="0";
+function showAmount(){el("amountDisplay").textContent=amount}
+function pressKey(key){
+ if(key==="clear"||key==="reset"){amount="0"}
+ else if(key==="back"){amount=amount.length>1?amount.slice(0,-1):"0"}
+ else if(key==="."){if(!amount.includes("."))amount+="."}
+ else if(key==="00"){if(amount!=="0")amount+="00"}
+ else if(/^[0-9]$/.test(key)){amount=amount==="0"?key:amount+key}
+ if(amount.length>14)amount=amount.slice(0,14);
+ showAmount();calculate();
+}
 function calculate(){
  const from=el("from").value,to=el("to").value;
  if(!current.buys.length){el("resultValue").textContent="—";el("resultLabel").textContent="بانتظار تحديث الأسعار";return}
  const found=getRate(from,to);
  if(!found){el("resultValue").textContent="غير متاح";el("resultLabel").textContent="لا يوجد سعر متاح بين العملتين المختارتين";return}
- el("resultValue").textContent=fmt(found.rate)+" "+to;
- el("resultLabel").textContent="1 "+from+" = "+fmt(found.rate)+" "+to;
+ const numericAmount=Number(amount)||0;
+ el("resultValue").textContent=fmt(numericAmount*found.rate)+" "+to;
+ el("resultLabel").textContent="سعر الصرف: 1 "+from+" = "+fmt(found.rate)+" "+to;
 }
 function renderRates(){calculate()}
 async function refresh(){
@@ -151,6 +181,7 @@ async function refresh(){
  }
 }
 ["from","to"].forEach(id=>el(id).addEventListener("change",calculate));
+document.querySelectorAll("[data-key]").forEach(button=>button.addEventListener("click",()=>pressKey(button.dataset.key)));
 el("swap").addEventListener("click",()=>{const a=el("from").value;el("from").value=el("to").value;el("to").value=a;calculate()});
 document.querySelectorAll("[data-mode]").forEach(button=>button.addEventListener("click",()=>{mode=button.dataset.mode;document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b===button));calculate()}));
 refresh();setInterval(refresh,5000);
