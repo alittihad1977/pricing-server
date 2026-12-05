@@ -6,7 +6,6 @@
   const currentUrl = new URL(window.location.href);
   const isHome = currentUrl.pathname.replace(/\/$/, "").endsWith("/asd.html");
   const HOME_ENTRY_KEY = "alIttihadHomeEntry";
-  const RETURNING_HOME_KEY = "alIttihadReturningHome";
   let lastHomeBackAt = 0;
   let toastNode = null;
 
@@ -43,12 +42,11 @@
     }, 1800);
   }
 
-  // Clear a stale navigation marker when the home page is opened normally.
-  if (isHome && window.sessionStorage.getItem(RETURNING_HOME_KEY) !== "1") {
+  // Returning from an app section restores the home-page back guard.
+  if (isHome && window.sessionStorage.getItem(HOME_ENTRY_KEY) !== "1") {
     window.sessionStorage.removeItem(HOME_ENTRY_KEY);
   }
 
-  // Internal app links use one home entry and replace intermediate sections.
   document.addEventListener("click", function (event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
@@ -62,8 +60,7 @@
 
     if (target.pathname.replace(/\/$/, "").endsWith("/asd.html") && !isHome) {
       if (window.sessionStorage.getItem(HOME_ENTRY_KEY) === "1") {
-        window.sessionStorage.setItem(RETURNING_HOME_KEY, "1");
-        window.history.go(-2);
+        window.history.back();
       } else {
         window.location.replace(target.href);
       }
@@ -71,30 +68,30 @@
     }
 
     if (isHome) {
+      // Keep the home page as the single back destination beneath app sections.
       window.history.replaceState(null, "", window.location.href);
       window.sessionStorage.setItem(HOME_ENTRY_KEY, "1");
       window.location.assign(target.href);
     } else {
+      // Replace the current section so switching sections never creates a long stack.
       window.location.replace(target.href);
     }
   }, true);
 
-  // Add one guard entry so Android Back can be handled on every app page.
-  window.history.pushState({ alIttihadBackGuard: true }, "", window.location.href);
+  // Only the home page and directly-opened sections need a back guard.
+  // Sections reached from home rely on the single home entry beneath them.
+  if (isHome || window.sessionStorage.getItem(HOME_ENTRY_KEY) !== "1") {
+    window.history.pushState({ alIttihadBackGuard: true }, "", window.location.href);
+  }
 
   window.addEventListener("popstate", function () {
     if (!isHome) {
-      if (window.sessionStorage.getItem(HOME_ENTRY_KEY) === "1") {
-        window.sessionStorage.setItem(RETURNING_HOME_KEY, "1");
-        window.history.back();
-      } else {
-        window.location.replace(HOME_URL.href);
-      }
+      window.location.replace(HOME_URL.href);
       return;
     }
 
-    if (window.sessionStorage.getItem(RETURNING_HOME_KEY) === "1") {
-      window.sessionStorage.removeItem(RETURNING_HOME_KEY);
+    if (window.sessionStorage.getItem(HOME_ENTRY_KEY) === "1") {
+      window.sessionStorage.removeItem(HOME_ENTRY_KEY);
       window.history.pushState({ alIttihadBackGuard: true }, "", window.location.href);
       return;
     }
