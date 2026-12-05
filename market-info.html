@@ -278,7 +278,7 @@ function renderHistory(history){
  }
  const now=Date.now(),cutoff=now-24*60*60*1000;
  const period=parsed.filter(item=>item.time>=cutoff);
- const usePeriod=period.length>=1;
+ const usePeriod=period.length>=2;
  const reference=usePeriod?period:parsed;
  const baseline=reference[0];
  const current=parsed[parsed.length-1];
@@ -523,7 +523,7 @@ if(location.hash==="#knowledge"){
 
 updateQuoteOptions("SYP");
 document.getElementById("refreshButton").addEventListener("click",()=>{refreshMarkets();refreshMetalMarkets();});
-refreshMarkets();refreshMetalMarkets();setInterval(()=>{refreshMarkets();refreshMetalMarkets();},10000);
+refreshMarkets();refreshMetalMarkets();setInterval(refreshMarkets,2000);setInterval(refreshMetalMarkets,10000);
 </script>
 </body>
 </html>
