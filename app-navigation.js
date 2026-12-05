@@ -5,6 +5,8 @@
   const HOME_URL = new URL("./asd.html", window.location.href);
   const currentUrl = new URL(window.location.href);
   const isHome = currentUrl.pathname.replace(/\/$/, "").endsWith("/asd.html");
+  const HOME_ENTRY_KEY = "alIttihadHomeEntry";
+  const RETURNING_HOME_KEY = "alIttihadReturningHome";
   let lastHomeBackAt = 0;
   let toastNode = null;
 
@@ -41,24 +43,59 @@
     }, 1800);
   }
 
-  // Keep internal page changes from building a long browser-back stack.
+  // Clear a stale navigation marker when the home page is opened normally.
+  if (isHome && window.sessionStorage.getItem(RETURNING_HOME_KEY) !== "1") {
+    window.sessionStorage.removeItem(HOME_ENTRY_KEY);
+  }
+
+  // Internal app links use one home entry and replace intermediate sections.
   document.addEventListener("click", function (event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
     if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+
     const target = new URL(link.href, window.location.href);
     if (target.origin !== window.location.origin) return;
     if (target.pathname === currentUrl.pathname && target.search === currentUrl.search) return;
+
     event.preventDefault();
-    window.location.replace(target.href);
+
+    if (target.pathname.replace(/\/$/, "").endsWith("/asd.html") && !isHome) {
+      if (window.sessionStorage.getItem(HOME_ENTRY_KEY) === "1") {
+        window.sessionStorage.setItem(RETURNING_HOME_KEY, "1");
+        window.history.go(-2);
+      } else {
+        window.location.replace(target.href);
+      }
+      return;
+    }
+
+    if (isHome) {
+      window.history.replaceState(null, "", window.location.href);
+      window.sessionStorage.setItem(HOME_ENTRY_KEY, "1");
+      window.location.assign(target.href);
+    } else {
+      window.location.replace(target.href);
+    }
   }, true);
 
-  // A guarded history entry lets Android's Back button be handled consistently.
+  // Add one guard entry so Android Back can be handled on every app page.
   window.history.pushState({ alIttihadBackGuard: true }, "", window.location.href);
 
   window.addEventListener("popstate", function () {
     if (!isHome) {
-      window.location.replace(HOME_URL.href);
+      if (window.sessionStorage.getItem(HOME_ENTRY_KEY) === "1") {
+        window.sessionStorage.setItem(RETURNING_HOME_KEY, "1");
+        window.history.back();
+      } else {
+        window.location.replace(HOME_URL.href);
+      }
+      return;
+    }
+
+    if (window.sessionStorage.getItem(RETURNING_HOME_KEY) === "1") {
+      window.sessionStorage.removeItem(RETURNING_HOME_KEY);
+      window.history.pushState({ alIttihadBackGuard: true }, "", window.location.href);
       return;
     }
 
