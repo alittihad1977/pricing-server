@@ -127,5 +127,6 @@ document.getElementById("refreshButton").addEventListener("click",load);
 updateDate();load();
 setInterval(()=>{updateDate();render();if(Date.now()-loadedAt>6*60*60*1000&&Date.now()-lastAttempt>5*60*1000)load()},1000);
 </script>
+<script src="./app-navigation.js?v=1"></script>
 </body>
 </html>
