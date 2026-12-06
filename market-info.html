@@ -208,6 +208,39 @@ function parseMessage(message){
 }
 function formatPrice(value){return Number.isFinite(value)?numberFormat.format(value):"—"}
 function dateLabel(value){const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleString("ar-SY",{dateStyle:"short",timeStyle:"short"})}
+function formatAxisTime(value,chartKey){
+ const date=new Date(typeof value==="number"?value:value);
+ if(Number.isNaN(date.getTime()))return "—";
+ const period=selectedChartPeriods[chartKey]||"24h";
+ return period==="24h"
+  ?date.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})
+  :date.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit"});
+}
+function addChartAxisLabels(svg,points,min,max,left,right,top,bottom,chartKey){
+ const ns="http://www.w3.org/2000/svg";
+ [max,(max+min)/2,min].forEach((value,index)=>{
+  const label=document.createElementNS(ns,"text");
+  label.setAttribute("x",String(left-7));
+  label.setAttribute("y",String(top+index*(bottom-top)/2+3));
+  label.setAttribute("text-anchor","end");
+  label.setAttribute("font-size","9");
+  label.setAttribute("fill","#aebbd2");
+  label.textContent=formatPrice(value);
+  svg.appendChild(label);
+ });
+ const indices=[0,Math.floor((points.length-1)/2),points.length-1];
+ indices.forEach((pointIndex,index)=>{
+  const label=document.createElementNS(ns,"text");
+  label.setAttribute("x",String(left+(pointIndex/(points.length-1))*(right-left)));
+  label.setAttribute("y",String(bottom+17));
+  label.setAttribute("text-anchor",index===0?"start":index===2?"end":"middle");
+  label.setAttribute("font-size","9");
+  label.setAttribute("fill","#aebbd2");
+  label.textContent=formatAxisTime(points[pointIndex].time,chartKey);
+  svg.appendChild(label);
+ });
+}
+
 function makeSparkline(values,trend){
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
  svg.setAttribute("class","spark");svg.setAttribute("viewBox","0 0 92 25");svg.setAttribute("preserveAspectRatio","none");
@@ -268,7 +301,7 @@ function makeAreaChart(series,chartKey){
  const controls=document.createElement("div");controls.className="chart-controls";
  controls.setAttribute("aria-label","أدوات تكبير وتحريك مخطط العملة");
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
- svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 340 130");
+ svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 340 132");
  svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة العملة");
  function control(label,title,action){
   const button=document.createElement("button");button.type="button";
@@ -283,7 +316,7 @@ function makeAreaChart(series,chartKey){
   const min=Math.min(...values),max=Math.max(...values),midpoint=(min+max)/2;
   const range=(max-min||Math.max(Math.abs(max)*0.00001,0.00001))/verticalZoom;
   const scaledMin=midpoint-range/2,scaledMax=midpoint+range/2;
-  const left=9,right=331,top=12,bottom=104;
+  const left=72,right=331,top=12,bottom=98;
   const x=i=>left+(i/(points.length-1))*(right-left);
   const y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
   const coords=points.map((point,i)=>[x(i),y(point.value)]);
@@ -303,6 +336,7 @@ function makeAreaChart(series,chartKey){
    grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));
    grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);
   });
+  addChartAxisLabels(svg,points,scaledMin,scaledMax,left,right,top,bottom,chartKey);
   const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",areaPath);area.setAttribute("fill","url(#currencyAreaGradient)");svg.appendChild(area);
   const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.4");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
   const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");
@@ -421,7 +455,7 @@ function makeMetalAreaChart(series,symbol){
  controls.setAttribute("aria-label","أدوات تكبير وتحريك المخطط");
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
  svg.setAttribute("class","candle-chart metal-interactive-chart");
- svg.setAttribute("viewBox","0 0 340 130");
+ svg.setAttribute("viewBox","0 0 340 132");
  svg.setAttribute("role","img");
  svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة "+symbol);
  function control(label,title,action){
@@ -438,7 +472,7 @@ function makeMetalAreaChart(series,symbol){
   const midpoint=(min+max)/2;
   const range=(max-min||Math.max(Math.abs(max)*0.00001,0.00001))/verticalZoom;
   const scaledMin=midpoint-range/2,scaledMax=midpoint+range/2;
-  const left=9,right=331,top=12,bottom=104;
+  const left=72,right=331,top=12,bottom=98;
   const x=i=>left+(i/(points.length-1))*(right-left);
   const y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
   const coords=points.map((point,i)=>[x(i),y(point.value)]);
@@ -459,6 +493,7 @@ function makeMetalAreaChart(series,symbol){
    grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));
    grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);
   });
+  addChartAxisLabels(svg,points,scaledMin,scaledMax,left,right,top,bottom,"metal-"+symbol);
   const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",areaPath);area.setAttribute("fill","url(#"+gradientId+")");svg.appendChild(area);
   const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.4");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
   const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");
