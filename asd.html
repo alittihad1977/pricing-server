@@ -1182,6 +1182,51 @@ body.company-image-fullscreen{
   .home-shortcut{flex-basis:46px;width:46px;height:44px;border-radius:10px;}
   .home-shortcut span{font-size:21px;}
 }
+
+/* Let home action tiles occupy the available mobile space and auto-reflow as tiles are added. */
+@media screen and (max-width:600px){
+  .container{
+    min-height:100svh !important;
+    padding:38px 10px 58px !important;
+    box-sizing:border-box;
+  }
+  .home-shortcuts{
+    display:grid !important;
+    flex:1 0 auto;
+    align-self:stretch;
+    width:100%;
+    grid-template-columns:repeat(auto-fit,minmax(min(27vw,112px),1fr));
+    grid-auto-rows:minmax(82px,1fr);
+    align-content:stretch;
+    justify-items:stretch;
+    align-items:stretch;
+    gap:clamp(9px,2.4vw,15px);
+    margin:12px 0 48px;
+    padding:4px 0 8px;
+  }
+  .home-shortcut{
+    width:auto !important;
+    min-width:0;
+    height:auto !important;
+    min-height:82px;
+    flex:none;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:16px;
+  }
+  .home-shortcut span{font-size:clamp(29px,8vw,39px);}
+  .home-shortcut svg{width:clamp(30px,8vw,39px);height:clamp(30px,8vw,39px);}
+}
+@media screen and (max-width:360px){
+  .home-shortcuts{
+    grid-template-columns:repeat(auto-fit,minmax(90px,1fr));
+    grid-auto-rows:minmax(76px,1fr);
+    gap:8px;
+  }
+  .home-shortcut{min-height:76px;}
+}
+
 </style>
 </head>
 
