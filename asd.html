@@ -1248,6 +1248,14 @@ body.company-image-fullscreen{
   .home-shortcut{min-height:64px !important;}
 }
 
+
+@media screen and (max-width:600px){
+ .home-shortcut .dual-calendar-icon{position:relative;display:block;width:42px;height:38px;font-size:initial !important;}
+ .home-shortcut .dual-calendar-icon i{position:absolute;display:flex;align-items:center;justify-content:center;width:25px;height:27px;border:2px solid #f4c430;border-radius:5px;background:#0b1b3d;color:#fff;font-style:normal;font-size:12px;font-weight:800;box-shadow:0 2px 5px #0005;}
+ .home-shortcut .dual-calendar-icon i:first-child{right:0;top:0;}
+ .home-shortcut .dual-calendar-icon i:last-child{left:0;bottom:0;background:#f4c430;color:#0b1b3d;}
+}
+
 </style>
 </head>
 
@@ -1423,7 +1431,7 @@ body.company-image-fullscreen{
   <a class="home-shortcut" href="./currency-calculator.html" aria-label="حاسبة العملات" title="حاسبة العملات"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.8" width="16" height="18.4" rx="2.2"/><rect x="7" y="5.8" width="10" height="3.2" rx=".6"/><path d="M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01"/></svg></span></a>
   <a class="home-shortcut" href="./locations.html" aria-label="موقع الفروع" title="موقع الفروع"><span aria-hidden="true">🗺️</span></a>
   <a class="home-shortcut" href="./weather.html" aria-label="الطقس" title="الطقس"><span aria-hidden="true">🌤️</span></a>
-  <a class="home-shortcut" href="./calendar.html" aria-label="التقويم الهجري والميلادي" title="التقويم الهجري والميلادي"><span aria-hidden="true">🗓️</span></a>
+  <a class="home-shortcut" href="./calendar.html" aria-label="التقويم الميلادي والهجري" title="التقويم الميلادي والهجري"><span class="dual-calendar-icon" aria-hidden="true"><i>31</i><i>هـ</i></span></a>
 </nav>
 
 
