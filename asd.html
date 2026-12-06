@@ -1151,6 +1151,37 @@ body.company-image-fullscreen{
   }
 }
 
+/* Icon tile row for home sections; calculator/map use the same button design. */
+@media screen and (max-width:600px){
+  .home-shortcuts{
+    display:flex !important;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:nowrap;
+    gap:clamp(4px,1.8vw,9px);
+    width:100%;
+    margin:11px 0 12px;
+  }
+  .home-shortcut{
+    flex:0 1 51px;
+    width:51px;
+    min-width:0;
+    height:47px;
+    border:1px solid rgba(244,196,48,.48);
+    border-radius:12px;
+    background:linear-gradient(145deg,rgba(244,196,48,.19),rgba(255,255,255,.055));
+    color:#f4c430;
+    text-decoration:none;
+    box-shadow:0 3px 10px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .home-shortcut span{font-size:23px;}
+  .home-shortcut svg{width:25px;height:25px;}
+}
+@media screen and (max-width:360px){
+  .home-shortcuts{gap:4px;}
+  .home-shortcut{flex-basis:46px;width:46px;height:44px;border-radius:10px;}
+  .home-shortcut span{font-size:21px;}
+}
 </style>
 </head>
 
@@ -1318,19 +1349,16 @@ body.company-image-fullscreen{
 
 <div id="priceUpdatedAt" aria-live="polite">بانتظار تحديث أسعار جديدة</div>
 
-<nav class="app-bottom-nav" aria-label="التنقل الرئيسي">
- <a class="app-nav-item active" href="./asd.html"><span class="nav-icon">⌂</span><span>الرئيسية</span></a>
- <a class="app-nav-item" href="./market-info.html"><span class="nav-icon">▥</span><span>الأسواق</span></a>
- <a class="app-nav-item" href="./news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
- <a class="app-nav-item" href="./prayer-times.html"><span class="nav-icon">🕌</span><span>الصلاة</span></a>
- <a class="app-nav-item" href="./market-info.html#knowledge"><span class="nav-icon">ⓘ</span><span>معلومات</span></a>
-<a class="app-nav-item" href="./locations.html"><span class="nav-icon">📍</span><span>الموقع</span></a>
+<nav class="home-shortcuts" aria-label="أقسام التطبيق">
+  <a class="home-shortcut" href="./market-info.html" aria-label="الأسواق" title="الأسواق"><span aria-hidden="true">📈</span></a>
+  <a class="home-shortcut" href="./news.html" aria-label="الأخبار" title="الأخبار"><span aria-hidden="true">📰</span></a>
+  <a class="home-shortcut" href="./prayer-times.html" aria-label="أوقات الصلاة" title="أوقات الصلاة"><span aria-hidden="true">🕌</span></a>
+  <a class="home-shortcut" href="./market-info.html#knowledge" aria-label="معلومات" title="معلومات"><span aria-hidden="true">ℹ️</span></a>
+  <a class="home-shortcut" href="./currency-calculator.html" aria-label="حاسبة العملات" title="حاسبة العملات"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.8" width="16" height="18.4" rx="2.2"/><rect x="7" y="5.8" width="10" height="3.2" rx=".6"/><path d="M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01"/></svg></span></a>
+  <a class="home-shortcut" href="./locations.html" aria-label="موقع الفروع" title="موقع الفروع"><span aria-hidden="true">🗺️</span></a>
 </nav>
 
-<div class="home-shortcuts" aria-label="اختصارات">
-  <a class="home-shortcut" href="./locations.html" aria-label="موقع الفروع" title="موقع الفروع"><span aria-hidden="true">🗺️</span></a>
-  <a class="home-shortcut" href="./currency-calculator.html" aria-label="حاسبة العملات" title="حاسبة العملات"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.8" width="16" height="18.4" rx="2.2"/><rect x="7" y="5.8" width="10" height="3.2" rx=".6"/><path d="M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01"/></svg></span></a>
-</div>
+
 
 
 
