@@ -1068,6 +1068,64 @@ body.company-image-fullscreen{
 }
 
 
+/* Mobile home layout refresh: keep branding, simplify header and place navigation below prices. */
+@media screen and (max-width:600px){
+  .container{padding-top:38px;padding-bottom:104px;}
+  .header{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-rows:auto;
+    align-items:center;
+    justify-items:center;
+    gap:8px;
+    margin:0 0 7px;
+    padding:5px 4px;
+  }
+  .header img{
+    grid-column:1;grid-row:1;
+    height:42px;max-height:none;width:auto;max-width:100%;
+    filter:drop-shadow(0 0 7px rgba(244,196,48,.55));
+  }
+  .header h1{
+    grid-column:2;grid-row:1;
+    font-size:clamp(1.08rem,5vw,1.42rem);
+    white-space:normal;text-align:center;line-height:1.2;
+  }
+  .date-time{
+    grid-column:3;grid-row:1;
+    width:auto;min-width:0;margin:0;
+    align-items:center;
+  }
+  .time{font-size:clamp(.88rem,3.8vw,1.05rem);white-space:nowrap;}
+  .date-time .date,
+  .date-time .hijri-date,
+  .date-time .weather,
+  .prayer-countdown{display:none !important;}
+  #pricingTable{margin-top:0;}
+  .app-bottom-nav{
+    position:static;
+    right:auto;top:auto;bottom:auto;
+    transform:none;
+    width:100%;
+    margin:11px 0 12px;
+    padding:5px 3px;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:3px;
+    box-shadow:0 5px 15px rgba(0,0,0,.22);
+  }
+  .app-nav-item{min-height:48px;font-size:clamp(8px,2.5vw,10px);}
+  .app-nav-item .nav-icon{font-size:18px;}
+  .home-shortcuts{margin:2px 0 12px;}
+}
+@media screen and (max-width:360px){
+  .header{gap:5px;padding-left:1px;padding-right:1px;}
+  .header img{height:36px;}
+  .header h1{font-size:1.03rem;}
+  .time{font-size:.82rem;}
+  .app-nav-item{font-size:8px;min-height:44px;}
+  .app-nav-item .nav-icon{font-size:16px;}
+}
+
 /* Main app navigation: mobile only */
 .app-bottom-nav{display:none}
 @media screen and (max-width:600px){
@@ -1250,6 +1308,15 @@ body.company-image-fullscreen{
   <a class="home-shortcut" href="./currency-calculator.html" aria-label="حاسبة العملات" title="حاسبة العملات"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.8" width="16" height="18.4" rx="2.2"/><rect x="7" y="5.8" width="10" height="3.2" rx=".6"/><path d="M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01"/></svg></span></a>
 </div>
 
+<nav class="app-bottom-nav" aria-label="التنقل الرئيسي">
+ <a class="app-nav-item active" href="./asd.html"><span class="nav-icon">⌂</span><span>الرئيسية</span></a>
+ <a class="app-nav-item" href="./market-info.html"><span class="nav-icon">▥</span><span>الأسواق</span></a>
+ <a class="app-nav-item" href="./news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
+ <a class="app-nav-item" href="./prayer-times.html"><span class="nav-icon">🕌</span><span>الصلاة</span></a>
+ <a class="app-nav-item" href="./market-info.html#knowledge"><span class="nav-icon">ⓘ</span><span>معلومات</span></a>
+<a class="app-nav-item" href="./locations.html"><span class="nav-icon">📍</span><span>الموقع</span></a>
+</nav>
+
 <div id="companyImageStage" aria-label="صور وفيديوهات شركة الاتحاد">
     <img id="companyImageDisplay" alt="صورة شركة الاتحاد">
     <video id="companyVideoDisplay" muted playsinline preload="auto"></video>
@@ -1259,14 +1326,6 @@ body.company-image-fullscreen{
 </div>
 
 
-<nav class="app-bottom-nav" aria-label="التنقل الرئيسي">
- <a class="app-nav-item active" href="./asd.html"><span class="nav-icon">⌂</span><span>الرئيسية</span></a>
- <a class="app-nav-item" href="./market-info.html"><span class="nav-icon">▥</span><span>الأسواق</span></a>
- <a class="app-nav-item" href="./news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
- <a class="app-nav-item" href="./prayer-times.html"><span class="nav-icon">🕌</span><span>الصلاة</span></a>
- <a class="app-nav-item" href="./market-info.html#knowledge"><span class="nav-icon">ⓘ</span><span>معلومات</span></a>
-<a class="app-nav-item" href="./locations.html"><span class="nav-icon">📍</span><span>الموقع</span></a>
-</nav>
 
 <div class="bottom-bar" id="bottomBar">
 
