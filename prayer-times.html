@@ -27,6 +27,16 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,rgba(31
 .prayer-time{font-size:16px;font-weight:bold;color:#fff;direction:ltr;font-variant-numeric:tabular-nums}
 .status{padding:18px 12px;text-align:center;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:12px;line-height:1.8}
 .footer-note{text-align:center;color:var(--muted);font-size:10px;line-height:1.8;margin:13px 4px}
+
+.alert-settings{margin:16px 0 12px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.alert-settings h2{margin:0 0 7px;color:var(--gold);font-size:15px}
+.alert-help{margin:0 0 12px;color:var(--muted);font-size:11px;line-height:1.7}
+.alert-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.alert-option{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:10px;font-size:13px}
+.alert-option input{width:19px;height:19px;accent-color:var(--gold)}
+.alert-save{width:100%;margin-top:12px;border:0;border-radius:10px;background:var(--gold);color:var(--navy);padding:11px;font:inherit;font-size:13px;font-weight:bold}
+.alert-status{min-height:18px;margin-top:8px;color:var(--muted);font-size:11px;text-align:center}
+
 .refresh{display:block;margin:12px auto 0;border:1px solid var(--line);background:rgba(244,196,48,.08);color:var(--gold);border-radius:10px;padding:9px 16px;font:inherit;font-size:12px}
 .app-bottom-nav{position:fixed;right:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(50%);z-index:20;width:min(560px,calc(100% - 16px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;background:rgba(8,21,47,.97);border:1px solid rgba(244,196,48,.32);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
 .app-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:0;border-radius:9px;background:transparent;color:#c4cee0;text-decoration:none;font:inherit;font-size:9px;font-weight:bold;min-width:0}
@@ -42,6 +52,13 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,rgba(31
 <section class="next-card" aria-live="polite"><div class="next-label">الصلاة القادمة</div><div class="next-name" id="nextPrayerName">جاري تحميل المواقيت</div><div class="next-time" id="nextPrayerTime">--:--</div><div class="remaining" id="countdown">--:--:--</div></section>
 <div class="section-title">مواقيت اليوم</div>
 <div id="prayerList" class="prayer-list"><div class="status">جاري جلب مواقيت الصلاة لحلب...</div></div>
+<section class="alert-settings" aria-labelledby="alertSettingsTitle">
+<h2 id="alertSettingsTitle">🔔 تنبيهات الصلاة</h2>
+<p class="alert-help">فعّل التنبيه للصلوات التي تريدها فقط. احفظ الإعدادات بعد التغيير، واسمح بإشعارات التطبيق حتى تصلك التنبيهات تلقائياً عند إغلاقه.</p>
+<div class="alert-options" id="alertOptions"></div>
+<button class="alert-save" id="saveAlertSettings" type="button">حفظ إعدادات التنبيه</button>
+<div class="alert-status" id="alertStatus" role="status">كل الصلوات مفعّلة افتراضياً.</div>
+</section>
 <div class="footer-note">الموقع: حلب · طريقة الحساب: رابطة العالم الإسلامي (MWL)<br>قد تختلف المواقيت دقائق قليلة عن التقويم المحلي المعتمد.</div>
 <button class="refresh" id="refreshButton" type="button">تحديث المواقيت ↻</button>
 </main>
@@ -123,6 +140,51 @@ async function load(){
   if(!schedule.length)document.getElementById("prayerList").innerHTML='<div class="status">تعذر جلب المواقيت حالياً. اضغط تحديث للمحاولة مجدداً.</div>';
  }finally{loading=false;document.getElementById("refreshButton").disabled=false}
 }
+
+const ALERT_PREF_KEY="alittihad_prayer_alerts";
+const ALERT_SERVER="https://pricing-server-yjam.onrender.com";
+const ALERT_NAMES=[["Fajr","الفجر"],["Dhuhr","الظهر"],["Asr","العصر"],["Maghrib","المغرب"],["Isha","العشاء"]];
+let prayerAlerts={Fajr:true,Dhuhr:true,Asr:true,Maghrib:true,Isha:true};
+try{const saved=JSON.parse(localStorage.getItem(ALERT_PREF_KEY)||"null");if(saved&&typeof saved==="object")ALERT_NAMES.forEach(([key])=>{if(typeof saved[key]==="boolean")prayerAlerts[key]=saved[key]})}catch(e){}
+function renderAlertOptions(){
+ const root=document.getElementById("alertOptions");root.replaceChildren();
+ ALERT_NAMES.forEach(([key,label])=>{
+  const wrapper=document.createElement("label");wrapper.className="alert-option";
+  const text=document.createElement("span");text.textContent=label;
+  const input=document.createElement("input");input.type="checkbox";input.checked=prayerAlerts[key];input.dataset.prayer=key;input.setAttribute("aria-label","تنبيه صلاة "+label);
+  input.addEventListener("change",()=>{prayerAlerts[key]=input.checked});
+  wrapper.append(text,input);root.appendChild(wrapper);
+ });
+}
+function setAlertStatus(message,error=false){const el=document.getElementById("alertStatus");el.textContent=message;el.style.color=error?"#ffb4a8":"var(--muted)"}
+function alertBase64ToBytes(value){const padding="=".repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
+async function savePrayerAlerts(){
+ const button=document.getElementById("saveAlertSettings");button.disabled=true;button.textContent="جارٍ الحفظ...";
+ try{
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw Error("هذا المتصفح لا يدعم الإشعارات");
+  let permission=Notification.permission;
+  if(permission!=="granted")permission=await Notification.requestPermission();
+  if(permission!=="granted")throw Error("لم يتم السماح بإشعارات التطبيق");
+  const registration=await navigator.serviceWorker.register("./sw.js");
+  await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription){
+   const keyResponse=await fetch(ALERT_SERVER+"/vapidPublicKey",{cache:"no-store"});
+   if(!keyResponse.ok)throw Error("تعذر الاتصال بخدمة الإشعارات");
+   const keyData=await keyResponse.json();
+   subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:alertBase64ToBytes(keyData.publicKey)});
+  }
+  const response=await fetch(ALERT_SERVER+"/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...subscription.toJSON(),prayerAlerts})});
+  if(!response.ok)throw Error("تعذر حفظ الإعدادات على الخادم");
+  localStorage.setItem(ALERT_PREF_KEY,JSON.stringify(prayerAlerts));
+  localStorage.setItem("alittihad_price_notifications","enabled");
+  setAlertStatus("تم حفظ إعدادات تنبيهات الصلاة لهذا الجهاز.");
+ }catch(error){console.error("Prayer alert settings error:",error);setAlertStatus(error.message||"تعذر حفظ الإعدادات",true)}
+ finally{button.disabled=false;button.textContent="حفظ إعدادات التنبيه"}
+}
+document.getElementById("saveAlertSettings").addEventListener("click",savePrayerAlerts);
+renderAlertOptions();
+
 document.getElementById("refreshButton").addEventListener("click",load);
 updateDate();load();
 setInterval(()=>{updateDate();render();if(Date.now()-loadedAt>6*60*60*1000&&Date.now()-lastAttempt>5*60*1000)load()},1000);
