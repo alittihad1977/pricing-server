@@ -1227,6 +1227,27 @@ body.company-image-fullscreen{
   .home-shortcut{min-height:76px;}
 }
 
+
+/* Mobile fix: keep all home shortcut tiles above the fixed three-row news panel. */
+@media screen and (max-width:600px){
+  .home-shortcuts{
+    flex:0 0 auto !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    grid-auto-rows:72px !important;
+    align-content:start !important;
+    gap:8px !important;
+    margin:8px 0 8px !important;
+    padding:0 !important;
+  }
+  .home-shortcut{
+    min-height:72px !important;
+  }
+}
+@media screen and (max-width:600px) and (max-height:780px){
+  .home-shortcuts{grid-auto-rows:64px !important;gap:7px !important;}
+  .home-shortcut{min-height:64px !important;}
+}
+
 </style>
 </head>
 
