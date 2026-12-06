@@ -1136,6 +1136,21 @@ body.company-image-fullscreen{
  .container{padding-top:100px;padding-bottom:104px}
 }
 
+
+/* Final mobile overrides: navigation is in the page flow below the price board. */
+@media screen and (max-width:600px){
+  .container{padding-top:38px !important;padding-bottom:104px !important;}
+  .app-bottom-nav{
+    position:static !important;
+    right:auto !important;top:auto !important;bottom:auto !important;
+    transform:none !important;
+    width:100% !important;
+    margin:11px 0 10px !important;
+    display:grid !important;
+    grid-template-columns:repeat(6,minmax(0,1fr)) !important;
+  }
+}
+
 </style>
 </head>
 
@@ -1302,6 +1317,15 @@ body.company-image-fullscreen{
 </table>
 
 <div id="priceUpdatedAt" aria-live="polite">بانتظار تحديث أسعار جديدة</div>
+
+<nav class="app-bottom-nav" aria-label="التنقل الرئيسي">
+ <a class="app-nav-item active" href="./asd.html"><span class="nav-icon">⌂</span><span>الرئيسية</span></a>
+ <a class="app-nav-item" href="./market-info.html"><span class="nav-icon">▥</span><span>الأسواق</span></a>
+ <a class="app-nav-item" href="./news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
+ <a class="app-nav-item" href="./prayer-times.html"><span class="nav-icon">🕌</span><span>الصلاة</span></a>
+ <a class="app-nav-item" href="./market-info.html#knowledge"><span class="nav-icon">ⓘ</span><span>معلومات</span></a>
+<a class="app-nav-item" href="./locations.html"><span class="nav-icon">📍</span><span>الموقع</span></a>
+</nav>
 
 <div class="home-shortcuts" aria-label="اختصارات">
   <a class="home-shortcut" href="./locations.html" aria-label="موقع الفروع" title="موقع الفروع"><span aria-hidden="true">🗺️</span></a>
