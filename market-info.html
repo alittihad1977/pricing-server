@@ -282,7 +282,7 @@ function enableChartTouchGestures(svg,getState,setState,totalPoints,draw){
    const rect=svg.getBoundingClientRect();
    const dx=event.clientX-gesture.x;
    const shift=Math.round(dx/Math.max(rect.width,1)*gesture.visibleCount);
-   const endIndex=clamp(gesture.endIndex+shift,gesture.visibleCount,totalPoints);
+   const endIndex=clamp(gesture.endIndex-shift,gesture.visibleCount,totalPoints);
    setState({...state,endIndex});
    draw();
   }
