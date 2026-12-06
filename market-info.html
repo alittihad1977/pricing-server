@@ -339,6 +339,14 @@ function makeAreaChart(series,chartKey){
   addChartAxisLabels(svg,points,scaledMin,scaledMax,left,right,top,bottom,chartKey);
   const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",areaPath);area.setAttribute("fill","url(#currencyAreaGradient)");svg.appendChild(area);
   const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.4");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
+  coords.forEach((coord,index)=>{
+   const marker=document.createElementNS("http://www.w3.org/2000/svg","circle");
+   marker.setAttribute("cx",String(coord[0]));marker.setAttribute("cy",String(coord[1]));
+   marker.setAttribute("r","5");marker.setAttribute("fill",color);marker.setAttribute("fill-opacity",".01");
+   const tip=document.createElementNS("http://www.w3.org/2000/svg","title");
+   tip.textContent=formatPrice(points[index].value)+" · "+formatAxisTime(points[index].time,chartKey);
+   marker.appendChild(tip);svg.appendChild(marker);
+  });
   const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");
   dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.5");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
   const info=wrap.querySelector(".currency-chart-info");
@@ -496,6 +504,14 @@ function makeMetalAreaChart(series,symbol){
   addChartAxisLabels(svg,points,scaledMin,scaledMax,left,right,top,bottom,"metal-"+symbol);
   const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",areaPath);area.setAttribute("fill","url(#"+gradientId+")");svg.appendChild(area);
   const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.4");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
+  coords.forEach((coord,index)=>{
+   const marker=document.createElementNS("http://www.w3.org/2000/svg","circle");
+   marker.setAttribute("cx",String(coord[0]));marker.setAttribute("cy",String(coord[1]));
+   marker.setAttribute("r","5");marker.setAttribute("fill",color);marker.setAttribute("fill-opacity",".01");
+   const tip=document.createElementNS("http://www.w3.org/2000/svg","title");
+   tip.textContent=formatPrice(points[index].value)+" · "+formatAxisTime(points[index].time,"metal-"+symbol);
+   marker.appendChild(tip);svg.appendChild(marker);
+  });
   const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");
   dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.5");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
   const info=wrap.querySelector(".metal-chart-info");
