@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3d">
+<title>التقويم - الاتحاد</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#0b1b3d;color:#fff}
+.page{width:min(720px,100%);min-height:100svh;margin:auto;padding:16px 12px 28px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 18px}
+.back{color:#f4c430;text-decoration:none;border:1px solid #f4c43066;border-radius:10px;padding:9px 13px;font-weight:bold}
+h1{font-size:1.35rem;color:#f4c430;margin:0}
+.calendar{border:1px solid #f4c43066;border-radius:18px;padding:14px;background:linear-gradient(145deg,#142d54,#0d1b38);box-shadow:0 12px 30px #0004}
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.monthbar button{width:42px;height:40px;border:1px solid #f4c43088;border-radius:10px;background:#f4c43018;color:#f4c430;font-size:1.3rem}
+.month-title{text-align:center;flex:1;font-weight:bold;color:#f4c430;font-size:1.15rem}
+.weekdays,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.weekday{text-align:center;color:#d9e2f2;font-size:.75rem;padding:8px 0;font-weight:bold}
+.day{min-height:70px;border:1px solid #ffffff18;border-radius:9px;padding:5px 2px;text-align:center;background:#ffffff08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.day.muted{opacity:.32}.day.today{border:2px solid #f4c430;background:#f4c43018}
+.greg{font-size:1.12rem;font-weight:bold;color:#fff}.hijri{font-size:.69rem;color:#f4c430;white-space:nowrap}
+.today-label{text-align:center;color:#bdcbe0;font-size:.83rem;margin-top:15px;line-height:1.8}
+@media(max-width:390px){.page{padding-left:8px;padding-right:8px}.calendar{padding:9px}.weekdays,.days{gap:3px}.day{min-height:62px;border-radius:7px}.greg{font-size:1rem}.hijri{font-size:.62rem}.weekday{font-size:.68rem}}
+</style>
+</head>
+<body><main class="page">
+<header class="top"><a class="back" href="./asd.html">رجوع للرئيسية</a><h1>التقويم الهجري والميلادي</h1></header>
+<section class="calendar">
+<div class="monthbar"><button id="prev" aria-label="الشهر السابق">‹</button><div class="month-title" id="monthTitle">—</div><button id="next" aria-label="الشهر التالي">›</button></div>
+<div class="weekdays"><div class="weekday">السبت</div><div class="weekday">الأحد</div><div class="weekday">الاثنين</div><div class="weekday">الثلاثاء</div><div class="weekday">الأربعاء</div><div class="weekday">الخميس</div><div class="weekday">الجمعة</div></div>
+<div class="days" id="days"></div>
+</section>
+<div class="today-label" id="todayLabel"></div>
+</main>
+<script>
+const monthTitle=document.getElementById("monthTitle"),daysBox=document.getElementById("days"),todayLabel=document.getElementById("todayLabel");
+const today=new Date();today.setHours(12,0,0,0);let shown=new Date(today.getFullYear(),today.getMonth(),1,12);
+const gregMonth=new Intl.DateTimeFormat("ar-SY",{month:"long",year:"numeric",timeZone:"Asia/Damascus"});
+const gregDay=new Intl.DateTimeFormat("ar-SY",{day:"numeric",timeZone:"Asia/Damascus"});
+const hijriDay=new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{day:"numeric",month:"short",timeZone:"Asia/Damascus"});
+const hijriFull=new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Damascus"});
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
+function render(){monthTitle.textContent=gregMonth.format(shown);daysBox.innerHTML="";const first=new Date(shown.getFullYear(),shown.getMonth(),1,12);const offset=(first.getDay()+1)%7;const start=new Date(first);start.setDate(first.getDate()-offset);for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const cell=document.createElement("div");cell.className="day"+(d.getMonth()!==shown.getMonth()?" muted":"")+(sameDay(d,today)?" today":"");const g=document.createElement("div");g.className="greg";g.textContent=gregDay.format(d);const h=document.createElement("div");h.className="hijri";h.textContent=hijriDay.format(d);cell.append(g,h);daysBox.appendChild(cell);}todayLabel.textContent="اليوم: "+gregDay.format(today)+" "+gregMonth.format(today)+" · "+hijriFull.format(today)+" هـ";}
+document.getElementById("prev").addEventListener("click",()=>{shown.setMonth(shown.getMonth()-1);render();});
+document.getElementById("next").addEventListener("click",()=>{shown.setMonth(shown.getMonth()+1);render();});
+render();
+</script>
+<script src="./app-navigation.js?v=2"></script>
+</body></html>
