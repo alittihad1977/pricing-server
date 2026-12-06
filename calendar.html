@@ -11,6 +11,9 @@
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 18px}
 .back{color:#f4c430;text-decoration:none;border:1px solid #f4c43066;border-radius:10px;padding:9px 13px;font-weight:bold}
 h1{font-size:1.35rem;color:#f4c430;margin:0}
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.mode-switch button{min-height:44px;border:1px solid #f4c43077;border-radius:11px;background:#ffffff0b;color:#dce6f5;font-size:1rem;font-weight:bold}
+.mode-switch button.active{background:#f4c430;color:#0b1b3d;border-color:#f4c430}
 .calendar{border:1px solid #f4c43066;border-radius:18px;padding:14px;background:linear-gradient(145deg,#142d54,#0d1b38);box-shadow:0 12px 30px #0004}
 .monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
 .monthbar button{width:42px;height:40px;border:1px solid #f4c43088;border-radius:10px;background:#f4c43018;color:#f4c430;font-size:1.3rem}
@@ -19,13 +22,17 @@ h1{font-size:1.35rem;color:#f4c430;margin:0}
 .weekday{text-align:center;color:#d9e2f2;font-size:.75rem;padding:8px 0;font-weight:bold}
 .day{min-height:70px;border:1px solid #ffffff18;border-radius:9px;padding:5px 2px;text-align:center;background:#ffffff08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
 .day.muted{opacity:.32}.day.today{border:2px solid #f4c430;background:#f4c43018}
-.greg{font-size:1.12rem;font-weight:bold;color:#fff}.hijri{font-size:.69rem;color:#f4c430;white-space:nowrap}
+.day-number{font-size:1.12rem;font-weight:bold;color:#fff}
 .today-label{text-align:center;color:#bdcbe0;font-size:.83rem;margin-top:15px;line-height:1.8}
-@media(max-width:390px){.page{padding-left:8px;padding-right:8px}.calendar{padding:9px}.weekdays,.days{gap:3px}.day{min-height:62px;border-radius:7px}.greg{font-size:1rem}.hijri{font-size:.62rem}.weekday{font-size:.68rem}}
+@media(max-width:390px){.page{padding-left:8px;padding-right:8px}.calendar{padding:9px}.weekdays,.days{gap:3px}.day{min-height:62px;border-radius:7px}.day-number{font-size:1rem}.weekday{font-size:.68rem}}
 </style>
 </head>
 <body><main class="page">
-<header class="top"><a class="back" href="./asd.html">رجوع للرئيسية</a><h1>التقويم الهجري والميلادي</h1></header>
+<header class="top"><a class="back" href="./asd.html">رجوع للرئيسية</a><h1>التقويم</h1></header>
+<div class="mode-switch" role="group" aria-label="اختيار نوع التقويم">
+<button id="gregMode" class="active" type="button" aria-pressed="true">ميلادي</button>
+<button id="hijriMode" type="button" aria-pressed="false">هجري</button>
+</div>
 <section class="calendar">
 <div class="monthbar"><button id="prev" aria-label="الشهر السابق">‹</button><div class="month-title" id="monthTitle">—</div><button id="next" aria-label="الشهر التالي">›</button></div>
 <div class="weekdays"><div class="weekday">السبت</div><div class="weekday">الأحد</div><div class="weekday">الاثنين</div><div class="weekday">الثلاثاء</div><div class="weekday">الأربعاء</div><div class="weekday">الخميس</div><div class="weekday">الجمعة</div></div>
@@ -35,15 +42,44 @@ h1{font-size:1.35rem;color:#f4c430;margin:0}
 </main>
 <script>
 const monthTitle=document.getElementById("monthTitle"),daysBox=document.getElementById("days"),todayLabel=document.getElementById("todayLabel");
-const today=new Date();today.setHours(12,0,0,0);let shown=new Date(today.getFullYear(),today.getMonth(),1,12);
+const gregMode=document.getElementById("gregMode"),hijriMode=document.getElementById("hijriMode");
+const today=new Date();today.setHours(12,0,0,0);let mode="greg";let shown=new Date(today.getFullYear(),today.getMonth(),1,12);
 const gregMonth=new Intl.DateTimeFormat("ar-SY",{month:"long",year:"numeric",timeZone:"Asia/Damascus"});
 const gregDay=new Intl.DateTimeFormat("ar-SY",{day:"numeric",timeZone:"Asia/Damascus"});
-const hijriDay=new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{day:"numeric",month:"short",timeZone:"Asia/Damascus"});
+const hijriMonth=new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{month:"long",year:"numeric",timeZone:"Asia/Damascus"});
+const hijriParts=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura",{day:"numeric",month:"numeric",year:"numeric",timeZone:"Asia/Damascus"});
+const hijriDay=new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{day:"numeric",timeZone:"Asia/Damascus"});
 const hijriFull=new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Damascus"});
-function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
-function render(){monthTitle.textContent=gregMonth.format(shown);daysBox.innerHTML="";const first=new Date(shown.getFullYear(),shown.getMonth(),1,12);const offset=(first.getDay()+1)%7;const start=new Date(first);start.setDate(first.getDate()-offset);for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const cell=document.createElement("div");cell.className="day"+(d.getMonth()!==shown.getMonth()?" muted":"")+(sameDay(d,today)?" today":"");const g=document.createElement("div");g.className="greg";g.textContent=gregDay.format(d);const h=document.createElement("div");h.className="hijri";h.textContent=hijriDay.format(d);cell.append(g,h);daysBox.appendChild(cell);}todayLabel.textContent="اليوم: "+gregDay.format(today)+" "+gregMonth.format(today)+" · "+hijriFull.format(today)+" هـ";}
-document.getElementById("prev").addEventListener("click",()=>{shown.setMonth(shown.getMonth()-1);render();});
-document.getElementById("next").addEventListener("click",()=>{shown.setMonth(shown.getMonth()+1);render();});
+function parts(d){const p={};hijriParts.formatToParts(d).forEach(x=>{if(x.type!=="literal")p[x.type]=Number(x.value)});return p}
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+function hijriKey(d){const p=parts(d);return p.year+"-"+p.month}
+function findHijriMonthStart(anchor){for(let offset=-20;offset<=20;offset++){const d=new Date(anchor);d.setDate(d.getDate()+offset);if(parts(d).day===1)return d}return anchor}
+function render(){
+ const first=mode==="greg"?new Date(shown.getFullYear(),shown.getMonth(),1,12):findHijriMonthStart(shown);
+ monthTitle.textContent=mode==="greg"?gregMonth.format(first):hijriMonth.format(first);
+ daysBox.innerHTML="";
+ const offset=(first.getDay()+1)%7,start=new Date(first);start.setDate(first.getDate()-offset);
+ const activeKey=mode==="greg"?first.getFullYear()+"-"+first.getMonth():hijriKey(first);
+ for(let i=0;i<42;i++){
+  const d=new Date(start);d.setDate(start.getDate()+i);
+  const cell=document.createElement("div");
+  const cellKey=mode==="greg"?d.getFullYear()+"-"+d.getMonth():hijriKey(d);
+  cell.className="day"+(cellKey!==activeKey?" muted":"")+(sameDay(d,today)?" today":"");
+  const n=document.createElement("div");n.className="day-number";
+  n.textContent=mode==="greg"?gregDay.format(d):hijriDay.format(d);
+  cell.append(n);daysBox.appendChild(cell);
+ }
+ todayLabel.textContent=mode==="greg"?"اليوم: "+gregDay.format(today)+" "+gregMonth.format(today):"اليوم: "+hijriFull.format(today)+" هـ";
+}
+function shift(delta){
+ if(mode==="greg"){shown=new Date(shown.getFullYear(),shown.getMonth()+delta,1,12)}
+ else{const target=new Date(shown);target.setDate(target.getDate()+delta*30);shown=findHijriMonthStart(target)}
+ render();
+}
+document.getElementById("prev").addEventListener("click",()=>shift(-1));
+document.getElementById("next").addEventListener("click",()=>shift(1));
+gregMode.addEventListener("click",()=>{if(mode==="greg")return;mode="greg";shown=new Date(today.getFullYear(),today.getMonth(),1,12);gregMode.classList.add("active");hijriMode.classList.remove("active");gregMode.setAttribute("aria-pressed","true");hijriMode.setAttribute("aria-pressed","false");render()});
+hijriMode.addEventListener("click",()=>{if(mode==="hijri")return;mode="hijri";shown=findHijriMonthStart(today);hijriMode.classList.add("active");gregMode.classList.remove("active");hijriMode.setAttribute("aria-pressed","true");gregMode.setAttribute("aria-pressed","false");render()});
 render();
 </script>
 <script src="./app-navigation.js?v=2"></script>
