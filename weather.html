@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3d">
+<title>الطقس - الاتحاد</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#0b1b3d;color:#fff}
+.page{width:min(620px,100%);min-height:100svh;margin:auto;padding:18px 14px 30px;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 24px}
+a.back{color:#f4c430;text-decoration:none;border:1px solid #f4c43066;border-radius:10px;padding:9px 13px;font-weight:bold}
+h1{font-size:1.35rem;color:#f4c430;margin:0}
+.card{border:1px solid #f4c43066;border-radius:22px;padding:28px 18px;text-align:center;background:linear-gradient(145deg,#18325d,#0d1b38);box-shadow:0 12px 30px #0004}
+.city{font-size:1.1rem;color:#dce6f7}
+.icon{font-size:5rem;line-height:1.3;margin:12px 0}
+.temp{font-size:4rem;font-weight:bold;color:#f4c430;direction:ltr}
+.desc{font-size:1.35rem;font-weight:bold;margin:8px 0 20px}
+.meta{color:#c2cde0;font-size:.85rem;line-height:1.8}
+.refresh{margin-top:20px;padding:12px 20px;border:1px solid #f4c430;border-radius:12px;background:#f4c430;color:#0b1b3d;font-weight:bold;font-size:1rem}
+.note{margin-top:18px;text-align:center;color:#aebbd1;font-size:.78rem;line-height:1.7}
+</style>
+</head>
+<body><main class="page">
+<header class="top"><a class="back" href="./asd.html">رجوع للرئيسية</a><h1>حالة الطقس</h1></header>
+<section class="card" aria-live="polite">
+<div class="city">حلب</div><div class="icon" id="icon">🌤️</div><div class="temp" id="temp">--°</div>
+<div class="desc" id="description">جاري تحميل حالة الطقس</div>
+<div class="meta" id="updated">يتم جلب آخر البيانات المتاحة</div>
+<button class="refresh" id="refresh">تحديث الطقس</button>
+</section>
+<p class="note">البيانات الحالية لمدينة حلب، وتتحدث تلقائياً كل 10 دقائق<br>المصدر: MET Norway</p>
+</main>
+<script>
+const SERVER="https://pricing-server-yjam.onrender.com";
+const icon=document.getElementById("icon"),temp=document.getElementById("temp"),description=document.getElementById("description"),updated=document.getElementById("updated"),refresh=document.getElementById("refresh");
+function formatTime(value){if(!value)return "وقت التحديث غير متوفر";const d=new Date(value);return Number.isNaN(d.getTime())?"وقت التحديث غير متوفر":"آخر تحديث: "+d.toLocaleString("ar-SY",{timeZone:"Asia/Damascus",dateStyle:"medium",timeStyle:"short"});}
+async function loadWeather(){refresh.disabled=true;refresh.textContent="جاري التحديث…";try{const response=await fetch(SERVER+"/weather",{cache:"no-store"});if(!response.ok)throw new Error("تعذر جلب بيانات الطقس");const data=await response.json();if(data.temperature===undefined)throw new Error("بيانات الطقس غير مكتملة");icon.textContent=data.icon||"🌤️";temp.textContent=Number(data.temperature)+"°";description.textContent=data.description||"الحالة الحالية";updated.textContent=formatTime(data.updated);}catch(error){description.textContent="تعذر تحميل الطقس حالياً";updated.textContent="تحقق من الاتصال وحاول مجدداً";}finally{refresh.disabled=false;refresh.textContent="تحديث الطقس";}}
+refresh.addEventListener("click",loadWeather);loadWeather();setInterval(loadWeather,10*60*1000);
+</script>
+<script src="./app-navigation.js?v=2"></script>
+</body></html>
