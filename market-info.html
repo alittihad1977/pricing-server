@@ -27,7 +27,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 11px}
 .section-head h2{font-size:16px;margin:0}
 .section-head small{color:var(--muted);font-size:10px}
-.pair-picker{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 12px;padding:11px 12px;background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:13px}.currency-choice{display:flex;flex-direction:column;gap:7px;min-width:0}.pair-picker label{font-size:11px;color:var(--muted)}.pair-picker select{width:100%;appearance:auto;background:#0b1b3d;color:#fff;border:1px solid rgba(244,196,48,.45);border-radius:9px;padding:12px 8px;font-size:13px;font-weight:bold;outline:none}.pair-picker select:focus{border-color:var(--gold)}.selected-pair{grid-column:1/-1;text-align:center;color:var(--gold);font-weight:bold;direction:ltr;font-size:15px;padding:5px 0 1px}.chart-title{font-size:11px;color:var(--muted);margin:13px 0 5px}.candle-chart{display:block;width:100%;height:auto;min-height:120px;aspect-ratio:340/190;background:rgba(5,15,34,.35);border-radius:10px}.chart-empty{color:var(--muted);font-size:11px;text-align:center;padding:22px 5px;background:rgba(5,15,34,.25);border-radius:10px}
+.pair-picker{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 12px;padding:11px 12px;background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:13px}.currency-choice{display:flex;flex-direction:column;gap:7px;min-width:0}.pair-picker label{font-size:11px;color:var(--muted)}.pair-picker select{width:100%;appearance:auto;background:#0b1b3d;color:#fff;border:1px solid rgba(244,196,48,.45);border-radius:9px;padding:12px 8px;font-size:13px;font-weight:bold;outline:none}.pair-picker select:focus{border-color:var(--gold)}.selected-pair{grid-column:1/-1;text-align:center;color:var(--gold);font-weight:bold;direction:ltr;font-size:15px;padding:5px 0 1px}.chart-title{font-size:11px;color:var(--muted);margin:13px 0 5px}.candle-chart{display:block;width:100%;height:auto;min-height:120px;aspect-ratio:350/190;background:rgba(5,15,34,.35);border-radius:10px}.chart-empty{color:var(--muted);font-size:11px;text-align:center;padding:22px 5px;background:rgba(5,15,34,.25);border-radius:10px}
 .market-list{display:flex;flex-direction:column;gap:9px}
 .market-row{background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:14px;padding:12px 13px;box-shadow:0 7px 18px rgba(0,0,0,.12)}
 .row-main{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
@@ -61,7 +61,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 .chart-control:active{background:rgba(244,196,48,.18)}
 .chart-periods{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:7px 0 5px}.chart-period{height:27px;padding:0 9px;border:1px solid rgba(244,196,48,.25);border-radius:8px;background:rgba(255,255,255,.045);color:#cbd6e8;font-size:10px;font-weight:bold}.chart-period.active{background:rgba(244,196,48,.16);border-color:#f4c430;color:#f4c430}
 .metal-chart-info{margin-right:auto;color:var(--muted);font-size:10px}
-.metal-interactive-chart{touch-action:pan-y}
+.metal-interactive-chart{touch-action:none}
 @media(max-width:390px){.page{padding:12px 9px}.row-main{gap:6px;grid-template-columns:minmax(0,1fr) auto auto}.asset-name strong{font-size:12px}.last-price{font-size:14px}.change{min-width:67px;font-size:11px;padding:6px}.row-details{gap:2px}.metric strong{font-size:10px}}
 
 /* Mobile app navigation */
@@ -241,6 +241,62 @@ function addChartAxisLabels(svg,points,min,max,left,right,top,bottom,chartKey){
  });
 }
 
+
+function enableChartTouchGestures(svg,getState,setState,totalPoints,draw){
+ const pointers=new Map();
+ let gesture=null;
+ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+ const distance=()=>{const p=[...pointers.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1};
+ const resetGesture=()=>{
+  const state=getState();
+  if(pointers.size===1){
+   const p=[...pointers.values()][0];
+   gesture={type:"pan",x:p.x,endIndex:state.endIndex,visibleCount:state.visibleCount};
+  }else if(pointers.size>=2){
+   const p=[...pointers.values()];
+   gesture={type:"pinch",distance:distance(),visibleCount:state.visibleCount,verticalZoom:state.verticalZoom,endIndex:state.endIndex};
+  }else gesture=null;
+ };
+ svg.style.touchAction="none";
+ svg.addEventListener("pointerdown",event=>{
+  if(event.pointerType==="mouse"&&event.button!==0)return;
+  event.preventDefault();
+  svg.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  resetGesture();
+ });
+ svg.addEventListener("pointermove",event=>{
+  if(!pointers.has(event.pointerId))return;
+  event.preventDefault();
+  pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  if(!gesture)return;
+  const state=getState();
+  if(pointers.size>=2&&gesture.type==="pinch"){
+   const scale=distance()/gesture.distance;
+   const visibleCount=clamp(Math.round(gesture.visibleCount/scale),2,totalPoints);
+   const verticalZoom=clamp(gesture.verticalZoom*scale,.25,8);
+   const endIndex=clamp(Math.round(gesture.endIndex+(visibleCount-gesture.visibleCount)/2),visibleCount,totalPoints);
+   setState({visibleCount,endIndex,verticalZoom});
+   draw();
+  }else if(pointers.size===1&&gesture.type==="pan"){
+   const rect=svg.getBoundingClientRect();
+   const dx=event.clientX-gesture.x;
+   const shift=Math.round(dx/Math.max(rect.width,1)*gesture.visibleCount);
+   const endIndex=clamp(gesture.endIndex+shift,gesture.visibleCount,totalPoints);
+   setState({...state,endIndex});
+   draw();
+  }
+ });
+ const finish=event=>{
+  if(!pointers.has(event.pointerId))return;
+  pointers.delete(event.pointerId);
+  resetGesture();
+ };
+ svg.addEventListener("pointerup",finish);
+ svg.addEventListener("pointercancel",finish);
+ svg.addEventListener("lostpointercapture",finish);
+}
+
 function makeSparkline(values,trend){
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
  svg.setAttribute("class","spark");svg.setAttribute("viewBox","0 0 92 25");svg.setAttribute("preserveAspectRatio","none");
@@ -301,7 +357,7 @@ function makeAreaChart(series,chartKey){
  const controls=document.createElement("div");controls.className="chart-controls";
  controls.setAttribute("aria-label","أدوات تكبير وتحريك مخطط العملة");
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
- svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 340 190");
+ svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 350 190");
  svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة العملة");
  function control(label,title,action){
   const button=document.createElement("button");button.type="button";
@@ -316,7 +372,7 @@ function makeAreaChart(series,chartKey){
   const min=Math.min(...values),max=Math.max(...values),midpoint=(min+max)/2;
   const range=(max-min||Math.max(Math.abs(max)*0.00001,0.00001))/verticalZoom;
   const scaledMin=midpoint-range/2,scaledMax=midpoint+range/2;
-  const left=72,right=331,top=16,bottom=151;
+  const left=58,right=336,top=12,bottom=154;
   const x=i=>left+(i/(points.length-1))*(right-left);
   const y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
   const coords=points.map((point,i)=>[x(i),y(point.value)]);
@@ -359,6 +415,11 @@ function makeAreaChart(series,chartKey){
  control("‹","البيانات الأقدم",()=>{endIndex=Math.max(2,endIndex-Math.max(1,Math.floor(visibleCount/4)));draw();});
  control("›","البيانات الأحدث",()=>{endIndex=Math.min(allPoints.length,endIndex+Math.max(1,Math.floor(visibleCount/4)));draw();});
  control("↺","إعادة ضبط المخطط",()=>{visibleCount=Math.min(60,allPoints.length);endIndex=allPoints.length;verticalZoom=1;draw();});
+ enableChartTouchGestures(svg,
+  ()=>({visibleCount,endIndex,verticalZoom}),
+  state=>{visibleCount=state.visibleCount;endIndex=state.endIndex;verticalZoom=state.verticalZoom;},
+  allPoints.length,draw
+ );
  const info=document.createElement("span");info.className="metal-chart-info currency-chart-info";
  controls.appendChild(info);
  wrap.append(controls,svg);draw();return wrap;
@@ -524,6 +585,11 @@ function makeMetalAreaChart(series,symbol){
  control("‹","تحريك إلى البيانات الأقدم",()=>{endIndex=Math.max(2,endIndex-Math.max(1,Math.floor(visibleCount/4)));draw();});
  control("›","تحريك إلى البيانات الأحدث",()=>{endIndex=Math.min(allPoints.length,endIndex+Math.max(1,Math.floor(visibleCount/4)));draw();});
  control("↺","إعادة ضبط المخطط",()=>{visibleCount=Math.min(60,allPoints.length);endIndex=allPoints.length;verticalZoom=1;draw();});
+ enableChartTouchGestures(svg,
+  ()=>({visibleCount,endIndex,verticalZoom}),
+  state=>{visibleCount=state.visibleCount;endIndex=state.endIndex;verticalZoom=state.verticalZoom;},
+  allPoints.length,draw
+ );
  const info=document.createElement("span");info.className="metal-chart-info";info.textContent="";
  controls.appendChild(info);
  wrap.append(controls,svg);
