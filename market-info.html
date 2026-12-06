@@ -524,7 +524,7 @@ function makeMetalAreaChart(series,symbol){
  controls.setAttribute("aria-label","أدوات تكبير وتحريك المخطط");
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
  svg.setAttribute("class","candle-chart metal-interactive-chart");
- svg.setAttribute("viewBox","0 0 340 190");
+ svg.setAttribute("viewBox","0 0 350 190");
  svg.setAttribute("role","img");
  svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة "+symbol);
  function control(label,title,action){
@@ -541,7 +541,7 @@ function makeMetalAreaChart(series,symbol){
   const midpoint=(min+max)/2;
   const range=(max-min||Math.max(Math.abs(max)*0.00001,0.00001))/verticalZoom;
   const scaledMin=midpoint-range/2,scaledMax=midpoint+range/2;
-  const left=72,right=331,top=16,bottom=151;
+  const left=58,right=336,top=12,bottom=154;
   const x=i=>left+(i/(points.length-1))*(right-left);
   const y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
   const coords=points.map((point,i)=>[x(i),y(point.value)]);
