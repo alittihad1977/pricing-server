@@ -398,8 +398,14 @@ async function sendPushNotification(message, testMode = false, customNotificatio
     const payload = JSON.stringify(notificationData);
     let sent = 0;
     let failed = 0;
-    const total = subscriptions.length;
-    for (const subscription of [...subscriptions]) {
+    const recipients = customNotification?.prayerKey
+        ? subscriptions.filter(subscription =>
+            !subscription.prayerAlerts ||
+            subscription.prayerAlerts[customNotification.prayerKey] !== false
+        )
+        : [...subscriptions];
+    const total = recipients.length;
+    for (const subscription of recipients) {
         try {
             await webpush.sendNotification(subscription, payload);
             sent++;
@@ -513,6 +519,7 @@ async function checkPrayerPushSchedule() {
             title: '🕌 حان موعد أذان ' + due.label,
             body: 'حان الآن موعد أذان ' + due.label + ' في مدينة حلب. تقبّل الله طاعتكم.',
             tag: 'al-ittihad-prayer-' + id,
+            prayerKey: due.key,
             url: 'https://alittihad1977.github.io/pricing-server/prayer-times.html'
         });
         console.log('نتيجة تنبيه أذان ' + due.label + ':', result);
