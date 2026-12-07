@@ -2,17 +2,6 @@
   "version": 1,
   "items": [
     {
-      "id": "1796626387017-8n1qwf",
-      "name": "WhatsApp Image 2026-12-07 at 8.52.23 AM.jpeg",
-      "path": "company-images/1796626384763-WhatsApp-Image-2026-12-07-at-8-52-23-AM.jpg",
-      "url": "https://raw.githubusercontent.com/alittihad1977/pricing-server/company-media/company-images/1796626384763-WhatsApp-Image-2026-12-07-at-8-52-23-AM.jpg",
-      "mime": "image/jpeg",
-      "type": "image",
-      "enabled": true,
-      "order": 2,
-      "createdAt": "2026-12-07T06:53:07.017Z"
-    },
-    {
       "id": "1796656924013-7irjxu",
       "name": "WhatsApp Image 2026-12-07 at 5.21.39 PM.jpeg",
       "path": "company-images/1796656921941-WhatsApp-Image-2026-12-07-at-5-21-39-PM.jpg",
