@@ -949,19 +949,25 @@ async function fetchAleppoWeather() {
         const details =
             current.data.instant.details;
 
-        const hourly = timeseries.slice(0, 6).map((item, index) => {
-            const itemDetails = item.data.instant.details;
-            const info = getWeatherInfo(getForecastSymbol(item));
-            return {
-                time: index === 0 ? 'الآن' : new Date(item.time).toLocaleTimeString('ar-SY', {
-                    timeZone: 'Asia/Damascus',
-                    hour: 'numeric'
-                }),
-                temperature: Math.round(Number(itemDetails.air_temperature)),
-                icon: info.icon,
-                description: info.description
-            };
-        });
+        const todayKey = getDamascusDateKey(new Date());
+
+        const hourly = timeseries
+            .filter(item => getDamascusDateKey(item.time) === todayKey)
+            .slice(0, 24)
+            .map(item => {
+                const itemDetails = item.data.instant.details;
+                const info = getWeatherInfo(getForecastSymbol(item));
+                return {
+                    time: new Date(item.time).toLocaleTimeString('ar-SY', {
+                        timeZone: 'Asia/Damascus',
+                        hour: 'numeric',
+                        hour12: true
+                    }),
+                    temperature: Math.round(Number(itemDetails.air_temperature)),
+                    icon: info.icon,
+                    description: info.description
+                };
+            });
 
         const groupedDays = new Map();
         for (const item of timeseries) {
@@ -970,7 +976,6 @@ async function fetchAleppoWeather() {
             groupedDays.get(key).push(item);
         }
 
-        const todayKey = getDamascusDateKey(new Date());
         const daily = Array.from(groupedDays.entries())
             .filter(([key]) => key !== todayKey)
             .slice(0, 5)
