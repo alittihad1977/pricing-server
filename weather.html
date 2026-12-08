@@ -25,11 +25,11 @@ h1{font-size:1.18rem;color:#f4c430;margin:0}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:0 0 auto}
 .panel-title{font-size:.93rem;font-weight:bold;color:#f4c430}
 .panel-hint{font-size:.68rem;color:#aebbd1}
-.hourly-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;flex:1;min-height:0}
-.hour-card,.day-card{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-radius:11px;background:#ffffff0b;text-align:center;padding:5px 2px;overflow:hidden}
-.hour-time{font-size:.69rem;color:#cbd8ec;white-space:nowrap}
-.hour-icon{font-size:1.35rem;line-height:1.5;margin:3px 0}
-.hour-temp{font-size:.88rem;font-weight:bold;color:#fff;direction:ltr}
+.hourly-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;flex:1;min-height:0}
+.hour-card,.day-card{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-radius:9px;background:#ffffff0b;text-align:center;padding:3px 1px;overflow:hidden}
+.hour-time{font-size:.62rem;color:#cbd8ec;white-space:nowrap;line-height:1.1}
+.hour-icon{font-size:1.12rem;line-height:1.25;margin:2px 0}
+.hour-temp{font-size:.76rem;font-weight:bold;color:#fff;direction:ltr;line-height:1.1}
 .daily-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;flex:1;min-height:0}
 .day-name{font-size:.75rem;font-weight:bold;color:#fff;white-space:nowrap}
 .day-date{font-size:.62rem;color:#aebbd1;margin-top:2px}
@@ -47,6 +47,9 @@ h1{font-size:1.18rem;color:#f4c430;margin:0}
  .current-temp{font-size:2.3rem}
  .panel{padding:8px 6px}
  .hourly-grid,.daily-grid{gap:3px}
+ .hour-time{font-size:.57rem}
+ .hour-icon{font-size:1rem}
+ .hour-temp{font-size:.7rem}
  .day-desc{font-size:.56rem}
 }
 @media(max-height:700px){
@@ -80,7 +83,7 @@ h1{font-size:1.18rem;color:#f4c430;margin:0}
 <section class="panel" aria-label="توقعات الطقس بالساعة">
 <div class="panel-head">
 <div class="panel-title">التوقعات بالساعة</div>
-<div class="panel-hint">الساعات القادمة</div>
+<div class="panel-hint">كل ساعات اليوم</div>
 </div>
 <div class="hourly-grid" id="hourly"><div class="empty">جاري تحميل التوقعات…</div></div>
 </section>
@@ -88,7 +91,7 @@ h1{font-size:1.18rem;color:#f4c430;margin:0}
 <section class="panel" aria-label="توقعات الطقس للأيام القادمة">
 <div class="panel-head">
 <div class="panel-title">الأيام القادمة</div>
-<div class="panel-hint">درجات الحرارة الصغرى والعظمى</div>
+<div class="panel-hint">5 أيام قادمة · الصغرى والعظمى</div>
 </div>
 <div class="daily-grid" id="daily"><div class="empty">جاري تحميل التوقعات…</div></div>
 </section>
@@ -142,7 +145,7 @@ function renderDaily(items){
   dailyBox.innerHTML='<div class="empty">التوقعات للأيام القادمة غير متاحة حالياً</div>';
   return;
  }
- items.forEach(item=>addForecastCard(dailyBox,"day-card",[
+ items.slice(0,5).forEach(item=>addForecastCard(dailyBox,"day-card",[
   ["day-name",item.day],
   ["day-date",item.date],
   ["day-icon",item.icon||"🌤️"],
