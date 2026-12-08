@@ -62,6 +62,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 .chart-periods{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:7px 0 5px}.chart-period{height:27px;padding:0 9px;border:1px solid rgba(244,196,48,.25);border-radius:8px;background:rgba(255,255,255,.045);color:#cbd6e8;font-size:10px;font-weight:bold}.chart-period.active{background:rgba(244,196,48,.16);border-color:#f4c430;color:#f4c430}
 .metal-chart-info{margin-right:auto;color:var(--muted);font-size:10px}
 .metal-interactive-chart{touch-action:none}
+.chart-availability{color:var(--muted);font-size:10px;line-height:1.7;margin:3px 2px 7px}
 @media(max-width:390px){.page{padding:12px 9px}.row-main{gap:6px;grid-template-columns:minmax(0,1fr) auto auto}.asset-name strong{font-size:12px}.last-price{font-size:14px}.change{min-width:67px;font-size:11px;padding:6px}.row-details{gap:2px}.metric strong{font-size:10px}}
 
 /* Mobile app navigation */
@@ -208,37 +209,30 @@ function parseMessage(message){
 }
 function formatPrice(value){return Number.isFinite(value)?numberFormat.format(value):"—"}
 function dateLabel(value){const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleString("ar-SY",{dateStyle:"short",timeStyle:"short"})}
+function pointTimestamp(point){const value=typeof point.time==="number"?point.time:new Date(point.time).getTime();return Number.isFinite(value)?value:NaN;}
 function formatAxisTime(value,chartKey){
- const date=new Date(typeof value==="number"?value:value);
- if(Number.isNaN(date.getTime()))return "—";
+ const date=new Date(typeof value==="number"?value:value);if(Number.isNaN(date.getTime()))return "—";
  const period=selectedChartPeriods[chartKey]||"24h";
- return period==="24h"
-  ?date.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})
-  :date.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit"});
+ if(period==="24h")return date.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+ if(period==="7d")return date.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit"});
+ return date.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"2-digit"});
 }
 function addChartAxisLabels(svg,points,min,max,left,right,top,bottom,chartKey){
  const ns="http://www.w3.org/2000/svg";
- [max,(max+min)/2,min].forEach((value,index)=>{
-  const label=document.createElementNS(ns,"text");
-  label.setAttribute("x",String(left-7));
-  label.setAttribute("y",String(top+index*(bottom-top)/2+3));
-  label.setAttribute("text-anchor","end");
-  label.setAttribute("font-size","9");
-  label.setAttribute("fill","#aebbd2");
-  label.textContent=formatPrice(value);
-  svg.appendChild(label);
- });
- const indices=[0,Math.floor((points.length-1)/2),points.length-1];
- indices.forEach((pointIndex,index)=>{
-  const label=document.createElementNS(ns,"text");
-  label.setAttribute("x",String(left+(pointIndex/(points.length-1))*(right-left)));
-  label.setAttribute("y",String(bottom+22));
-  label.setAttribute("text-anchor",index===0?"start":index===2?"end":"middle");
-  label.setAttribute("font-size","9");
-  label.setAttribute("fill","#aebbd2");
-  label.textContent=formatAxisTime(points[pointIndex].time,chartKey);
-  svg.appendChild(label);
- });
+ [max,(max+min)/2,min].forEach((value,index)=>{const label=document.createElementNS(ns,"text");label.setAttribute("x",String(left-7));label.setAttribute("y",String(top+index*(bottom-top)/2+3));label.setAttribute("text-anchor","end");label.setAttribute("font-size","9");label.setAttribute("fill","#aebbd2");label.textContent=formatPrice(value);svg.appendChild(label);});
+ const first=pointTimestamp(points[0]),last=pointTimestamp(points[points.length-1]);
+ [0,Math.floor((points.length-1)/2),points.length-1].forEach((pointIndex,index)=>{const time=pointTimestamp(points[pointIndex]),ratio=last>first?(time-first)/(last-first):pointIndex/(points.length-1);const label=document.createElementNS(ns,"text");label.setAttribute("x",String(left+ratio*(right-left)));label.setAttribute("y",String(bottom+22));label.setAttribute("text-anchor",index===0?"start":index===2?"end":"middle");label.setAttribute("font-size","9");label.setAttribute("fill","#aebbd2");label.textContent=formatAxisTime(points[pointIndex].time,chartKey);svg.appendChild(label);});
+}
+function splitChartSegments(points,coords){
+ const gaps=[];for(let i=1;i<points.length;i++){const gap=pointTimestamp(points[i])-pointTimestamp(points[i-1]);if(Number.isFinite(gap)&&gap>0)gaps.push(gap);}
+ gaps.sort((a,b)=>a-b);const medianGap=gaps.length?gaps[Math.floor(gaps.length/2)]:0,breakAfter=medianGap?medianGap*4:Infinity;
+ const segments=[[]];points.forEach((point,index)=>{if(index>0&&pointTimestamp(point)-pointTimestamp(points[index-1])>breakAfter)segments.push([]);segments[segments.length-1].push(coords[index]);});
+ return segments.filter(segment=>segment.length);
+}
+function buildChartPaths(segments,bottom){
+ const linePath=segments.map(segment=>segment.map((point,index)=>(index?"L":"M")+point[0].toFixed(2)+" "+point[1].toFixed(2)).join(" ")).join(" ");
+ const areaPath=segments.filter(segment=>segment.length>1).map(segment=>segment.map((point,index)=>(index?"L":"M")+point[0].toFixed(2)+" "+point[1].toFixed(2)).join(" ")+" L "+segment[segment.length-1][0].toFixed(2)+" "+bottom+" L "+segment[0][0].toFixed(2)+" "+bottom+" Z").join(" ");
+ return {linePath,areaPath};
 }
 
 
@@ -309,120 +303,52 @@ function makeSparkline(values,trend){
  svg.appendChild(path);return svg;
 }
 const CHART_PERIODS=[
- {key:"24h",label:"24 ساعة",ms:24*60*60*1000},
- {key:"3d",label:"3 أيام",ms:3*24*60*60*1000},
- {key:"7d",label:"7 أيام",ms:7*24*60*60*1000},
- {key:"30d",label:"30 يوم",ms:30*24*60*60*1000}
+ {key:"24h",label:"يوم",ms:86400000},{key:"7d",label:"أسبوع",ms:7*86400000},{key:"30d",label:"شهر",ms:30*86400000},
+ {key:"90d",label:"3 أشهر",ms:90*86400000},{key:"180d",label:"6 أشهر",ms:180*86400000},{key:"365d",label:"سنة",ms:365*86400000},{key:"all",label:"الكل",ms:null}
 ];
 const selectedChartPeriods=Object.create(null);
+function getSeriesForPeriod(series,chartKey){
+ const selected=selectedChartPeriods[chartKey]||"24h",active=CHART_PERIODS.find(period=>period.key===selected)||CHART_PERIODS[0];
+ if(active.key==="all")return series.slice();const cutoff=Date.now()-active.ms;
+ return series.filter(point=>{const time=pointTimestamp(point);return Number.isFinite(time)&&time>=cutoff;});
+}
+function formatAvailableSpan(series){
+ if(!series.length)return "لا توجد قراءات";if(series.length===1)return "قراءة واحدة";
+ const span=Math.max(0,pointTimestamp(series[series.length-1])-pointTimestamp(series[0])),days=Math.floor(span/86400000),hours=Math.floor((span%86400000)/3600000);
+ if(days)return days+" يوم"+(hours?" و"+hours+" ساعة":"");if(hours)return hours+" ساعة";return Math.max(1,Math.floor(span/60000))+" دقيقة";
+}
 function applyChartPeriod(wrap,series,chartKey,rebuild){
- const selected=selectedChartPeriods[chartKey]||"24h";
- const bar=document.createElement("div");bar.className="chart-periods";
- bar.setAttribute("aria-label","الفترة الزمنية للمخطط");
- CHART_PERIODS.forEach(period=>{
-  const button=document.createElement("button");button.type="button";
-  button.className="chart-period"+(selected===period.key?" active":"");
-  button.textContent=period.label;button.setAttribute("aria-pressed",selected===period.key?"true":"false");
-  button.addEventListener("click",()=>{
-   if(selectedChartPeriods[chartKey]===period.key)return;
-   selectedChartPeriods[chartKey]=period.key;
-   wrap.replaceWith(rebuild());
-  });
-  bar.appendChild(button);
- });
- wrap.appendChild(bar);
- const activePeriod=CHART_PERIODS.find(period=>period.key===selected)||CHART_PERIODS[0];
- const cutoff=Date.now()-activePeriod.ms;
- return series.filter(point=>{
-  const time=typeof point.time==="number"?point.time:new Date(point.time).getTime();
-  return Number.isFinite(time)&&time>=cutoff;
- });
+ const selected=selectedChartPeriods[chartKey]||"24h",bar=document.createElement("div");bar.className="chart-periods";bar.setAttribute("aria-label","الفترة الزمنية للمخطط");
+ CHART_PERIODS.forEach(period=>{const button=document.createElement("button");button.type="button";button.className="chart-period"+(selected===period.key?" active":"");button.textContent=period.label;button.setAttribute("aria-pressed",selected===period.key?"true":"false");button.addEventListener("click",()=>{if(selectedChartPeriods[chartKey]===period.key)return;selectedChartPeriods[chartKey]=period.key;wrap.replaceWith(rebuild());});bar.appendChild(button);});
+ wrap.appendChild(bar);const filtered=getSeriesForPeriod(series,chartKey),info=document.createElement("div");info.className="chart-availability";info.textContent="المتوفر فعلياً: "+formatAvailableSpan(series)+" · ضمن الاختيار: "+filtered.length+" قراءة";wrap.appendChild(info);return filtered;
 }
 
 function makeAreaChart(series,chartKey){
- const seriesSource=series;
- const wrap=document.createElement("div");
- const heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · مخطط خطّي مساحي";
- wrap.appendChild(heading);
+ const seriesSource=series,wrap=document.createElement("div"),heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · مخطط خطّي تاريخي";wrap.appendChild(heading);
  series=applyChartPeriod(wrap,series,chartKey,()=>makeAreaChart(seriesSource,chartKey));
- if(series.length<2){
-  const empty=document.createElement("div");empty.className="chart-empty";
-  empty.textContent="نحتاج تحديثين سعريين على الأقل لعرض حركة العملة.";
-  wrap.appendChild(empty);return wrap;
- }
- const allPoints=series;
- let visibleCount=Math.min(60,allPoints.length);
- let endIndex=allPoints.length;
- let verticalZoom=1;
- const controls=document.createElement("div");controls.className="chart-controls";
- controls.setAttribute("aria-label","أدوات تكبير وتحريك مخطط العملة");
- const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
- svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 350 190");
- svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة العملة");
- function control(label,title,action){
-  const button=document.createElement("button");button.type="button";
-  button.className="chart-control";button.textContent=label;button.title=title;
-  button.setAttribute("aria-label",title);button.addEventListener("click",action);
-  controls.appendChild(button);
- }
+ if(series.length<2){const empty=document.createElement("div");empty.className="chart-empty";empty.textContent=series.length===1?"توجد قراءة واحدة فقط ضمن هذه المدة.":"لا توجد قراءات كافية ضمن هذه المدة؛ اختر مدة أوسع.";wrap.appendChild(empty);return wrap;}
+ const allPoints=series;let visibleCount=allPoints.length,endIndex=allPoints.length,verticalZoom=1;
+ const controls=document.createElement("div");controls.className="chart-controls";controls.setAttribute("aria-label","أدوات تكبير وتحريك مخطط العملة");
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 350 190");svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة العملة");
+ function control(label,title,action){const button=document.createElement("button");button.type="button";button.className="chart-control";button.textContent=label;button.title=title;button.setAttribute("aria-label",title);button.addEventListener("click",action);controls.appendChild(button);}
  function draw(){
-  const from=Math.max(0,endIndex-visibleCount);
-  const points=allPoints.slice(from,endIndex);
-  const values=points.map(point=>point.value);
-  const min=Math.min(...values),max=Math.max(...values),midpoint=(min+max)/2;
-  const range=(max-min||Math.max(Math.abs(max)*0.00001,0.00001))/verticalZoom;
-  const scaledMin=midpoint-range/2,scaledMax=midpoint+range/2;
-  const left=58,right=336,top=12,bottom=154;
-  const x=i=>left+(i/(points.length-1))*(right-left);
-  const y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
-  const coords=points.map((point,i)=>[x(i),y(point.value)]);
-  const linePath=coords.map((point,i)=>(i?"L":"M")+point[0].toFixed(2)+" "+point[1].toFixed(2)).join(" ");
-  const areaPath=linePath+" L "+right+" "+bottom+" L "+left+" "+bottom+" Z";
-  const rising=values[values.length-1]>=values[0],color=rising?"#20c997":"#ff7278";
-  svg.replaceChildren();
-  const defs=document.createElementNS("http://www.w3.org/2000/svg","defs");
-  const gradient=document.createElementNS("http://www.w3.org/2000/svg","linearGradient");
-  gradient.setAttribute("id","currencyAreaGradient");gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","0");gradient.setAttribute("y2","1");
-  const stopTop=document.createElementNS("http://www.w3.org/2000/svg","stop");stopTop.setAttribute("offset","0%");stopTop.setAttribute("stop-color",color);stopTop.setAttribute("stop-opacity",".34");
-  const stopBottom=document.createElementNS("http://www.w3.org/2000/svg","stop");stopBottom.setAttribute("offset","100%");stopBottom.setAttribute("stop-color",color);stopBottom.setAttribute("stop-opacity","0");
-  gradient.append(stopTop,stopBottom);defs.appendChild(gradient);svg.appendChild(defs);
-  [0,.5,1].forEach(r=>{
-   const grid=document.createElementNS("http://www.w3.org/2000/svg","line");
-   grid.setAttribute("x1",String(left));grid.setAttribute("x2",String(right));
-   grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));
-   grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);
-  });
+  const from=Math.max(0,endIndex-visibleCount),points=allPoints.slice(from,endIndex),values=points.map(point=>point.value),min=Math.min(...values),max=Math.max(...values),midpoint=(min+max)/2;
+  const range=(max-min||Math.max(Math.abs(max)*.00001,.00001))/verticalZoom,scaledMin=midpoint-range/2,scaledMax=midpoint+range/2,left=58,right=336,top=12,bottom=154;
+  const firstTime=pointTimestamp(points[0]),lastTime=pointTimestamp(points[points.length-1]),x=i=>{const time=pointTimestamp(points[i]),ratio=lastTime>firstTime?(time-firstTime)/(lastTime-firstTime):i/(points.length-1);return left+ratio*(right-left);},y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
+  const coords=points.map((point,i)=>[x(i),y(point.value)]),paths=buildChartPaths(splitChartSegments(points,coords),bottom),rising=values[values.length-1]>=values[0],color=rising?"#20c997":"#ff7278";svg.replaceChildren();
+  const defs=document.createElementNS("http://www.w3.org/2000/svg","defs"),gradient=document.createElementNS("http://www.w3.org/2000/svg","linearGradient");gradient.setAttribute("id","currencyAreaGradient");gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","0");gradient.setAttribute("y2","1");
+  const stopTop=document.createElementNS("http://www.w3.org/2000/svg","stop");stopTop.setAttribute("offset","0%");stopTop.setAttribute("stop-color",color);stopTop.setAttribute("stop-opacity",".34");const stopBottom=document.createElementNS("http://www.w3.org/2000/svg","stop");stopBottom.setAttribute("offset","100%");stopBottom.setAttribute("stop-color",color);stopBottom.setAttribute("stop-opacity","0");gradient.append(stopTop,stopBottom);defs.appendChild(gradient);svg.appendChild(defs);
+  [0,.5,1].forEach(r=>{const grid=document.createElementNS("http://www.w3.org/2000/svg","line");grid.setAttribute("x1",String(left));grid.setAttribute("x2",String(right));grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);});
   addChartAxisLabels(svg,points,scaledMin,scaledMax,left,right,top,bottom,chartKey);
-  const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",areaPath);area.setAttribute("fill","url(#currencyAreaGradient)");svg.appendChild(area);
-  const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.4");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
-  coords.forEach((coord,index)=>{
-   const marker=document.createElementNS("http://www.w3.org/2000/svg","circle");
-   marker.setAttribute("cx",String(coord[0]));marker.setAttribute("cy",String(coord[1]));
-   marker.setAttribute("r","5");marker.setAttribute("fill",color);marker.setAttribute("fill-opacity",".01");
-   const tip=document.createElementNS("http://www.w3.org/2000/svg","title");
-   tip.textContent=formatPrice(points[index].value)+" · "+formatAxisTime(points[index].time,chartKey);
-   marker.appendChild(tip);svg.appendChild(marker);
-  });
-  const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");
-  dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.5");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
-  const info=wrap.querySelector(".currency-chart-info");
-  if(info)info.textContent="عرض "+points.length+" من "+allPoints.length+" تحديثات";
+  const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",paths.areaPath);area.setAttribute("fill","url(#currencyAreaGradient)");svg.appendChild(area);
+  const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",paths.linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.8");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
+  coords.forEach((coord,index)=>{const marker=document.createElementNS("http://www.w3.org/2000/svg","circle");marker.setAttribute("cx",String(coord[0]));marker.setAttribute("cy",String(coord[1]));marker.setAttribute("r","5");marker.setAttribute("fill",color);marker.setAttribute("fill-opacity",".01");const tip=document.createElementNS("http://www.w3.org/2000/svg","title");tip.textContent=formatPrice(points[index].value)+" · "+formatAxisTime(points[index].time,chartKey);marker.appendChild(tip);svg.appendChild(marker);});
+  const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.8");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
+  const info=wrap.querySelector(".currency-chart-info");if(info)info.textContent="عرض "+points.length+" من "+allPoints.length+" قراءات";
  }
- control("＋","تكبير أفقي",()=>{visibleCount=Math.max(2,Math.floor(visibleCount/1.5));draw();});
- control("－","تصغير أفقي",()=>{visibleCount=Math.min(allPoints.length,Math.ceil(visibleCount*1.5));draw();});
- control("↑","تكبير عمودي",()=>{verticalZoom=Math.min(8,verticalZoom*1.35);draw();});
- control("↓","تصغير عمودي",()=>{verticalZoom=Math.max(.25,verticalZoom/1.35);draw();});
- control("‹","البيانات الأقدم",()=>{endIndex=Math.max(2,endIndex-Math.max(1,Math.floor(visibleCount/4)));draw();});
- control("›","البيانات الأحدث",()=>{endIndex=Math.min(allPoints.length,endIndex+Math.max(1,Math.floor(visibleCount/4)));draw();});
- control("↺","إعادة ضبط المخطط",()=>{visibleCount=Math.min(60,allPoints.length);endIndex=allPoints.length;verticalZoom=1;draw();});
- enableChartTouchGestures(svg,
-  ()=>({visibleCount,endIndex,verticalZoom}),
-  state=>{visibleCount=state.visibleCount;endIndex=state.endIndex;verticalZoom=state.verticalZoom;},
-  allPoints.length,draw
- );
- const info=document.createElement("span");info.className="metal-chart-info currency-chart-info";
- controls.appendChild(info);
- wrap.append(controls,svg);draw();return wrap;
+ control("＋","تكبير أفقي",()=>{visibleCount=Math.max(2,Math.floor(visibleCount/1.5));draw();});control("－","تصغير أفقي",()=>{visibleCount=Math.min(allPoints.length,Math.ceil(visibleCount*1.5));draw();});control("↑","تكبير عمودي",()=>{verticalZoom=Math.min(8,verticalZoom*1.35);draw();});control("↓","تصغير عمودي",()=>{verticalZoom=Math.max(.25,verticalZoom/1.35);draw();});control("‹","البيانات الأقدم",()=>{endIndex=Math.max(2,endIndex-Math.max(1,Math.floor(visibleCount/4)));draw();});control("›","البيانات الأحدث",()=>{endIndex=Math.min(allPoints.length,endIndex+Math.max(1,Math.floor(visibleCount/4)));draw();});control("↺","إعادة ضبط المخطط",()=>{visibleCount=allPoints.length;endIndex=allPoints.length;verticalZoom=1;draw();});
+ enableChartTouchGestures(svg,()=>({visibleCount,endIndex,verticalZoom}),state=>{visibleCount=state.visibleCount;endIndex=state.endIndex;verticalZoom=state.verticalZoom;},allPoints.length,draw);
+ const info=document.createElement("span");info.className="metal-chart-info currency-chart-info";controls.appendChild(info);wrap.append(controls,svg);draw();return wrap;
 }
 function makeMetric(label,value){
  const box=document.createElement("div");box.className="metric";
@@ -431,61 +357,21 @@ function makeMetric(label,value){
  box.append(title,val);return box;
 }
 function renderHistory(history){
- const root=document.getElementById("marketList");
- const parsed=(Array.isArray(history)?history:[]).map(entry=>{
-  const values=parseMessage(entry.message);
-  const time=new Date(entry.updatedAt).getTime();
-  return values&&Number.isFinite(time)?{time,values}:null;
- }).filter(Boolean).sort((a,b)=>a.time-b.time);
- if(!parsed.length){
-  root.innerHTML='<div class="status">لا توجد رسالة أسعار مكتملة في سجل الاتحاد حالياً.</div>';
-  document.getElementById("historyStatus").textContent="بانتظار تحديث أسعار";
-  return;
- }
- const now=Date.now(),cutoff=now-24*60*60*1000;
- const period=parsed.filter(item=>item.time>=cutoff);
- const usePeriod=period.length>=2;
- const reference=usePeriod?period:parsed;
- const baseline=reference[0];
- const current=parsed[parsed.length-1];
- root.innerHTML="";
- const asset=selectedAsset();
- const index=asset.index;
- {
-  const currentValue=current.values[index];
-  const series=reference.map(item=>({time:item.time,value:item.values[index].mid}));
-  const first=series[0].value;
-  const delta=series.length>1&&first?((currentValue.mid-first)/first)*100:null;
-  const trend=delta===null?0:delta>0?1:delta<0?-1:0;
-  const high=Math.max(...series.map(p=>p.value));
-  const low=Math.min(...series.map(p=>p.value));
-  const card=document.createElement("article");card.className="market-row";
-  const main=document.createElement("div");main.className="row-main";
-  const id=document.createElement("div");id.className="asset-id";
-  const icon=document.createElement("div");icon.className="asset-icon";icon.textContent=asset.icon;
-  const name=document.createElement("div");name.className="asset-name";
-  const strong=document.createElement("strong");strong.textContent=asset.name;
-  const ticker=document.createElement("small");ticker.textContent=asset.ticker;
-  name.append(strong,ticker);id.append(icon,name);
-  const price=document.createElement("div");price.className="last-price";price.textContent=formatPrice(currentValue.mid);
-  const change=document.createElement("div");change.className="change "+(trend>0?"positive":trend<0?"negative":"neutral");
-  change.textContent=delta===null?"بانتظار تحديث":(trend>0?"▲ ":trend<0?"▼ ":"— ")+(trend>0?"+":"")+delta.toFixed(2)+"%";
-  main.append(id,price,change);
-  const chart=makeAreaChart(series,"currency-"+index);
-  const details=document.createElement("div");details.className="row-details";
-  details.append(
-   makeMetric("شراء",formatPrice(currentValue.buy)),
-   makeMetric("مبيع",formatPrice(currentValue.sell)),
-   makeMetric("أعلى",series.length>1?formatPrice(high):"—"),
-   makeMetric("أدنى",series.length>1?formatPrice(low):"—")
-  );
-  const bottom=document.createElement("div");bottom.className="row-bottom";
-  const spark=makeSparkline(series.slice(-16).map(p=>p.value),trend);
-  const time=document.createElement("span");time.className="row-time";
-  time.textContent=series.length<2?"بانتظار تحديث ثانٍ لحساب الحركة":(usePeriod&&parsed[0].time<=cutoff?"تغير 24 ساعة":"منذ أول تحديث محفوظ")+" · "+dateLabel(current.time);
-  bottom.append(spark,time);
-  card.append(main,chart,details,bottom);root.appendChild(card);
- }
+ const root=document.getElementById("marketList"),parsed=(Array.isArray(history)?history:[]).map(entry=>{const values=parseMessage(entry.message),time=new Date(entry.updatedAt).getTime();return values&&Number.isFinite(time)?{time,values}:null;}).filter(Boolean).sort((a,b)=>a.time-b.time);
+ if(!parsed.length){root.innerHTML='<div class="status">لا توجد رسالة أسعار مكتملة في سجل الاتحاد حالياً.</div>';document.getElementById("historyStatus").textContent="بانتظار تحديث أسعار";return;}
+ const current=parsed[parsed.length-1];root.innerHTML="";const asset=selectedAsset(),index=asset.index,chartKey="currency-"+index;
+ const series=parsed.map(item=>({time:item.time,value:item.values[index].mid})),periodSeries=getSeriesForPeriod(series,chartKey),first=periodSeries[0]?.value,last=periodSeries[periodSeries.length-1]?.value;
+ const delta=periodSeries.length>1&&first?((last-first)/first)*100:null,trend=delta===null?0:delta>0?1:delta<0?-1:0;
+ const high=periodSeries.length?Math.max(...periodSeries.map(point=>point.value)):NaN,low=periodSeries.length?Math.min(...periodSeries.map(point=>point.value)):NaN,currentValue=current.values[index];
+ const card=document.createElement("article");card.className="market-row";const main=document.createElement("div");main.className="row-main";
+ const id=document.createElement("div");id.className="asset-id";const icon=document.createElement("div");icon.className="asset-icon";icon.textContent=asset.icon;
+ const name=document.createElement("div");name.className="asset-name";const strong=document.createElement("strong");strong.textContent=asset.name;const ticker=document.createElement("small");ticker.textContent=asset.ticker;name.append(strong,ticker);id.append(icon,name);
+ const price=document.createElement("div");price.className="last-price";price.textContent=formatPrice(currentValue.mid);const change=document.createElement("div");change.className="change "+(trend>0?"positive":trend<0?"negative":"neutral");
+ change.textContent=delta===null?"بيانات غير كافية":(trend>0?"▲ ":trend<0?"▼ ":"— ")+(trend>0?"+":"")+delta.toFixed(2)+"%";main.append(id,price,change);
+ const chart=makeAreaChart(series,chartKey),details=document.createElement("div");details.className="row-details";
+ details.append(makeMetric("شراء",formatPrice(currentValue.buy)),makeMetric("مبيع",formatPrice(currentValue.sell)),makeMetric("أعلى ضمن المدة",periodSeries.length>1?formatPrice(high):"—"),makeMetric("أدنى ضمن المدة",periodSeries.length>1?formatPrice(low):"—"));
+ const bottom=document.createElement("div");bottom.className="row-bottom";const spark=makeSparkline(periodSeries.slice(-16).map(point=>point.value),trend),time=document.createElement("span");time.className="row-time";
+ time.textContent=periodSeries.length<2?"لا توجد قراءات كافية لحساب تغير المدة":periodSeries.length+" قراءة ضمن المدة · آخر تحديث "+dateLabel(current.time);bottom.append(spark,time);card.append(main,chart,details,bottom);root.appendChild(card);
  document.getElementById("historyStatus").textContent="آخر تحديث: "+dateLabel(current.time)+" · "+parsed.length+" تحديث محفوظ";
 }
 async function refreshMarkets(){
@@ -503,98 +389,31 @@ async function refreshMarkets(){
 }
 
 function makeMetalAreaChart(series,symbol){
- const seriesSource=series;
- const wrap=document.createElement("div");
- const heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · تاريخي";
- wrap.appendChild(heading);
- series=applyChartPeriod(wrap,series,"metal-"+symbol,()=>makeMetalAreaChart(seriesSource,symbol));
- if(series.length<2){
-  const empty=document.createElement("div");empty.className="chart-empty";
-  empty.textContent=series.length===1
-   ?"تم حفظ عينة واحدة؛ يظهر المخطط بعد العينة التالية."
-   :"يتم تجميع بيانات الحركة؛ ستظهر الرسمة بعد حفظ عينتين.";
-  wrap.appendChild(empty);return wrap;
- }
- const allPoints=series.slice(-120);
- let visibleCount=Math.min(60,allPoints.length);
- let endIndex=allPoints.length;
- let verticalZoom=1;
- const controls=document.createElement("div");
- controls.className="chart-controls";
- controls.setAttribute("aria-label","أدوات تكبير وتحريك المخطط");
- const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
- svg.setAttribute("class","candle-chart metal-interactive-chart");
- svg.setAttribute("viewBox","0 0 350 190");
- svg.setAttribute("role","img");
- svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة "+symbol);
- function control(label,title,action){
-  const button=document.createElement("button");
-  button.type="button";button.className="chart-control";
-  button.textContent=label;button.title=title;button.setAttribute("aria-label",title);
-  button.addEventListener("click",action);controls.appendChild(button);return button;
- }
+ const seriesSource=series,wrap=document.createElement("div"),chartKey="metal-"+symbol,heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · سجل فعلي";wrap.appendChild(heading);
+ series=applyChartPeriod(wrap,series,chartKey,()=>makeMetalAreaChart(seriesSource,symbol));
+ if(series.length<2){const empty=document.createElement("div");empty.className="chart-empty";empty.textContent=series.length===1?"توجد عينة واحدة فقط ضمن هذه المدة.":"لا توجد عينات كافية ضمن هذه المدة؛ اختر مدة أوسع.";wrap.appendChild(empty);return wrap;}
+ const allPoints=series;let visibleCount=allPoints.length,endIndex=allPoints.length,verticalZoom=1;
+ const controls=document.createElement("div");controls.className="chart-controls";controls.setAttribute("aria-label","أدوات تكبير وتحريك المخطط");
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","candle-chart metal-interactive-chart");svg.setAttribute("viewBox","0 0 350 190");svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة "+symbol);
+ function control(label,title,action){const button=document.createElement("button");button.type="button";button.className="chart-control";button.textContent=label;button.title=title;button.setAttribute("aria-label",title);button.addEventListener("click",action);controls.appendChild(button);return button;}
  function draw(){
-  const from=Math.max(0,endIndex-visibleCount);
-  const points=allPoints.slice(from,endIndex);
-  const values=points.map(point=>point.value);
-  const min=Math.min(...values),max=Math.max(...values);
-  const midpoint=(min+max)/2;
-  const range=(max-min||Math.max(Math.abs(max)*0.00001,0.00001))/verticalZoom;
-  const scaledMin=midpoint-range/2,scaledMax=midpoint+range/2;
-  const left=58,right=336,top=12,bottom=154;
-  const x=i=>left+(i/(points.length-1))*(right-left);
-  const y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
-  const coords=points.map((point,i)=>[x(i),y(point.value)]);
-  const linePath=coords.map((point,i)=>(i?"L":"M")+point[0].toFixed(2)+" "+point[1].toFixed(2)).join(" ");
-  const areaPath=linePath+" L "+right+" "+bottom+" L "+left+" "+bottom+" Z";
-  const rising=values[values.length-1]>=values[0],color=rising?"#20c997":"#ff7278";
-  const gradientId="metalAreaGradient"+String(symbol).replace(/[^a-zA-Z0-9]/g,"");
-  svg.replaceChildren();
-  const defs=document.createElementNS("http://www.w3.org/2000/svg","defs");
-  const gradient=document.createElementNS("http://www.w3.org/2000/svg","linearGradient");
-  gradient.setAttribute("id",gradientId);gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","0");gradient.setAttribute("y2","1");
-  const stopTop=document.createElementNS("http://www.w3.org/2000/svg","stop");stopTop.setAttribute("offset","0%");stopTop.setAttribute("stop-color",color);stopTop.setAttribute("stop-opacity",".32");
-  const stopBottom=document.createElementNS("http://www.w3.org/2000/svg","stop");stopBottom.setAttribute("offset","100%");stopBottom.setAttribute("stop-color",color);stopBottom.setAttribute("stop-opacity","0");
-  gradient.append(stopTop,stopBottom);defs.appendChild(gradient);svg.appendChild(defs);
-  [0,.5,1].forEach(r=>{
-   const grid=document.createElementNS("http://www.w3.org/2000/svg","line");
-   grid.setAttribute("x1",String(left));grid.setAttribute("x2",String(right));
-   grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));
-   grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);
-  });
-  addChartAxisLabels(svg,points,scaledMin,scaledMax,left,right,top,bottom,"metal-"+symbol);
-  const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",areaPath);area.setAttribute("fill","url(#"+gradientId+")");svg.appendChild(area);
-  const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.4");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
-  coords.forEach((coord,index)=>{
-   const marker=document.createElementNS("http://www.w3.org/2000/svg","circle");
-   marker.setAttribute("cx",String(coord[0]));marker.setAttribute("cy",String(coord[1]));
-   marker.setAttribute("r","5");marker.setAttribute("fill",color);marker.setAttribute("fill-opacity",".01");
-   const tip=document.createElementNS("http://www.w3.org/2000/svg","title");
-   tip.textContent=formatPrice(points[index].value)+" · "+formatAxisTime(points[index].time,"metal-"+symbol);
-   marker.appendChild(tip);svg.appendChild(marker);
-  });
-  const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");
-  dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.5");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
-  const info=wrap.querySelector(".metal-chart-info");
-  if(info)info.textContent="عرض "+points.length+" من "+allPoints.length+" عينة";
+  const from=Math.max(0,endIndex-visibleCount),points=allPoints.slice(from,endIndex),values=points.map(point=>point.value),min=Math.min(...values),max=Math.max(...values),midpoint=(min+max)/2;
+  const range=(max-min||Math.max(Math.abs(max)*.00001,.00001))/verticalZoom,scaledMin=midpoint-range/2,scaledMax=midpoint+range/2,left=58,right=336,top=12,bottom=154;
+  const firstTime=pointTimestamp(points[0]),lastTime=pointTimestamp(points[points.length-1]),x=i=>{const time=pointTimestamp(points[i]),ratio=lastTime>firstTime?(time-firstTime)/(lastTime-firstTime):i/(points.length-1);return left+ratio*(right-left);},y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
+  const coords=points.map((point,i)=>[x(i),y(point.value)]),paths=buildChartPaths(splitChartSegments(points,coords),bottom),rising=values[values.length-1]>=values[0],color=rising?"#20c997":"#ff7278",gradientId="metalAreaGradient"+String(symbol).replace(/[^a-zA-Z0-9]/g,"");
+  svg.replaceChildren();const defs=document.createElementNS("http://www.w3.org/2000/svg","defs"),gradient=document.createElementNS("http://www.w3.org/2000/svg","linearGradient");gradient.setAttribute("id",gradientId);gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","0");gradient.setAttribute("y2","1");
+  const stopTop=document.createElementNS("http://www.w3.org/2000/svg","stop");stopTop.setAttribute("offset","0%");stopTop.setAttribute("stop-color",color);stopTop.setAttribute("stop-opacity",".32");const stopBottom=document.createElementNS("http://www.w3.org/2000/svg","stop");stopBottom.setAttribute("offset","100%");stopBottom.setAttribute("stop-color",color);stopBottom.setAttribute("stop-opacity","0");gradient.append(stopTop,stopBottom);defs.appendChild(gradient);svg.appendChild(defs);
+  [0,.5,1].forEach(r=>{const grid=document.createElementNS("http://www.w3.org/2000/svg","line");grid.setAttribute("x1",String(left));grid.setAttribute("x2",String(right));grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);});
+  addChartAxisLabels(svg,points,scaledMin,scaledMax,left,right,top,bottom,chartKey);
+  const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",paths.areaPath);area.setAttribute("fill","url(#"+gradientId+")");svg.appendChild(area);
+  const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",paths.linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.8");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
+  coords.forEach((coord,index)=>{const marker=document.createElementNS("http://www.w3.org/2000/svg","circle");marker.setAttribute("cx",String(coord[0]));marker.setAttribute("cy",String(coord[1]));marker.setAttribute("r","5");marker.setAttribute("fill",color);marker.setAttribute("fill-opacity",".01");const tip=document.createElementNS("http://www.w3.org/2000/svg","title");tip.textContent=formatPrice(points[index].value)+" · "+formatAxisTime(points[index].time,chartKey);marker.appendChild(tip);svg.appendChild(marker);});
+  const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.8");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
+  const info=wrap.querySelector(".metal-chart-info");if(info)info.textContent="عرض "+points.length+" من "+allPoints.length+" عينات";
  }
- control("＋","تكبير أفقي",()=>{visibleCount=Math.max(2,Math.floor(visibleCount/1.5));draw();});
- control("－","تصغير أفقي",()=>{visibleCount=Math.min(allPoints.length,Math.ceil(visibleCount*1.5));draw();});
- control("↑","تكبير عمودي",()=>{verticalZoom=Math.min(8,verticalZoom*1.35);draw();});
- control("↓","تصغير عمودي",()=>{verticalZoom=Math.max(.25,verticalZoom/1.35);draw();});
- control("‹","تحريك إلى البيانات الأقدم",()=>{endIndex=Math.max(2,endIndex-Math.max(1,Math.floor(visibleCount/4)));draw();});
- control("›","تحريك إلى البيانات الأحدث",()=>{endIndex=Math.min(allPoints.length,endIndex+Math.max(1,Math.floor(visibleCount/4)));draw();});
- control("↺","إعادة ضبط المخطط",()=>{visibleCount=Math.min(60,allPoints.length);endIndex=allPoints.length;verticalZoom=1;draw();});
- enableChartTouchGestures(svg,
-  ()=>({visibleCount,endIndex,verticalZoom}),
-  state=>{visibleCount=state.visibleCount;endIndex=state.endIndex;verticalZoom=state.verticalZoom;},
-  allPoints.length,draw
- );
- const info=document.createElement("span");info.className="metal-chart-info";info.textContent="";
- controls.appendChild(info);
- wrap.append(controls,svg);
- draw();
- return wrap;
+ control("＋","تكبير أفقي",()=>{visibleCount=Math.max(2,Math.floor(visibleCount/1.5));draw();});control("－","تصغير أفقي",()=>{visibleCount=Math.min(allPoints.length,Math.ceil(visibleCount*1.5));draw();});control("↑","تكبير عمودي",()=>{verticalZoom=Math.min(8,verticalZoom*1.35);draw();});control("↓","تصغير عمودي",()=>{verticalZoom=Math.max(.25,verticalZoom/1.35);draw();});control("‹","تحريك إلى البيانات الأقدم",()=>{endIndex=Math.max(2,endIndex-Math.max(1,Math.floor(visibleCount/4)));draw();});control("›","تحريك إلى البيانات الأحدث",()=>{endIndex=Math.min(allPoints.length,endIndex+Math.max(1,Math.floor(visibleCount/4)));draw();});control("↺","إعادة ضبط المخطط",()=>{visibleCount=allPoints.length;endIndex=allPoints.length;verticalZoom=1;draw();});
+ enableChartTouchGestures(svg,()=>({visibleCount,endIndex,verticalZoom}),state=>{visibleCount=state.visibleCount;endIndex=state.endIndex;verticalZoom=state.verticalZoom;},allPoints.length,draw);
+ const info=document.createElement("span");info.className="metal-chart-info";controls.appendChild(info);wrap.append(controls,svg);draw();return wrap;
 }
 function renderMetalMarkets(data,history){
  const root=document.getElementById("metalMarketList");
@@ -616,37 +435,24 @@ function renderMetalMarkets(data,history){
   if(Number.isFinite(livePrice)&&livePrice>0){
    series.push({value:livePrice,time:new Date().toISOString(),live:true});
   }
-  const chart=makeMetalAreaChart(series,item.symbol);
-  const main=document.createElement("div");main.className="metal-main";
-  const id=document.createElement("div");id.className="metal-id";
-  const icon=document.createElement("div");icon.className="asset-icon";icon.textContent=meta.icon;
-  const title=document.createElement("div");title.className="metal-title";
-  const strong=document.createElement("strong");strong.textContent=meta.name;
-  const ticker=document.createElement("small");ticker.textContent=item.symbol+" · "+meta.unit;
-  title.append(strong,ticker);id.append(icon,title);
-  const price=document.createElement("div");price.className="metal-price";price.textContent=formatPrice(Number(item.price));
-  main.append(id,price);
-  const change=document.createElement("div");const pct=Number(item.dayDiffPercent)||0;
-  change.className="metal-change "+(pct>0?"positive":pct<0?"negative":"neutral");
-  change.textContent=(pct>0?"▲ +":pct<0?"▼ ":"— ")+pct.toFixed(2)+"% اليوم";
-  const details=document.createElement("div");details.className="metal-details";
-  details.append(
-   makeMetric("أعلى",formatPrice(Number(item.high))),
-   makeMetric("أدنى",formatPrice(Number(item.low))),
-   makeMetric("اتجاه",item.direction==="UP"?"صاعد":item.direction==="DOWN"?"هابط":"مستقر")
-  );
-  const bottom=document.createElement("div");bottom.className="metal-source";
-  const source=document.createElement("span");source.textContent="المصدر: "+(item.source||"BiQuote");
-  const updated=document.createElement("span");updated.textContent=dateLabel(data.updated||item.timestamp);
-  bottom.append(source,updated);
-  card.append(main,change,chart,details,bottom);root.appendChild(card);
+  const chartKey="metal-"+item.symbol,periodSeries=getSeriesForPeriod(series,chartKey),first=periodSeries[0]?.value,last=periodSeries[periodSeries.length-1]?.value;
+  const pct=periodSeries.length>1&&first?((last-first)/first)*100:null,trend=pct===null?0:pct>0?1:pct<0?-1:0;
+  const chart=makeMetalAreaChart(series,item.symbol),main=document.createElement("div");main.className="metal-main";
+  const id=document.createElement("div");id.className="metal-id";const icon=document.createElement("div");icon.className="asset-icon";icon.textContent=meta.icon;
+  const title=document.createElement("div");title.className="metal-title";const strong=document.createElement("strong");strong.textContent=meta.name;
+  const ticker=document.createElement("small");ticker.textContent=item.symbol+" · "+meta.unit;title.append(strong,ticker);id.append(icon,title);
+  const price=document.createElement("div");price.className="metal-price";price.textContent=formatPrice(Number(item.price));main.append(id,price);
+  const change=document.createElement("div");change.className="metal-change "+(trend>0?"positive":trend<0?"negative":"neutral");
+  change.textContent=pct===null?"بيانات غير كافية":(trend>0?"▲ +":trend<0?"▼ ":"— ")+Math.abs(pct).toFixed(2)+"% ضمن المدة";
+  const high=periodSeries.length>1?Math.max(...periodSeries.map(point=>point.value)):NaN,low=periodSeries.length>1?Math.min(...periodSeries.map(point=>point.value)):NaN;
+  const details=document.createElement("div");details.className="metal-details";details.append(makeMetric("أعلى ضمن المدة",formatPrice(high)),makeMetric("أدنى ضمن المدة",formatPrice(low)),makeMetric("الاتجاه",trend>0?"صاعد":trend<0?"هابط":"مستقر"));
+  const bottom=document.createElement("div");bottom.className="metal-source";const source=document.createElement("span");source.textContent="المصدر: "+(item.source||"BiQuote");
+  const updated=document.createElement("span");updated.textContent=dateLabel(data.updated||item.timestamp);bottom.append(source,updated);card.append(main,change,chart,details,bottom);root.appendChild(card);
  });
  const count=Array.isArray(history)?history.length:0;
  document.getElementById("metalHistoryStatus").textContent=count>=2
-  ?"المخططات تجمع العينات التاريخية مع السعر المباشر · تحديث الأسعار كل 10 ثوانٍ تقريباً."
-  :count===1
-   ?"تم حفظ أول عينة؛ سيظهر المخطط بعد العينة التالية خلال نحو ساعة."
-   :"بدأ تجميع سجل الحركة؛ تُحفظ عينة تقريباً كل ساعة.";
+  ?"المؤشرات تعتمد على سجل العينات الفعلي؛ الفترات الأطول تعرض كامل ما هو محفوظ فقط."
+  :count===1?"تم حفظ عينة واحدة؛ يلزم توفر عينة أخرى لحساب الحركة.":"لا يوجد سجل تاريخي كافٍ بعد؛ يبدأ الحساب مع تراكم العينات.";
 }
 async function refreshMetalMarkets(){
  const root=document.getElementById("metalMarketList");
