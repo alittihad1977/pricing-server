@@ -20,6 +20,35 @@
         return Uint8Array.from([...rawData].map(char => char.charCodeAt(0)));
     }
 
+    async function getActivePriceSubscription(registration){
+        let subscription = await registration.pushManager.getSubscription();
+        if(subscription){
+            const statusResponse = await fetch(PUSH_SERVER + '/subscription-status', {
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({endpoint:subscription.endpoint}),
+                cache:'no-store'
+            });
+            if(!statusResponse.ok) throw new Error('subscription status unavailable');
+            const status = await statusResponse.json();
+            if(status.registered !== true){
+                await subscription.unsubscribe();
+                subscription = null;
+            }
+        }
+        if(!subscription){
+            const keyResponse = await fetch(PUSH_SERVER + '/vapidPublicKey', {cache:'no-store'});
+            if(!keyResponse.ok) throw new Error('vapid key unavailable');
+            const data = await keyResponse.json();
+            if(!data.publicKey) throw new Error('vapid public key missing');
+            subscription = await registration.pushManager.subscribe({
+                userVisibleOnly:true,
+                applicationServerKey:urlBase64ToUint8Array(data.publicKey)
+            });
+        }
+        return subscription;
+    }
+
     async function enablePriceNotifications(){
         if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
             return false;
@@ -35,18 +64,7 @@
             const registration = await navigator.serviceWorker.register('./sw.js');
             await navigator.serviceWorker.ready;
 
-            let subscription = await registration.pushManager.getSubscription();
-
-            if(!subscription){
-                const keyResponse = await fetch(PUSH_SERVER + '/vapidPublicKey', { cache:'no-store' });
-                if(!keyResponse.ok) throw new Error('vapid key unavailable');
-                const data = await keyResponse.json();
-
-                subscription = await registration.pushManager.subscribe({
-                    userVisibleOnly:true,
-                    applicationServerKey:urlBase64ToUint8Array(data.publicKey)
-                });
-            }
+            const subscription = await getActivePriceSubscription(registration);
 
             const subscribeResponse = await fetch(PUSH_SERVER + '/subscribe', {
                 method:'POST',
