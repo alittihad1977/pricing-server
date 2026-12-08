@@ -2676,6 +2676,36 @@ function urlBase64ToUint8Array(base64String){
 }
 
 
+async function getActivePushSubscription(registration){
+    let subscription = await registration.pushManager.getSubscription();
+    if(subscription){
+        const statusResponse = await fetch(PUSH_SERVER + "/subscription-status", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({endpoint:subscription.endpoint}),
+            cache:"no-store"
+        });
+        if(!statusResponse.ok) throw new Error("تعذر التحقق من صلاحية اشتراك الإشعارات");
+        const status = await statusResponse.json();
+        if(status.registered !== true){
+            await subscription.unsubscribe();
+            subscription = null;
+            console.log("تم اكتشاف اشتراك قديم غير مسجل وسيعاد إنشاؤه");
+        }
+    }
+    if(!subscription){
+        const keyResponse = await fetch(PUSH_SERVER + "/vapidPublicKey", {cache:"no-store"});
+        if(!keyResponse.ok) throw new Error("تعذر جلب مفتاح الإشعارات");
+        const keyData = await keyResponse.json();
+        if(!keyData.publicKey) throw new Error("مفتاح الإشعارات غير موجود");
+        subscription = await registration.pushManager.subscribe({
+            userVisibleOnly:true,
+            applicationServerKey:urlBase64ToUint8Array(keyData.publicKey)
+        });
+    }
+    return subscription;
+}
+
 async function enableNotifications(){
 
     const button =
@@ -2715,51 +2745,7 @@ async function enableNotifications(){
             );
         }
 
-        const response =
-            await fetch(
-                PUSH_SERVER +
-                "/vapidPublicKey",
-                {
-                    cache:"no-store"
-                }
-            );
-
-        if(!response.ok){
-
-            throw new Error(
-                "تعذر الاتصال بخادم الإشعارات"
-            );
-        }
-
-        const data =
-            await response.json();
-
-        if(!data.publicKey){
-
-            throw new Error(
-                "مفتاح الإشعارات غير موجود"
-            );
-        }
-
-        let subscription =
-            await registration.pushManager
-                .getSubscription();
-
-        if(!subscription){
-
-            subscription =
-                await registration.pushManager
-                    .subscribe({
-
-                        userVisibleOnly:true,
-
-                        applicationServerKey:
-                            urlBase64ToUint8Array(
-                                data.publicKey
-                            )
-
-                    });
-        }
+        const subscription = await getActivePushSubscription(registration);
 
         const subscribeResponse =
             await fetch(
@@ -2836,26 +2822,14 @@ document
         if(!registration)
             return;
 
-        const subscription =
-            await registration.pushManager
-                .getSubscription();
-
-        if(
-            subscription &&
-            Notification.permission === "granted"
-        ){
-            const syncResponse = await fetch(
-                PUSH_SERVER + "/subscribe",
-                {
-                    method:"POST",
-                    headers:{ "Content-Type":"application/json" },
-                    body:JSON.stringify(subscription)
-                }
-            );
-
-            document.getElementById(
-                "notificationButton"
-            ).style.display = syncResponse.ok ? "none" : "block";
+        if(Notification.permission === "granted"){
+            const subscription = await getActivePushSubscription(registration);
+            const syncResponse = await fetch(PUSH_SERVER + "/subscribe", {
+                method:"POST",
+                headers:{ "Content-Type":"application/json" },
+                body:JSON.stringify(subscription)
+            });
+            document.getElementById("notificationButton").style.display = syncResponse.ok ? "none" : "block";
         }
     }catch(error){
 
