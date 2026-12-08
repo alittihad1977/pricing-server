@@ -1750,158 +1750,121 @@ app.get(
 
 
 /* =====================================================
-   📰 الأخبار
+   📰 الأخبار - تخزين آخر نتيجة ناجحة
    ===================================================== */
 
-app.get(
-    '/news',
-    async (req, res) => {
+const NEWS_FEEDS = [
+    { name: 'BBC Arabic', url: 'https://feeds.bbci.co.uk/arabic/rss.xml' },
+    { name: 'العربية - أسواق', url: 'https://www.alarabiya.net/feed/rss2/ar/aswaq.xml' },
+    { name: 'العربية - رياضة', url: 'https://www.alarabiya.net/feed/rss2/ar/sport.xml' },
+    { name: 'العربية - العرب والعالم', url: 'https://www.alarabiya.net/feed/rss2/ar/arab-and-world.xml' }
+];
 
-        const feeds = [
+let cachedNews = [];
+let cachedNewsAt = 0;
+let newsRefreshPromise = null;
+const NEWS_REFRESH_INTERVAL = 5 * 60 * 1000;
 
-            {
-                name:
-                    'BBC Arabic',
+async function refreshNewsCache() {
+    if (newsRefreshPromise) return newsRefreshPromise;
 
-                url:
-                    'https://feeds.bbci.co.uk/arabic/rss.xml'
+    newsRefreshPromise = (async () => {
+        const results = await Promise.allSettled(NEWS_FEEDS.map(async feed => {
+            const response = await fetch(feed.url, {
+                headers: {
+                    Accept: 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
+                    'User-Agent': 'Al-Ittihad-News-Aggregator/1.0'
+                },
+                signal: AbortSignal.timeout(10000)
+            });
 
-            },
-
-            {
-                name:
-                    'العربية - أسواق',
-
-                url:
-                    'https://www.alarabiya.net/feed/rss2/ar/aswaq.xml'
-
-            },
-
-            {
-                name:
-                    'العربية - رياضة',
-
-                url:
-                    'https://www.alarabiya.net/feed/rss2/ar/sport.xml'
-
-            },
-
-            {
-                name:
-                    'العربية - العرب والعالم',
-
-                url:
-                    'https://www.alarabiya.net/feed/rss2/ar/arab-and-world.xml'
-
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
             }
 
-        ];
+            const xml = await response.text();
+            const parsed = await parser.parseString(xml);
+            return (parsed.items || []).slice(0, 10).map(item => ({
+                title: item.title || '',
+                link: item.link || '',
+                date: item.pubDate || item.isoDate || '',
+                source: feed.name
+            })).filter(item => item.title);
+        }));
 
         const allNews = [];
+        let successfulFeeds = 0;
 
-        for (
-            const feed
-            of feeds
-        ) {
-
-            try {
-
-                const result =
-                    await parser.parseURL(
-                        feed.url
-                    );
-
-                const items =
-                    result.items || [];
-
-                const sourceNews =
-                    items
-                        .slice(0, 10)
-                        .map(
-                            item => ({
-
-                                title:
-                                    item.title ||
-                                    '',
-
-                                link:
-                                    item.link ||
-                                    '',
-
-                                date:
-                                    item.pubDate ||
-                                    '',
-
-                                source:
-                                    feed.name
-
-                            })
-                        );
-
-                allNews.push(
-                    ...sourceNews
-                );
-
-            } catch (error) {
-
-                console.error(
-                    '❌ فشل المصدر:',
-                    feed.name,
-                    error.message
-                );
-
+        results.forEach((result, index) => {
+            if (result.status === 'fulfilled') {
+                successfulFeeds++;
+                allNews.push(...result.value);
+            } else {
+                console.error('❌ فشل مصدر الأخبار:', NEWS_FEEDS[index].name, result.reason?.message || result.reason);
             }
+        });
 
+        const seenTitles = new Set();
+        const uniqueNews = allNews.filter(item => {
+            const key = item.title.trim().toLowerCase();
+            if (!key || seenTitles.has(key)) return false;
+            seenTitles.add(key);
+            return true;
+        });
+
+        uniqueNews.sort((a, b) => {
+            const dateA = new Date(a.date || 0).getTime();
+            const dateB = new Date(b.date || 0).getTime();
+            return (Number.isFinite(dateB) ? dateB : 0) - (Number.isFinite(dateA) ? dateA : 0);
+        });
+
+        // لا تستبدل الأخبار المحفوظة بنتيجة فارغة أو فشل كامل للمصادر.
+        if (successfulFeeds > 0 && uniqueNews.length > 0) {
+            cachedNews = uniqueNews.slice(0, 30);
+            cachedNewsAt = Date.now();
+            console.log('📰 تم تحديث ذاكرة الأخبار:', cachedNews.length, 'خبراً من', successfulFeeds, 'مصادر');
+        } else {
+            console.warn('📰 لم تصل أخبار جديدة؛ تم الاحتفاظ بآخر نسخة ناجحة:', cachedNews.length);
         }
 
-        const uniqueNews =
-            allNews.filter(
-                (
-                    item,
-                    index,
-                    self
-                ) =>
-                    index ===
-                    self.findIndex(
-                        other =>
-                            other.title ===
-                            item.title
-                    )
-            );
+        return cachedNews;
+    })().finally(() => {
+        newsRefreshPromise = null;
+    });
 
-        uniqueNews.sort(
-            (a, b) => {
+    return newsRefreshPromise;
+}
 
-                const dateA =
-                    new Date(
-                        a.date || 0
-                    ).getTime();
+app.get('/news', async (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
 
-                const dateB =
-                    new Date(
-                        b.date || 0
-                    ).getTime();
-
-                return dateB - dateA;
-
+    try {
+        // أرسل النسخة المحفوظة فوراً، وجدّدها بالخلفية عند الحاجة.
+        if (cachedNews.length > 0) {
+            res.setHeader('X-News-Cache', 'hit');
+            res.json(cachedNews);
+            if (Date.now() - cachedNewsAt >= NEWS_REFRESH_INTERVAL) {
+                refreshNewsCache().catch(error => console.error('News background refresh error:', error.message));
             }
-        );
+            return;
+        }
 
-        res.setHeader(
-            'Cache-Control',
-            'no-store, no-cache, must-revalidate'
-        );
-
-        res.json(
-            uniqueNews.slice(
-                0,
-                30
-            )
-        );
-
+        const news = await refreshNewsCache();
+        res.setHeader('X-News-Cache', news.length > 0 ? 'refreshed' : 'empty');
+        res.json(news);
+    } catch (error) {
+        console.error('❌ News endpoint error:', error.message);
+        res.setHeader('X-News-Cache', cachedNews.length > 0 ? 'stale' : 'empty');
+        res.json(cachedNews);
     }
-);
+});
 
+// حدّث الأخبار دورياً حتى لا يعتمد ظهورها على عدد مرات فتح الصفحة.
+refreshNewsCache().catch(error => console.error('Initial news refresh error:', error.message));
+setInterval(() => {
+    refreshNewsCache().catch(error => console.error('Scheduled news refresh error:', error.message));
+}, NEWS_REFRESH_INTERVAL);
 
 /* =====================================================
    الصفحة الرئيسية
