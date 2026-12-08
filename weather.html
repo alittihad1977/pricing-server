@@ -6,37 +6,178 @@
 <meta name="theme-color" content="#0b1b3d">
 <title>الطقس - الاتحاد</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#0b1b3d;color:#fff}
-.page{width:min(620px,100%);min-height:100svh;margin:auto;padding:18px 14px 30px;display:flex;flex-direction:column}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 24px}
-a.back{color:#f4c430;text-decoration:none;border:1px solid #f4c43066;border-radius:10px;padding:9px 13px;font-weight:bold}
-h1{font-size:1.35rem;color:#f4c430;margin:0}
-.card{border:1px solid #f4c43066;border-radius:22px;padding:28px 18px;text-align:center;background:linear-gradient(145deg,#18325d,#0d1b38);box-shadow:0 12px 30px #0004}
-.city{font-size:1.1rem;color:#dce6f7}
-.icon{font-size:5rem;line-height:1.3;margin:12px 0}
-.temp{font-size:4rem;font-weight:bold;color:#f4c430;direction:ltr}
-.desc{font-size:1.35rem;font-weight:bold;margin:8px 0 20px}
-.meta{color:#c2cde0;font-size:.85rem;line-height:1.8}
-.refresh{margin-top:20px;padding:12px 20px;border:1px solid #f4c430;border-radius:12px;background:#f4c430;color:#0b1b3d;font-weight:bold;font-size:1rem}
-.note{margin-top:18px;text-align:center;color:#aebbd1;font-size:.78rem;line-height:1.7}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Arial,sans-serif;background:#0b1b3d;color:#fff}
+body{overscroll-behavior:none}
+.page{width:min(620px,100%);height:100svh;min-height:0;margin:auto;padding:max(8px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom));display:grid;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr) auto;gap:9px;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+h1{font-size:1.18rem;color:#f4c430;margin:0}
+.back,.refresh{color:#f4c430;text-decoration:none;border:1px solid #f4c43077;border-radius:10px;padding:7px 11px;font-weight:bold;background:transparent;font-size:.82rem}
+.refresh{background:#f4c430;color:#0b1b3d;border:0}
+.refresh:disabled{opacity:.65}
+.current{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:11px 15px;border:1px solid #f4c43077;border-radius:18px;background:linear-gradient(130deg,#1b3968,#102344);min-height:105px}
+.current-icon{font-size:3.15rem;line-height:1}
+.current-info{min-width:0}
+.city{font-size:.9rem;color:#cbd8ec}
+.description{font-size:1.05rem;font-weight:bold;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.current-temp{font-size:2.65rem;line-height:1;font-weight:bold;color:#f4c430;direction:ltr;white-space:nowrap}
+.panel{min-height:0;display:flex;flex-direction:column;padding:10px 9px;border:1px solid #f4c43055;border-radius:16px;background:#102344;overflow:hidden}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:0 0 auto}
+.panel-title{font-size:.93rem;font-weight:bold;color:#f4c430}
+.panel-hint{font-size:.68rem;color:#aebbd1}
+.hourly-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;flex:1;min-height:0}
+.hour-card,.day-card{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-radius:11px;background:#ffffff0b;text-align:center;padding:5px 2px;overflow:hidden}
+.hour-time{font-size:.69rem;color:#cbd8ec;white-space:nowrap}
+.hour-icon{font-size:1.35rem;line-height:1.5;margin:3px 0}
+.hour-temp{font-size:.88rem;font-weight:bold;color:#fff;direction:ltr}
+.daily-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;flex:1;min-height:0}
+.day-name{font-size:.75rem;font-weight:bold;color:#fff;white-space:nowrap}
+.day-date{font-size:.62rem;color:#aebbd1;margin-top:2px}
+.day-icon{font-size:1.35rem;line-height:1.5;margin:3px 0}
+.day-range{font-size:.76rem;font-weight:bold;direction:ltr;white-space:nowrap}
+.day-range .low{color:#aebbd1;font-weight:normal;margin-left:3px}
+.day-desc{font-size:.61rem;color:#cbd8ec;margin-top:3px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#aebbd1;font-size:.64rem;white-space:nowrap;min-width:0}
+#updated{overflow:hidden;text-overflow:ellipsis}
+.empty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;color:#aebbd1;font-size:.78rem}
+@media(max-width:370px){
+ .page{padding-left:8px;padding-right:8px;gap:7px}
+ .current{padding:9px 11px;gap:8px}
+ .current-icon{font-size:2.7rem}
+ .current-temp{font-size:2.3rem}
+ .panel{padding:8px 6px}
+ .hourly-grid,.daily-grid{gap:3px}
+ .day-desc{font-size:.56rem}
+}
+@media(max-height:700px){
+ .page{gap:6px;padding-top:6px;padding-bottom:6px}
+ .current{min-height:88px;padding-top:7px;padding-bottom:7px}
+ .current-icon{font-size:2.55rem}
+ .current-temp{font-size:2.25rem}
+ .panel{padding-top:7px;padding-bottom:7px}
+ .panel-head{margin-bottom:5px}
+ .hour-icon,.day-icon{margin:1px 0}
+}
 </style>
 </head>
-<body><main class="page">
-<header class="top"><a class="back" href="./asd.html">رجوع للرئيسية</a><h1>حالة الطقس</h1></header>
-<section class="card" aria-live="polite">
-<div class="city">حلب</div><div class="icon" id="icon">🌤️</div><div class="temp" id="temp">--°</div>
-<div class="desc" id="description">جاري تحميل حالة الطقس</div>
-<div class="meta" id="updated">يتم جلب آخر البيانات المتاحة</div>
-<button class="refresh" id="refresh">تحديث الطقس</button>
+<body>
+<main class="page">
+<header class="top">
+<a class="back" href="./asd.html">رجوع</a>
+<h1>حالة الطقس · حلب</h1>
+<button class="refresh" id="refresh" type="button">تحديث</button>
+</header>
+
+<section class="current" aria-live="polite">
+<div class="current-icon" id="icon">🌤️</div>
+<div class="current-info">
+<div class="city">الطقس الآن في حلب</div>
+<div class="description" id="description">جاري تحميل حالة الطقس…</div>
+</div>
+<div class="current-temp" id="temp">--°</div>
 </section>
-<p class="note">البيانات الحالية لمدينة حلب، وتتحدث تلقائياً كل 10 دقائق<br>المصدر: MET Norway</p>
+
+<section class="panel" aria-label="توقعات الطقس بالساعة">
+<div class="panel-head">
+<div class="panel-title">التوقعات بالساعة</div>
+<div class="panel-hint">الساعات القادمة</div>
+</div>
+<div class="hourly-grid" id="hourly"><div class="empty">جاري تحميل التوقعات…</div></div>
+</section>
+
+<section class="panel" aria-label="توقعات الطقس للأيام القادمة">
+<div class="panel-head">
+<div class="panel-title">الأيام القادمة</div>
+<div class="panel-hint">درجات الحرارة الصغرى والعظمى</div>
+</div>
+<div class="daily-grid" id="daily"><div class="empty">جاري تحميل التوقعات…</div></div>
+</section>
+
+<footer class="footer">
+<span>المصدر: MET Norway</span>
+<span id="updated">يتم جلب آخر البيانات</span>
+</footer>
 </main>
 <script>
 const SERVER="https://pricing-server-yjam.onrender.com";
-const icon=document.getElementById("icon"),temp=document.getElementById("temp"),description=document.getElementById("description"),updated=document.getElementById("updated"),refresh=document.getElementById("refresh");
-function formatTime(value){if(!value)return "وقت التحديث غير متوفر";const d=new Date(value);return Number.isNaN(d.getTime())?"وقت التحديث غير متوفر":"آخر تحديث: "+d.toLocaleString("ar-SY",{timeZone:"Asia/Damascus",dateStyle:"medium",timeStyle:"short"});}
-async function loadWeather(){refresh.disabled=true;refresh.textContent="جاري التحديث…";try{const response=await fetch(SERVER+"/weather",{cache:"no-store"});if(!response.ok)throw new Error("تعذر جلب بيانات الطقس");const data=await response.json();if(data.temperature===undefined)throw new Error("بيانات الطقس غير مكتملة");icon.textContent=data.icon||"🌤️";temp.textContent=Number(data.temperature)+"°";description.textContent=data.description||"الحالة الحالية";updated.textContent=formatTime(data.updated);}catch(error){description.textContent="تعذر تحميل الطقس حالياً";updated.textContent="تحقق من الاتصال وحاول مجدداً";}finally{refresh.disabled=false;refresh.textContent="تحديث الطقس";}}
-refresh.addEventListener("click",loadWeather);loadWeather();setInterval(loadWeather,10*60*1000);
+const icon=document.getElementById("icon");
+const temp=document.getElementById("temp");
+const description=document.getElementById("description");
+const updated=document.getElementById("updated");
+const refresh=document.getElementById("refresh");
+const hourlyBox=document.getElementById("hourly");
+const dailyBox=document.getElementById("daily");
+
+function formatTime(value){
+ if(!value)return "وقت التحديث غير متوفر";
+ const d=new Date(value);
+ return Number.isNaN(d.getTime())?"وقت التحديث غير متوفر":"آخر تحديث "+d.toLocaleTimeString("ar-SY",{timeZone:"Asia/Damascus",hour:"numeric",minute:"2-digit"});
+}
+function addForecastCard(parent,className,fields){
+ const card=document.createElement("div");
+ card.className=className;
+ fields.forEach(([className,text])=>{
+  const item=document.createElement("div");
+  item.className=className;
+  item.textContent=text??"—";
+  card.appendChild(item);
+ });
+ parent.appendChild(card);
+}
+function renderHourly(items){
+ hourlyBox.replaceChildren();
+ if(!Array.isArray(items)||!items.length){
+  hourlyBox.innerHTML='<div class="empty">التوقعات بالساعة غير متاحة حالياً</div>';
+  return;
+ }
+ items.forEach(item=>addForecastCard(hourlyBox,"hour-card",[
+  ["hour-time",item.time],
+  ["hour-icon",item.icon||"🌤️"],
+  ["hour-temp",Number.isFinite(Number(item.temperature))?Math.round(Number(item.temperature))+"°":"—"]
+ ]));
+}
+function renderDaily(items){
+ dailyBox.replaceChildren();
+ if(!Array.isArray(items)||!items.length){
+  dailyBox.innerHTML='<div class="empty">التوقعات للأيام القادمة غير متاحة حالياً</div>';
+  return;
+ }
+ items.forEach(item=>addForecastCard(dailyBox,"day-card",[
+  ["day-name",item.day],
+  ["day-date",item.date],
+  ["day-icon",item.icon||"🌤️"],
+  ["day-range",(item.max??"—")+"° / "+(item.min??"—")+"°"],
+  ["day-desc",item.description||""]
+ ]));
+}
+async function loadWeather(){
+ refresh.disabled=true;
+ refresh.textContent="…";
+ try{
+  const response=await fetch(SERVER+"/weather",{cache:"no-store"});
+  if(!response.ok)throw new Error("تعذر جلب بيانات الطقس");
+  const data=await response.json();
+  if(data.temperature===undefined)throw new Error("بيانات الطقس غير مكتملة");
+  icon.textContent=data.icon||"🌤️";
+  temp.textContent=Math.round(Number(data.temperature))+"°";
+  description.textContent=data.description||"الحالة الحالية";
+  updated.textContent=formatTime(data.updated);
+  renderHourly(data.hourly);
+  renderDaily(data.daily);
+ }catch(error){
+  description.textContent="تعذر تحميل الطقس حالياً";
+  updated.textContent="تحقق من الاتصال";
+  hourlyBox.innerHTML='<div class="empty">تعذر تحميل التوقعات بالساعة</div>';
+  dailyBox.innerHTML='<div class="empty">تعذر تحميل توقعات الأيام</div>';
+ }finally{
+  refresh.disabled=false;
+  refresh.textContent="تحديث";
+ }
+}
+refresh.addEventListener("click",loadWeather);
+loadWeather();
+setInterval(loadWeather,10*60*1000);
 </script>
 <script src="./app-navigation.js?v=2"></script>
-</body></html>
+</body>
+</html>
