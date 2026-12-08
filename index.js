@@ -709,6 +709,24 @@ app.post('/admin-send-notification', async (req, res) => {
     }
 });
 
+app.post('/subscription-status', async (req, res) => {
+    try {
+        const endpoint = req.body?.endpoint;
+        if (typeof endpoint !== 'string' || !endpoint.startsWith('https://')) {
+            return res.status(400).json({ success: false, error: 'Invalid endpoint' });
+        }
+        await ensureSubscriptionsLoaded();
+        if (!subscriptionsLoaded) {
+            return res.status(503).json({ success: false, error: 'Subscription storage unavailable' });
+        }
+        const registered = subscriptions.some(item => item.endpoint === endpoint);
+        return res.json({ success: true, registered });
+    } catch (error) {
+        console.error('Subscription Status Error:', error.message);
+        return res.status(503).json({ success: false, error: 'Subscription status unavailable' });
+    }
+});
+
 app.post('/subscribe', async (req, res) => {
     try {
         const subscription = req.body;
