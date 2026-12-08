@@ -158,6 +158,23 @@ function renderAlertOptions(){
 }
 function setAlertStatus(message,error=false){const el=document.getElementById("alertStatus");el.textContent=message;el.style.color=error?"#ffb4a8":"var(--muted)"}
 function alertBase64ToBytes(value){const padding="=".repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
+async function getActivePrayerSubscription(registration){
+ let subscription=await registration.pushManager.getSubscription();
+ if(subscription){
+  const statusResponse=await fetch(ALERT_SERVER+"/subscription-status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({endpoint:subscription.endpoint}),cache:"no-store"});
+  if(!statusResponse.ok)throw Error("تعذر التحقق من صلاحية اشتراك الإشعارات");
+  const status=await statusResponse.json();
+  if(status.registered!==true){await subscription.unsubscribe();subscription=null;console.log("تم تجديد اشتراك إشعارات الصلاة المنتهي");}
+ }
+ if(!subscription){
+  const keyResponse=await fetch(ALERT_SERVER+"/vapidPublicKey",{cache:"no-store"});
+  if(!keyResponse.ok)throw Error("تعذر الاتصال بخدمة الإشعارات");
+  const keyData=await keyResponse.json();
+  if(!keyData.publicKey)throw Error("مفتاح الإشعارات غير موجود");
+  subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:alertBase64ToBytes(keyData.publicKey)});
+ }
+ return subscription;
+}
 async function savePrayerAlerts(){
  const button=document.getElementById("saveAlertSettings");button.disabled=true;button.textContent="جارٍ الحفظ...";
  try{
@@ -167,13 +184,7 @@ async function savePrayerAlerts(){
   if(permission!=="granted")throw Error("لم يتم السماح بإشعارات التطبيق");
   const registration=await navigator.serviceWorker.register("./sw.js");
   await navigator.serviceWorker.ready;
-  let subscription=await registration.pushManager.getSubscription();
-  if(!subscription){
-   const keyResponse=await fetch(ALERT_SERVER+"/vapidPublicKey",{cache:"no-store"});
-   if(!keyResponse.ok)throw Error("تعذر الاتصال بخدمة الإشعارات");
-   const keyData=await keyResponse.json();
-   subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:alertBase64ToBytes(keyData.publicKey)});
-  }
+  const subscription=await getActivePrayerSubscription(registration);
   const response=await fetch(ALERT_SERVER+"/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...subscription.toJSON(),prayerAlerts})});
   if(!response.ok)throw Error("تعذر حفظ الإعدادات على الخادم");
   localStorage.setItem(ALERT_PREF_KEY,JSON.stringify(prayerAlerts));
