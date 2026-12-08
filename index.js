@@ -866,6 +866,36 @@ function getWeatherInfo(symbolCode) {
 }
 
 
+function getForecastSymbol(item) {
+    const periods = item && item.data;
+    return (
+        periods && periods.next_1_hours && periods.next_1_hours.summary && periods.next_1_hours.summary.symbol_code
+    ) || (
+        periods && periods.next_6_hours && periods.next_6_hours.summary && periods.next_6_hours.summary.symbol_code
+    ) || (
+        periods && periods.next_12_hours && periods.next_12_hours.summary && periods.next_12_hours.summary.symbol_code
+    ) || 'clearsky_day';
+}
+
+function getDamascusDateKey(value) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Damascus',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).formatToParts(new Date(value));
+    const part = type => parts.find(item => item.type === type).value;
+    return part('year') + '-' + part('month') + '-' + part('day');
+}
+
+function getDamascusHour(value) {
+    return Number(new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Damascus',
+        hour: '2-digit',
+        hourCycle: 'h23'
+    }).format(new Date(value)));
+}
+
 async function fetchAleppoWeather() {
 
     const url =
@@ -908,11 +938,67 @@ async function fetchAleppoWeather() {
         const data =
             JSON.parse(text);
 
+        const timeseries =
+            data.properties.timeseries || [];
+
         const current =
-            data.properties.timeseries[0];
+            timeseries[0];
+
+        if (!current) throw new Error('MET Norway returned no forecast points');
 
         const details =
             current.data.instant.details;
+
+        const hourly = timeseries.slice(0, 6).map((item, index) => {
+            const itemDetails = item.data.instant.details;
+            const info = getWeatherInfo(getForecastSymbol(item));
+            return {
+                time: index === 0 ? 'الآن' : new Date(item.time).toLocaleTimeString('ar-SY', {
+                    timeZone: 'Asia/Damascus',
+                    hour: 'numeric'
+                }),
+                temperature: Math.round(Number(itemDetails.air_temperature)),
+                icon: info.icon,
+                description: info.description
+            };
+        });
+
+        const groupedDays = new Map();
+        for (const item of timeseries) {
+            const key = getDamascusDateKey(item.time);
+            if (!groupedDays.has(key)) groupedDays.set(key, []);
+            groupedDays.get(key).push(item);
+        }
+
+        const todayKey = getDamascusDateKey(new Date());
+        const daily = Array.from(groupedDays.entries())
+            .filter(([key]) => key !== todayKey)
+            .slice(0, 5)
+            .map(([key, items]) => {
+                const temps = items
+                    .map(item => Number(item.data.instant.details.air_temperature))
+                    .filter(Number.isFinite);
+                const representative = items.reduce((best, item) =>
+                    Math.abs(getDamascusHour(item.time) - 12) <
+                    Math.abs(getDamascusHour(best.time) - 12) ? item : best
+                , items[0]);
+                const info = getWeatherInfo(getForecastSymbol(representative));
+                return {
+                    day: new Date(representative.time).toLocaleDateString('ar-SY', {
+                        timeZone: 'Asia/Damascus',
+                        weekday: 'short'
+                    }),
+                    date: new Date(representative.time).toLocaleDateString('ar-SY', {
+                        timeZone: 'Asia/Damascus',
+                        day: 'numeric',
+                        month: 'numeric'
+                    }),
+                    min: temps.length ? Math.round(Math.min(...temps)) : null,
+                    max: temps.length ? Math.round(Math.max(...temps)) : null,
+                    icon: info.icon,
+                    description: info.description
+                };
+            });
 
         const temperature =
             Math.round(
@@ -951,6 +1037,10 @@ async function fetchAleppoWeather() {
 
             description:
                 weatherInfo.description,
+
+            hourly,
+
+            daily,
 
             isDay:
                 !symbolCode.includes(
