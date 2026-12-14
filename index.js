@@ -1867,6 +1867,19 @@ setInterval(() => {
 }, NEWS_REFRESH_INTERVAL);
 
 /* =====================================================
+   وقت السيرفر للساعة المستقلة في لوحة التسعير
+   ===================================================== */
+app.get('/time', (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    const now = Date.now();
+    res.json({ epochMs: now, iso: new Date(now).toISOString() });
+});
+
+
+/* =====================================================
    الصفحة الرئيسية
    ===================================================== */
 
