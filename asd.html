@@ -1498,38 +1498,41 @@ function getServerNow(){
 }
 
 function updateDateTime(){
-    const now = getServerNow();
-    if(!now) return;
+    const serverNow = getServerNow();
+    if(!serverNow) return;
 
+    // سوريا تعتمد UTC+3 طوال العام. نحول وقت السيرفر إلى توقيت دمشق
+    // حسابياً ثم ننسّق على UTC لتفادي اختلاف قواعد المناطق الزمنية بين الأجهزة.
+    const damascusNow = new Date(serverNow.getTime() + (3 * 60 * 60 * 1000));
     const timeOptions = {
-        timeZone:"Asia/Damascus",
+        timeZone:"UTC",
         hour:"2-digit",
         minute:"2-digit",
         second:"2-digit",
         hour12:true
     };
     const dateOptions = {
-        timeZone:"Asia/Damascus",
+        timeZone:"UTC",
         weekday:"long",
         year:"numeric",
         month:"long",
         day:"numeric"
     };
     const hijriOptions = {
-        timeZone:"Asia/Damascus",
+        timeZone:"UTC",
         day:"numeric",
         month:"long",
         year:"numeric"
     };
 
     document.getElementById("liveTime").textContent =
-        now.toLocaleTimeString("ar-SY", timeOptions);
+        damascusNow.toLocaleTimeString("ar-SY", timeOptions);
 
     document.getElementById("liveDate").textContent =
-        now.toLocaleDateString("ar-SY", dateOptions);
+        damascusNow.toLocaleDateString("ar-SY", dateOptions);
 
     document.getElementById("liveHijriDate").textContent =
-        new Intl.DateTimeFormat("ar-SY-u-ca-islamic-umalqura", hijriOptions).format(now)
+        new Intl.DateTimeFormat("ar-SY-u-ca-islamic-umalqura", hijriOptions).format(damascusNow)
             .replace("ربيع الآخر", "ربيع الثاني")
             .replace("جمادى الآخرة", "جمادى الثانية") + " هـ";
 }
