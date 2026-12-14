@@ -1580,7 +1580,9 @@ let prayerLastAttempt = 0;
 let prayerLoadInProgress = false;
 
 function getDamascusDate(offsetDays){
-    const now = new Date(Date.now() + offsetDays * 86400000);
+    const serverNow = getServerNow();
+    if(!serverNow) throw new Error("Server clock is not synchronized");
+    const now = new Date(serverNow.getTime() + offsetDays * 86400000);
     const parts = new Intl.DateTimeFormat("en-GB", {
         timeZone:"Asia/Damascus",
         day:"2-digit",
@@ -1655,7 +1657,9 @@ function updatePrayerCountdown(){
         }
         return;
     }
-    const now = Date.now();
+    const serverNow = getServerNow();
+    if(!serverNow) return;
+    const now = serverNow.getTime();
     let nextPrayer = prayerSchedule.find(prayer => prayer.timestamp > now);
 
     if(!nextPrayer){
