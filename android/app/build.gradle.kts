@@ -5,6 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Fetch the audio through Wikimedia Commons redirect with an identifying User-Agent.
 val downloadAdhan by tasks.registering {
     val audioFile = layout.projectDirectory.file("src/main/res/raw/adhan.ogg")
     outputs.file(audioFile)
