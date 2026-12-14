@@ -12,7 +12,9 @@ val downloadAdhan by tasks.registering {
         val target = audioFile.asFile
         if (!target.exists()) {
             target.parentFile.mkdirs()
-            URL("https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg").openStream().use { input ->
+            val connection = URL("https://commons.wikimedia.org/wiki/Special:Redirect/file/Beautiful_adhan.ogg").openConnection()
+            connection.setRequestProperty("User-Agent", "AlIttihadPricingAndroid/0.1 (build asset download)")
+            connection.getInputStream().use { input ->
                 target.outputStream().use { output -> input.copyTo(output) }
             }
         }
