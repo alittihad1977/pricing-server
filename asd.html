@@ -1488,48 +1488,74 @@ const SERVER =
    الساعة والتاريخ
 ===================================================== */
 
-function updateDateTime(){
+let serverClockEpoch = null;
+let serverClockPerf = null;
+let serverClockSyncing = false;
 
-    const now = new Date();
+function getServerNow(){
+    if(serverClockEpoch === null || serverClockPerf === null) return null;
+    return new Date(serverClockEpoch + (performance.now() - serverClockPerf));
+}
+
+function updateDateTime(){
+    const now = getServerNow();
+    if(!now) return;
+
+    const timeOptions = {
+        timeZone:"Asia/Damascus",
+        hour:"2-digit",
+        minute:"2-digit",
+        second:"2-digit",
+        hour12:true
+    };
+    const dateOptions = {
+        timeZone:"Asia/Damascus",
+        weekday:"long",
+        year:"numeric",
+        month:"long",
+        day:"numeric"
+    };
+    const hijriOptions = {
+        timeZone:"Asia/Damascus",
+        day:"numeric",
+        month:"long",
+        year:"numeric"
+    };
 
     document.getElementById("liveTime").textContent =
-        now.toLocaleTimeString(
-            "ar-SY",
-            {
-                hour:"2-digit",
-                minute:"2-digit",
-                second:"2-digit",
-                hour12:true
-            }
-        );
+        now.toLocaleTimeString("ar-SY", timeOptions);
 
     document.getElementById("liveDate").textContent =
-        now.toLocaleDateString(
-            "ar-SY",
-            {
-                weekday:"long",
-                year:"numeric",
-                month:"long",
-                day:"numeric",
-            }
-        );
+        now.toLocaleDateString("ar-SY", dateOptions);
 
     document.getElementById("liveHijriDate").textContent =
-        new Intl.DateTimeFormat(
-            "ar-SY-u-ca-islamic-umalqura",
-            {
-                day:"numeric",
-                month:"long",
-                year:"numeric",
-            }
-        ).format(now)
+        new Intl.DateTimeFormat("ar-SY-u-ca-islamic-umalqura", hijriOptions).format(now)
             .replace("ربيع الآخر", "ربيع الثاني")
             .replace("جمادى الآخرة", "جمادى الثانية") + " هـ";
 }
 
-updateDateTime();
+async function syncServerClock(){
+    if(serverClockSyncing) return;
+    serverClockSyncing = true;
+    try{
+        const response = await fetch(SERVER + "/time", { cache:"no-store" });
+        if(!response.ok) throw new Error("Server clock unavailable");
+        const data = await response.json();
+        const epoch = Number(data.epochMs);
+        if(!Number.isFinite(epoch) || epoch <= 0) throw new Error("Invalid server time");
+        serverClockEpoch = epoch;
+        serverClockPerf = performance.now();
+        updateDateTime();
+    }catch(error){
+        console.error("تعذر مزامنة ساعة اللوحة مع السيرفر:", error);
+    }finally{
+        serverClockSyncing = false;
+    }
+}
 
+syncServerClock();
 setInterval(updateDateTime,1000);
+setInterval(syncServerClock,60000);
 
 
 /* =====================================================
