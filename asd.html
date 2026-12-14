@@ -1549,6 +1549,11 @@ async function syncServerClock(){
         serverClockEpoch = epoch;
         serverClockPerf = performance.now();
         updateDateTime();
+
+        // لا تحمّل مواقيت الصلاة قبل اكتمال مزامنة ساعة السيرفر.
+        if(!prayerSchedule.length && !prayerLoadInProgress){
+            loadPrayerSchedule();
+        }
     }catch(error){
         console.error("تعذر مزامنة ساعة اللوحة مع السيرفر:", error);
     }finally{
@@ -1685,7 +1690,7 @@ function updatePrayerCountdown(){
     }
 }
 
-loadPrayerSchedule();
+// يبدأ تحميل المواقيت من داخل syncServerClock بعد نجاح المزامنة.
 setInterval(updatePrayerCountdown,1000);
 
 
