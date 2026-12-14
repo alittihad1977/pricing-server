@@ -1,6 +1,8 @@
 package com.alittihad.pricing
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.pm.PackageManager
 import android.app.Activity
 import android.app.AlarmManager
 import android.content.Intent
@@ -28,6 +30,7 @@ class MainActivity : Activity() {
         }
         setContentView(webView)
         ensureAlarmPermission()
+        requestNotificationPermissionIfNeeded()
     }
 
     override fun onResume() {
@@ -38,6 +41,12 @@ class MainActivity : Activity() {
     private fun hasExactAlarmPermission(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 42)
+        }
+    }
 
     private fun ensureAlarmPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasExactAlarmPermission()) {
