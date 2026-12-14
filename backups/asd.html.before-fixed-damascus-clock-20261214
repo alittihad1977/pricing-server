@@ -1,0 +1,2937 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<title>لوحة التسعير - الاتحاد</title>
+
+<link rel="icon" type="image/png"
+href="https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png">
+
+<link rel="apple-touch-icon"
+href="https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png">
+
+<meta name="theme-color" content="#0b1b3d">
+<link rel="manifest" href="./manifest.json">
+
+<style>
+
+*{
+    box-sizing:border-box;
+}
+
+html,body{
+    margin:0;
+    padding:0;
+    width:100%;
+    height:100%;
+    font-family:Arial,sans-serif;
+    direction:rtl;
+    color:white;
+    background:#0b1b3d;
+    overflow:hidden;
+}
+
+.screen{
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:hidden;
+}
+
+.container{
+    width:96%;
+    height:96%;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+}
+
+.header{
+    width:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:16px;
+    margin-bottom:12px;
+}
+
+.header img{
+    height:78px;
+    max-height:13vh;
+    width:auto;
+    filter:drop-shadow(0 0 14px rgba(244,196,48,0.75));
+    flex:0 0 auto;
+}
+
+.header h1{
+    font-size:2.8rem;
+    color:gold;
+    margin:0;
+    white-space:nowrap;
+    line-height:1.1;
+}
+
+.date-time{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    margin-right:0;
+    min-width:205px;
+    flex:0 0 auto;
+}
+
+.time{
+    font-size:1.85rem;
+    font-weight:bold;
+    color:gold;
+    direction:ltr;
+    line-height:1.1;
+}
+
+.date{
+    font-size:0.98rem;
+    color:white;
+    font-weight:bold;
+    margin-top:5px;
+}
+
+.hijri-date{
+    color:#f4c430;
+    font-size:0.82rem;
+    font-weight:bold;
+    margin-top:3px;
+    white-space:nowrap;
+}
+
+.prayer-countdown{
+    min-width:124px;
+    padding:7px 10px;
+    border:1px solid rgba(244,196,48,0.55);
+    border-radius:12px;
+    background:linear-gradient(145deg,rgba(244,196,48,0.12),rgba(255,255,255,0.035));
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    text-align:center;
+    box-shadow:0 0 12px rgba(244,196,48,0.08);
+}
+
+.prayer-caption{
+    color:#f4c430;
+    font-size:0.68rem;
+    font-weight:bold;
+    white-space:nowrap;
+}
+
+.prayer-name{
+    color:white;
+    font-size:0.88rem;
+    font-weight:bold;
+    white-space:nowrap;
+}
+
+.prayer-remaining{
+    color:#f4c430;
+    font-size:0.98rem;
+    font-weight:bold;
+    direction:ltr;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+}
+
+.prayer-source{
+    color:rgba(255,255,255,0.62);
+    font-size:0.55rem;
+    white-space:nowrap;
+}
+
+.weather{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    margin-top:6px;
+    white-space:nowrap;
+    direction:rtl;
+}
+
+.weather-icon{
+    font-size:1.35rem;
+    line-height:1;
+}
+
+.weather-temp{
+    color:gold;
+    font-size:1.05rem;
+    font-weight:bold;
+    direction:ltr;
+}
+
+.weather-city{
+    color:white;
+    font-size:0.85rem;
+    font-weight:bold;
+}
+
+table{
+    width:100%;
+    height:auto;
+    border-collapse:separate;
+    border-spacing:0 8px;
+}
+
+th,td{
+    padding:12px;
+    text-align:center;
+    border-radius:12px;
+}
+
+th{
+    background:linear-gradient(90deg,#1f3c88,#0d6efd);
+    color:white;
+    font-size:2rem;
+}
+
+td{
+    background:white;
+    color:#0b1b3d;
+    font-weight:bold;
+}
+
+.price-cell{
+    font-size:3rem;
+    border:3px solid gold;
+    border-radius:12px;
+    padding:8px;
+    background:white;
+    color:#0b1b3d;
+}
+
+.flag-svg{
+    width:55px;
+    height:32px;
+    filter:drop-shadow(0 0 7px rgba(255,255,255,0.35));
+}
+
+.up{
+    color:#00e676;
+    font-weight:bold;
+    font-size:2.5rem;
+    margin-left:8px;
+    display:inline-block;
+    animation:upMove 1s ease-in-out infinite;
+}
+
+.down{
+    color:#ff3d00;
+    font-weight:bold;
+    font-size:2.5rem;
+    margin-left:8px;
+    display:inline-block;
+    animation:downMove 1s ease-in-out infinite;
+}
+
+@keyframes upMove{
+    0%{transform:translateY(0);}
+    50%{transform:translateY(-5px);}
+    100%{transform:translateY(0);}
+}
+
+@keyframes downMove{
+    0%{transform:translateY(0);}
+    50%{transform:translateY(5px);}
+    100%{transform:translateY(0);}
+}
+
+.flash{
+    animation:flashAnim 0.4s ease;
+}
+
+@keyframes flashAnim{
+    0%{background:rgba(255,255,255,0.1);}
+    100%{background:transparent;}
+}
+
+#priceUpdatedAt{
+    width:100%;
+    min-height:22px;
+    margin-top:1px;
+    text-align:center;
+    color:#f4c430;
+    font-size:0.82rem;
+    font-weight:bold;
+    line-height:1.4;
+}
+#updateSystem{
+    display:none;
+}
+
+.connection-status{
+    position:fixed;
+    top:8px;
+    left:10px;
+    display:flex;
+    align-items:center;
+    gap:5px;
+    padding:4px 8px;
+    border-radius:12px;
+    background:rgba(0,0,0,0.18);
+    font-size:0.70rem;
+    color:rgba(255,255,255,0.80);
+    z-index:2000;
+    direction:rtl;
+}
+
+.connection-dot{
+    width:7px;
+    height:7px;
+    border-radius:50%;
+}
+
+.connection-status.online .connection-dot{
+    background:#00e676;
+    box-shadow:0 0 5px rgba(0,230,118,0.7);
+}
+
+.connection-status.offline .connection-dot{
+    background:#ff3d00;
+    box-shadow:0 0 5px rgba(255,61,0,0.7);
+}
+
+.connection-status.online .connection-text::after{
+    content:"متصل";
+}
+
+.connection-status.offline .connection-text::after{
+    content:"غير متصل";
+}
+
+.online-devices{
+    position:fixed;
+    top:8px;
+    right:10px;
+    display:flex;
+    align-items:center;
+    gap:5px;
+    padding:4px 8px;
+    border-radius:12px;
+    background:rgba(0,0,0,0.18);
+    font-size:0.70rem;
+    color:rgba(255,255,255,0.80);
+    z-index:2000;
+}
+
+.online-devices #onlineCount{
+    color:gold;
+    font-weight:bold;
+}
+
+.bottom-bar{
+    position:fixed;
+    bottom:5px;
+    left:2%;
+    width:96%;
+    height:34px;
+
+    display:flex;
+    align-items:center;
+
+    background:rgba(255,255,255,0.055);
+    border:1px solid rgba(244,196,48,0.35);
+    border-radius:9px;
+
+    overflow:hidden;
+    z-index:1000;
+    direction:rtl;
+}
+
+.bottom-title{
+    flex:0 0 auto;
+    height:100%;
+
+    padding:0 12px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    background:rgba(244,196,48,0.12);
+
+    color:gold;
+
+    font-size:0.9rem;
+    font-weight:bold;
+
+    z-index:2;
+}
+
+.bottom-content{
+    flex:1;
+    height:100%;
+
+    overflow:hidden;
+
+    position:relative;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+#newsTrack{
+    position:absolute;
+    top:0;
+    right:0;
+
+    width:100%;
+    height:100%;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    opacity:1;
+
+    transition:
+        opacity 0.8s ease,
+        transform 0.8s ease;
+}
+
+.news-item{
+    width:100%;
+    height:100%;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    text-align:center;
+
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+
+    color:white;
+
+    font-size:0.90rem;
+    font-weight:bold;
+
+    line-height:34px;
+
+    opacity:0;
+
+    position:absolute;
+    top:0;
+    right:0;
+
+    padding:0 15px;
+
+    transition:opacity 0.8s ease;
+}
+
+.news-item.active{
+    opacity:1;
+}
+
+.news-separator{
+    color:gold;
+    font-size:0.65rem;
+    margin-right:15px;
+    margin-left:15px;
+}
+
+#marketsTrack{
+    position:absolute;
+    top:0;
+    right:0;
+
+    width:100%;
+    height:100%;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    opacity:0;
+
+    pointer-events:none;
+
+    transition:
+        opacity 0.8s ease,
+        transform 0.8s ease;
+}
+
+.market-item{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    gap:7px;
+
+    color:white;
+
+    font-size:0.90rem;
+    font-weight:bold;
+
+    width:100%;
+}
+
+.market-symbol{
+    color:gold;
+}
+
+.market-price{
+    color:white;
+    direction:ltr;
+}
+
+.market-up{
+    color:#00e676;
+    font-weight:bold;
+}
+
+.market-down{
+    color:#ff3d00;
+    font-weight:bold;
+}
+
+.market-change-up{
+    color:#00e676;
+}
+
+.market-change-down{
+    color:#ff3d00;
+}
+
+#notificationButton{
+    position:fixed;
+    bottom:50px;
+    left:8px;
+
+    z-index:3000;
+
+    padding:4px 7px;
+
+    border:1px solid rgba(244,196,48,0.25);
+    border-radius:12px;
+
+    background:rgba(11,27,61,0.45);
+
+    color:rgba(255,215,0,0.65);
+
+    font-size:9px;
+    font-weight:bold;
+
+    cursor:pointer;
+
+    opacity:0.55;
+}
+
+@media screen and (min-width:1400px){
+
+    .container{
+        width:97%;
+        height:97%;
+    }
+
+    .header{
+        margin-bottom:15px;
+        gap:20px;
+    }
+
+    .header img{
+        height:92px;
+    }
+
+    .header h1{
+        font-size:3.25rem;
+    }
+
+    .date-time{
+        min-width:235px;
+    }
+
+    .time{
+        font-size:2.2rem;
+    }
+
+    .date{
+        font-size:1.12rem;
+    }
+
+    .hijri-date{
+        font-size:0.92rem;
+    }
+
+    .prayer-countdown{
+        min-width:140px;
+        padding:9px 12px;
+    }
+
+    .prayer-caption{
+        font-size:0.76rem;
+    }
+
+    .prayer-name{
+        font-size:0.98rem;
+    }
+
+    .prayer-remaining{
+        font-size:1.08rem;
+    }
+
+    th{
+        font-size:2.4rem;
+        padding:16px;
+    }
+
+    td{
+        padding:14px;
+    }
+
+    .price-cell{
+        font-size:3.5rem;
+        padding:10px;
+    }
+
+    .flag-svg{
+        width:65px;
+        height:38px;
+    }
+
+    .bottom-bar{
+        height:38px;
+        bottom:5px;
+    }
+
+    .bottom-title{
+        font-size:1rem;
+        padding:0 14px;
+    }
+
+    .market-item{
+        font-size:1rem;
+    }
+
+    .news-item{
+        font-size:1rem;
+        line-height:38px;
+    }
+}
+
+@media screen and (max-width:900px){
+
+    .container{
+        width:95%;
+    }
+
+    .header img{
+        height:54px;
+        max-height:12vh;
+        filter:drop-shadow(0 0 9px rgba(244,196,48,0.7));
+    }
+
+    .header h1{
+        font-size:1.7rem;
+    }
+
+    .date-time{
+        min-width:108px;
+        margin-right:0;
+    }
+
+    .time{
+        font-size:1.12rem;
+    }
+
+    .date{
+        font-size:0.66rem;
+        margin-top:3px;
+    }
+
+    .hijri-date{
+        font-size:0.59rem;
+        margin-top:2px;
+    }
+
+    .prayer-countdown{
+        min-width:76px;
+        padding:5px 4px;
+        gap:2px;
+        border-radius:9px;
+    }
+
+    .prayer-caption{
+        font-size:0.51rem;
+    }
+
+    .prayer-name{
+        font-size:0.66rem;
+    }
+
+    .prayer-remaining{
+        font-size:0.69rem;
+    }
+
+    .prayer-source{
+        font-size:0.39rem;
+    }
+
+    .header{
+        gap:7px;
+        margin-bottom:8px;
+    }
+
+    .weather{
+        margin-top:4px;
+        gap:3px;
+    }
+
+    .weather-icon{
+        font-size:1rem;
+    }
+
+    .weather-temp{
+        font-size:0.85rem;
+    }
+
+    .weather-city{
+        font-size:0.65rem;
+    }
+
+    #priceUpdatedAt{
+        font-size:0.60rem;
+        min-height:17px;
+    }
+
+    th{
+        font-size:1.5rem;
+        padding:8px;
+    }
+
+    td{
+        padding:7px;
+    }
+
+    .price-cell{
+        font-size:2rem;
+        padding:6px;
+    }
+
+    .flag-svg{
+        width:45px;
+        height:27px;
+    }
+
+    .up,
+    .down{
+        font-size:1.8rem;
+    }
+
+    .connection-status{
+        top:5px;
+        left:6px;
+        padding:3px 6px;
+        font-size:0.60rem;
+    }
+
+    .online-devices{
+        top:5px;
+        right:6px;
+        padding:3px 6px;
+        font-size:0.60rem;
+    }
+
+    .bottom-bar{
+        bottom:3px;
+        left:2.5%;
+        width:95%;
+        height:25px;
+    }
+
+    .bottom-title{
+        padding:0 7px;
+        font-size:0.70rem;
+    }
+
+    .market-item{
+        font-size:0.70rem;
+        gap:4px;
+    }
+
+    .news-item{
+        font-size:0.70rem;
+        line-height:25px;
+        padding:0 8px;
+    }
+
+    #notificationButton{
+        bottom:35px;
+        left:5px;
+        font-size:8px;
+        padding:3px 5px;
+    }
+}
+
+
+#companyImageStage{
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:10000;
+    width:100vw;
+    height:100vh;
+    min-height:100vh;
+    margin:0;
+    padding:0;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    background:#0b1b3d;
+    border:0;
+    border-radius:0;
+}
+#companyImageStage img,
+#companyImageStage video{
+    display:block;
+    width:100%;
+    height:100%;
+    max-width:100%;
+    max-height:100%;
+    object-fit:contain;
+    border-radius:0;
+    filter:none;
+}
+#companyImageStage video{background:#0b1b3d;}
+body.company-image-fullscreen .screen,
+body.company-image-fullscreen .bottom-bar,
+body.company-image-fullscreen #connectionStatus,
+body.company-image-fullscreen #onlineDevices,
+body.company-image-fullscreen #notificationButton,
+body.company-image-fullscreen #boardQrCode,
+body.company-image-fullscreen #whatsappQrCode,
+body.company-image-fullscreen #telegramQrCode{
+    display:none !important;
+}
+body.company-image-fullscreen{
+    background:#0b1b3d;
+}
+
+
+/* Mobile-only layout: preserve the desktop display exactly as it is. */
+@media screen and (max-width:600px){
+  html,body{
+    width:100%;
+    min-height:100%;
+    height:auto;
+    overflow-x:hidden;
+    overflow-y:auto;
+    -webkit-text-size-adjust:100%;
+  }
+  body{min-height:100svh;}
+  .screen{
+    width:100%;
+    height:auto;
+    min-height:100svh;
+    overflow:visible;
+    align-items:flex-start;
+  }
+  .container{
+    width:100%;
+    height:auto;
+    min-height:100svh;
+    justify-content:flex-start;
+    padding:34px 10px 48px;
+    gap:0;
+  }
+  .header{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:auto auto;
+    align-items:center;
+    justify-items:center;
+    width:100%;
+    gap:8px 6px;
+    margin:0 0 10px;
+  }
+  .header img{
+    grid-column:1;
+    grid-row:1;
+    height:43px;
+    max-height:none;
+    width:auto;
+    max-width:100%;
+  }
+  .header h1{
+    grid-column:2;
+    grid-row:1;
+    font-size:clamp(1.15rem,5.4vw,1.55rem);
+    white-space:normal;
+    text-align:center;
+  }
+  .prayer-countdown{
+    grid-column:1;
+    grid-row:2;
+    width:100%;
+    min-width:0;
+    padding:6px 4px;
+    gap:3px;
+  }
+  .prayer-caption{font-size:.65rem;}
+  .prayer-name{font-size:.82rem;}
+  .prayer-remaining{font-size:.9rem;}
+  .prayer-source{font-size:.48rem;}
+  .date-time{
+    grid-column:2;
+    grid-row:2;
+    width:100%;
+    min-width:0;
+    margin:0;
+  }
+  .time{font-size:1.12rem;}
+  .date{font-size:.68rem;margin-top:3px;text-align:center;}
+  .hijri-date{font-size:.61rem;white-space:normal;text-align:center;}
+  .weather{margin-top:4px;gap:4px;}
+  .weather-icon{font-size:1rem;}
+  .weather-temp{font-size:.83rem;}
+  .weather-city{font-size:.68rem;}
+  #pricingTable{
+    width:100%;
+    table-layout:fixed;
+    border-spacing:0 5px;
+    margin:0;
+  }
+  #pricingTable th,
+  #pricingTable td{
+    padding:5px 2px;
+    border-radius:8px;
+    vertical-align:middle;
+  }
+  #pricingTable th{
+    font-size:clamp(.82rem,3.8vw,1.05rem);
+    line-height:1.15;
+    padding:8px 2px;
+  }
+  #pricingTable td:first-child{
+    width:31%;
+    white-space:nowrap;
+  }
+  .flag-svg{
+    width:clamp(23px,7vw,31px);
+    height:auto;
+    aspect-ratio:70/40;
+    vertical-align:middle;
+    filter:none;
+  }
+  .price-cell{
+    font-size:clamp(1rem,4.6vw,1.42rem);
+    line-height:1.15;
+    padding:7px 2px;
+    border:2px solid gold;
+    border-radius:8px;
+    white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+    direction:ltr;
+  }
+  .up,.down{
+    font-size:1rem;
+    margin-left:3px;
+    animation:none;
+  }
+  #priceUpdatedAt{
+    font-size:.68rem;
+    min-height:18px;
+    margin-top:3px;
+    padding:0 2px;
+  }
+  .connection-status,.online-devices{
+    top:5px;
+    padding:3px 6px;
+    font-size:.58rem;
+  }
+  .connection-status{left:5px;}
+  .online-devices{right:5px;}
+  .bottom-bar{
+    position:fixed;
+    bottom:3px;
+    left:2%;
+    width:96%;
+    height:29px;
+    border-radius:8px;
+  }
+  .bottom-title{font-size:.68rem;padding:0 7px;}
+  .news-item{font-size:.7rem;line-height:29px;padding:0 6px;}
+  .market-item{font-size:.68rem;gap:3px;}
+  #notificationButton{
+    bottom:38px;
+    left:5px;
+    font-size:8px;
+    padding:3px 5px;
+  }
+}
+@media screen and (max-width:360px){
+  .container{padding-left:7px;padding-right:7px;}
+  #pricingTable td:first-child{width:29%;}
+  .flag-svg{width:22px;}
+  .price-cell{font-size:1rem;padding:6px 1px;}
+  #pricingTable th{font-size:.8rem;}
+  .header{gap:6px 3px;}
+  .header h1{font-size:1.12rem;}
+}
+@media screen and (max-width:600px) and (orientation:landscape){
+  .container{padding-top:35px;padding-bottom:46px;}
+  .header{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto;margin-bottom:6px;}
+  .header img,.header h1,.prayer-countdown,.date-time{
+    grid-row:1;grid-column:auto;
+  }
+  .header img{height:35px;}
+  .header h1{font-size:1rem;}
+  .prayer-countdown{padding:4px 2px;}
+  .prayer-caption{font-size:.52rem;}
+  .prayer-name{font-size:.62rem;}
+  .prayer-remaining{font-size:.68rem;}
+  .prayer-source{font-size:.4rem;}
+  .time{font-size:.88rem;}
+  .date{font-size:.54rem;}
+  .hijri-date{font-size:.5rem;}
+  .weather{display:none;}
+  #pricingTable{border-spacing:0 3px;}
+  #pricingTable th{padding:5px 2px;}
+  .price-cell{padding:4px 1px;font-size:1rem;}
+  .flag-svg{width:22px;}
+}
+
+
+/* Desktop-only: align the update text directly under the company name, without affecting layout. */
+@media screen and (min-width:901px){
+  #priceUpdatedAt{
+    position:fixed;
+    top:0;
+    left:50%;
+    transform:translateX(-50%);
+    width:max-content;
+    max-width:90vw;
+    min-height:0;
+    margin:0;
+    padding:0 2px;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+    z-index:2500;
+    white-space:nowrap;
+    pointer-events:none;
+    line-height:1.08;
+  }
+  body.company-image-fullscreen #priceUpdatedAt{
+    display:none !important;
+  }
+}
+
+
+/* Compact icon-only shortcuts: mobile only. */
+.home-shortcuts{display:none;}
+@media screen and (max-width:600px){
+  .home-shortcuts{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    width:100%;
+    margin:8px 0 12px;
+  }
+  .home-shortcut{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:51px;
+    height:47px;
+    border:1px solid rgba(244,196,48,.48);
+    border-radius:12px;
+    background:linear-gradient(145deg,rgba(244,196,48,.19),rgba(255,255,255,.055));
+    color:#f4c430;
+    text-decoration:none;
+    box-shadow:0 3px 10px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08);
+    transition:transform .15s ease,background .15s ease;
+  }
+  .home-shortcut:active{transform:scale(.94);background:rgba(244,196,48,.25);}
+  .home-shortcut span{font-size:25px;line-height:1;display:flex;align-items:center;justify-content:center;}
+  .home-shortcut svg{width:26px;height:26px;display:block;}
+}
+
+
+/* Mobile home layout refresh: keep branding, simplify header and place navigation below prices. */
+@media screen and (max-width:600px){
+  .container{padding-top:38px;padding-bottom:104px;}
+  .header{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-rows:auto;
+    align-items:center;
+    justify-items:center;
+    gap:8px;
+    margin:0 0 7px;
+    padding:5px 4px;
+  }
+  .header img{
+    grid-column:1;grid-row:1;
+    height:42px;max-height:none;width:auto;max-width:100%;
+    filter:drop-shadow(0 0 7px rgba(244,196,48,.55));
+  }
+  .header h1{
+    grid-column:2;grid-row:1;
+    font-size:clamp(1.08rem,5vw,1.42rem);
+    white-space:normal;text-align:center;line-height:1.2;
+  }
+  .date-time{
+    grid-column:3;grid-row:1;
+    width:auto;min-width:0;margin:0;
+    align-items:center;
+  }
+  .time{font-size:clamp(.88rem,3.8vw,1.05rem);white-space:nowrap;}
+  .date-time .date,
+  .date-time .hijri-date,
+  .date-time .weather,
+  .prayer-countdown{display:none !important;}
+  #pricingTable{margin-top:0;}
+  .app-bottom-nav{
+    position:static;
+    right:auto;top:auto;bottom:auto;
+    transform:none;
+    width:100%;
+    margin:11px 0 12px;
+    padding:5px 3px;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:3px;
+    box-shadow:0 5px 15px rgba(0,0,0,.22);
+  }
+  .app-nav-item{min-height:48px;font-size:clamp(8px,2.5vw,10px);}
+  .app-nav-item .nav-icon{font-size:18px;}
+  .home-shortcuts{margin:2px 0 12px;}
+}
+@media screen and (max-width:360px){
+  .header{gap:5px;padding-left:1px;padding-right:1px;}
+  .header img{height:36px;}
+  .header h1{font-size:1.03rem;}
+  .time{font-size:.82rem;}
+  .app-nav-item{font-size:8px;min-height:44px;}
+  .app-nav-item .nav-icon{font-size:16px;}
+}
+
+/* Main app navigation: mobile only */
+.app-bottom-nav{display:none}
+@media screen and (max-width:600px){
+ .app-bottom-nav{position:fixed;right:50%;top:34px;bottom:auto;transform:translateX(50%);z-index:2500;width:min(520px,calc(100% - 16px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;background:rgba(8,21,47,.97);border:1px solid rgba(244,196,48,.38);border-radius:13px;box-shadow:0 7px 22px rgba(0,0,0,.35)}
+ .app-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:43px;border:0;border-radius:9px;background:transparent;color:#c4cee0;text-decoration:none;font:inherit;font-size:10px;font-weight:bold;cursor:pointer}
+ .app-nav-item .nav-icon{font-size:17px;line-height:1.1}
+ .app-nav-item.active{background:rgba(244,196,48,.15);color:#f4c430}
+ .container{padding-top:100px;padding-bottom:104px}
+}
+
+
+/* Final mobile overrides: navigation is in the page flow below the price board. */
+@media screen and (max-width:600px){
+  .container{padding-top:38px !important;padding-bottom:104px !important;}
+  .app-bottom-nav{
+    position:static !important;
+    right:auto !important;top:auto !important;bottom:auto !important;
+    transform:none !important;
+    width:100% !important;
+    margin:11px 0 10px !important;
+    display:grid !important;
+    grid-template-columns:repeat(6,minmax(0,1fr)) !important;
+  }
+}
+
+/* Icon tile row for home sections; calculator/map use the same button design. */
+@media screen and (max-width:600px){
+  .home-shortcuts{
+    display:flex !important;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:nowrap;
+    gap:clamp(4px,1.8vw,9px);
+    width:100%;
+    margin:11px 0 12px;
+  }
+  .home-shortcut{
+    flex:0 1 51px;
+    width:51px;
+    min-width:0;
+    height:47px;
+    border:1px solid rgba(244,196,48,.48);
+    border-radius:12px;
+    background:linear-gradient(145deg,rgba(244,196,48,.19),rgba(255,255,255,.055));
+    color:#f4c430;
+    text-decoration:none;
+    box-shadow:0 3px 10px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .home-shortcut span{font-size:23px;}
+  .home-shortcut svg{width:25px;height:25px;}
+}
+@media screen and (max-width:360px){
+  .home-shortcuts{gap:4px;}
+  .home-shortcut{flex-basis:46px;width:46px;height:44px;border-radius:10px;}
+  .home-shortcut span{font-size:21px;}
+}
+
+/* Let home action tiles occupy the available mobile space and auto-reflow as tiles are added. */
+@media screen and (max-width:600px){
+  .container{
+    min-height:100svh !important;
+    padding:38px 10px 58px !important;
+    box-sizing:border-box;
+  }
+  .home-shortcuts{
+    display:grid !important;
+    flex:1 0 auto;
+    align-self:stretch;
+    width:100%;
+    grid-template-columns:repeat(auto-fit,minmax(min(27vw,112px),1fr));
+    grid-auto-rows:minmax(82px,1fr);
+    align-content:stretch;
+    justify-items:stretch;
+    align-items:stretch;
+    gap:clamp(9px,2.4vw,15px);
+    margin:12px 0 30px;
+    padding:4px 0 4px;
+  }
+  .home-shortcut{
+    width:auto !important;
+    min-width:0;
+    height:auto !important;
+    min-height:82px;
+    flex:none;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:16px;
+  }
+  .home-shortcut span{font-size:clamp(29px,8vw,39px);}
+  .home-shortcut svg{width:clamp(30px,8vw,39px);height:clamp(30px,8vw,39px);}
+}
+@media screen and (max-width:360px){
+  .home-shortcuts{
+    grid-template-columns:repeat(auto-fit,minmax(90px,1fr));
+    grid-auto-rows:minmax(76px,1fr);
+    gap:8px;
+  }
+  .home-shortcut{min-height:76px;}
+}
+
+
+/* Mobile fix: keep all home shortcut tiles above the fixed three-row news panel. */
+@media screen and (max-width:600px){
+  .home-shortcuts{
+    flex:0 0 auto !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    grid-auto-rows:72px !important;
+    align-content:start !important;
+    gap:8px !important;
+    margin:8px 0 8px !important;
+    padding:0 !important;
+  }
+  .home-shortcut{
+    min-height:72px !important;
+  }
+}
+@media screen and (max-width:600px) and (max-height:780px){
+  .home-shortcuts{grid-auto-rows:64px !important;gap:7px !important;}
+  .home-shortcut{min-height:64px !important;}
+}
+
+
+@media screen and (max-width:600px){
+ .home-shortcut .dual-calendar-icon{position:relative;display:block;width:42px;height:38px;font-size:initial !important;}
+ .home-shortcut .dual-calendar-icon i{position:absolute;display:flex;align-items:center;justify-content:center;width:25px;height:27px;border:2px solid #f4c430;border-radius:5px;background:#0b1b3d;color:#fff;font-style:normal;font-size:12px;font-weight:800;box-shadow:0 2px 5px #0005;}
+ .home-shortcut .dual-calendar-icon i:first-child{right:0;top:0;}
+ .home-shortcut .dual-calendar-icon i:last-child{left:0;bottom:0;background:#f4c430;color:#0b1b3d;}
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="connectionStatus" class="connection-status offline">
+    <span class="connection-dot"></span>
+    <span class="connection-text"></span>
+</div>
+
+<div id="onlineDevices" class="online-devices">
+    <span>👥</span>
+    <span>الآن:</span>
+    <span id="onlineCount">0</span>
+    <span>أجهزة</span>
+</div>
+
+<div class="screen">
+
+<div class="container">
+
+<div class="header">
+
+<img src="https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png">
+
+<div class="prayer-countdown" aria-live="polite">
+    <div class="prayer-caption">باقي لأذان</div>
+    <div class="prayer-name" id="nextPrayerName">جاري التحميل</div>
+    <div class="prayer-remaining" id="prayerRemaining">--:--:--</div>
+    <div class="prayer-source">حلب · رابطة العالم الإسلامي</div>
+</div>
+
+<h1>شركة الاتحاد</h1>
+
+<div class="date-time">
+
+<div class="time" id="liveTime">00:00:00</div>
+
+<div class="date" id="liveDate">التاريخ</div>
+<div class="hijri-date" id="liveHijriDate">التاريخ الهجري</div>
+
+<div class="weather" id="weatherBox">
+
+<span class="weather-icon" id="weatherIcon">☀️</span>
+
+<span class="weather-temp" id="weatherTemp">--°</span>
+
+<span class="weather-city" id="weatherCity">حلب</span>
+
+</div>
+
+</div>
+
+</div>
+
+<table id="pricingTable">
+
+<tr>
+<th>الزوج</th>
+<th>شراء</th>
+<th>بيع</th>
+</tr>
+
+<tr>
+<td>
+
+<svg class="flag-svg" viewBox="0 0 70 40">
+<image href="https://flagcdn.com/w80/us.png" width="70" height="40"/>
+</svg>
+
+/
+
+<svg class="flag-svg" viewBox="0 0 70 40">
+<image href="https://flagcdn.com/w80/sy.png" width="70" height="40"/>
+</svg>
+
+</td>
+
+<td class="price-cell" id="buy1">—</td>
+<td class="price-cell" id="sell1">—</td>
+
+</tr>
+
+<tr>
+<td>
+
+<svg class="flag-svg" viewBox="0 0 70 40">
+<image href="https://flagcdn.com/w80/tr.png" width="70" height="40"/>
+</svg>
+
+/
+
+<svg class="flag-svg" viewBox="0 0 70 40">
+<image href="https://flagcdn.com/w80/sy.png" width="70" height="40"/>
+</svg>
+
+</td>
+
+<td class="price-cell" id="buy2">—</td>
+<td class="price-cell" id="sell2">—</td>
+
+</tr>
+
+<tr>
+<td>
+
+<svg class="flag-svg" viewBox="0 0 70 40">
+<image href="https://flagcdn.com/w80/eu.png" width="70" height="40"/>
+</svg>
+
+/
+
+<svg class="flag-svg" viewBox="0 0 70 40">
+<image href="https://flagcdn.com/w80/sy.png" width="70" height="40"/>
+</svg>
+
+</td>
+
+<td class="price-cell" id="buy3">—</td>
+<td class="price-cell" id="sell3">—</td>
+
+</tr>
+
+<tr>
+<td>
+
+<svg class="flag-svg" viewBox="0 0 70 40">
+<image href="https://flagcdn.com/w80/us.png" width="70" height="40"/>
+</svg>
+
+/
+
+<svg class="flag-svg" viewBox="0 0 70 40">
+<image href="https://flagcdn.com/w80/tr.png" width="70" height="40"/>
+</svg>
+
+</td>
+
+<td class="price-cell" id="buy4">—</td>
+<td class="price-cell" id="sell4">—</td>
+
+</tr>
+
+<tr>
+<td>
+
+<svg class="flag-svg" viewBox="0 0 70 40">
+<image href="https://flagcdn.com/w80/eu.png" width="70" height="40"/>
+</svg>
+
+/
+
+<svg class="flag-svg" viewBox="0 0 70 40">
+<image href="https://flagcdn.com/w80/us.png" width="70" height="40"/>
+</svg>
+
+</td>
+
+<td class="price-cell" id="buy5">—</td>
+<td class="price-cell" id="sell5">—</td>
+
+</tr>
+
+</table>
+
+<div id="priceUpdatedAt" aria-live="polite">بانتظار تحديث أسعار جديدة</div>
+
+<nav class="home-shortcuts" aria-label="أقسام التطبيق">
+  <a class="home-shortcut" href="./market-info.html" aria-label="الأسواق" title="الأسواق"><span aria-hidden="true">📈</span></a>
+  <a class="home-shortcut" href="./news.html" aria-label="الأخبار" title="الأخبار"><span aria-hidden="true">📰</span></a>
+  <a class="home-shortcut" href="./prayer-times.html" aria-label="أوقات الصلاة" title="أوقات الصلاة"><span aria-hidden="true">🕌</span></a>
+  <a class="home-shortcut" href="./market-info.html#knowledge" aria-label="معلومات" title="معلومات"><span aria-hidden="true">ℹ️</span></a>
+  <a class="home-shortcut" href="./currency-calculator.html" aria-label="حاسبة العملات" title="حاسبة العملات"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.8" width="16" height="18.4" rx="2.2"/><rect x="7" y="5.8" width="10" height="3.2" rx=".6"/><path d="M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01"/></svg></span></a>
+  <a class="home-shortcut" href="./locations.html" aria-label="موقع الفروع" title="موقع الفروع"><span aria-hidden="true">🗺️</span></a>
+  <a class="home-shortcut" href="./weather.html" aria-label="الطقس" title="الطقس"><span aria-hidden="true">🌤️</span></a>
+  <a class="home-shortcut" href="./calendar.html" aria-label="التقويم الميلادي والهجري" title="التقويم الميلادي والهجري"><span class="dual-calendar-icon" aria-hidden="true"><i>31</i><i>هـ</i></span></a>
+</nav>
+
+
+
+
+
+<div id="companyImageStage" aria-label="صور وفيديوهات شركة الاتحاد">
+    <img id="companyImageDisplay" alt="صورة شركة الاتحاد">
+    <video id="companyVideoDisplay" muted playsinline preload="auto"></video>
+</div>
+
+</div>
+</div>
+
+
+
+<div class="bottom-bar" id="bottomBar">
+
+<div class="bottom-title" id="bottomTitle">
+📰 آخر الأخبار
+</div>
+
+<div class="bottom-content">
+
+<div id="newsTrack"></div>
+
+<div id="marketsTrack">
+
+<div class="market-item">
+جاري تحميل الأسواق...
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<div id="updateSystem">
+<textarea id="msg"></textarea>
+</div>
+
+<button id="notificationButton">
+🔔 تفعيل الإشعارات
+</button>
+
+<script>
+
+const SERVER =
+"https://pricing-server-yjam.onrender.com";
+
+
+/* =====================================================
+   الساعة والتاريخ
+===================================================== */
+
+let serverClockEpoch = null;
+let serverClockPerf = null;
+let serverClockSyncing = false;
+
+function getServerNow(){
+    if(serverClockEpoch === null || serverClockPerf === null) return null;
+    return new Date(serverClockEpoch + (performance.now() - serverClockPerf));
+}
+
+function updateDateTime(){
+    const now = getServerNow();
+    if(!now) return;
+
+    const timeOptions = {
+        timeZone:"Asia/Damascus",
+        hour:"2-digit",
+        minute:"2-digit",
+        second:"2-digit",
+        hour12:true
+    };
+    const dateOptions = {
+        timeZone:"Asia/Damascus",
+        weekday:"long",
+        year:"numeric",
+        month:"long",
+        day:"numeric"
+    };
+    const hijriOptions = {
+        timeZone:"Asia/Damascus",
+        day:"numeric",
+        month:"long",
+        year:"numeric"
+    };
+
+    document.getElementById("liveTime").textContent =
+        now.toLocaleTimeString("ar-SY", timeOptions);
+
+    document.getElementById("liveDate").textContent =
+        now.toLocaleDateString("ar-SY", dateOptions);
+
+    document.getElementById("liveHijriDate").textContent =
+        new Intl.DateTimeFormat("ar-SY-u-ca-islamic-umalqura", hijriOptions).format(now)
+            .replace("ربيع الآخر", "ربيع الثاني")
+            .replace("جمادى الآخرة", "جمادى الثانية") + " هـ";
+}
+
+async function syncServerClock(){
+    if(serverClockSyncing) return;
+    serverClockSyncing = true;
+    try{
+        const response = await fetch(SERVER + "/time", { cache:"no-store" });
+        if(!response.ok) throw new Error("Server clock unavailable");
+        const data = await response.json();
+        const epoch = Number(data.epochMs);
+        if(!Number.isFinite(epoch) || epoch <= 0) throw new Error("Invalid server time");
+        serverClockEpoch = epoch;
+        serverClockPerf = performance.now();
+        updateDateTime();
+    }catch(error){
+        console.error("تعذر مزامنة ساعة اللوحة مع السيرفر:", error);
+    }finally{
+        serverClockSyncing = false;
+    }
+}
+
+syncServerClock();
+setInterval(updateDateTime,1000);
+setInterval(syncServerClock,60000);
+
+
+/* =====================================================
+   عدّاد الأذان القادم - حلب
+   الحساب: رابطة العالم الإسلامي (MWL)
+===================================================== */
+
+const PRAYER_NAMES = [
+    ["Fajr","الفجر"],
+    ["Dhuhr","الظهر"],
+    ["Asr","العصر"],
+    ["Maghrib","المغرب"],
+    ["Isha","العشاء"]
+];
+
+let prayerSchedule = [];
+let prayerScheduleLoadedAt = 0;
+let prayerLastAttempt = 0;
+let prayerLoadInProgress = false;
+
+function getDamascusDate(offsetDays){
+    const now = new Date(Date.now() + offsetDays * 86400000);
+    const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone:"Asia/Damascus",
+        day:"2-digit",
+        month:"2-digit",
+        year:"numeric"
+    }).formatToParts(now);
+    const values = {};
+    parts.forEach(part => { values[part.type] = part.value; });
+    return {
+        apiDate: values.day + "-" + values.month + "-" + values.year,
+        isoDate: values.year + "-" + values.month + "-" + values.day
+    };
+}
+
+function prayerTimestamp(isoDate, timeText){
+    const match = String(timeText || "").match(/(\d{1,2}):(\d{2})/);
+    if(!match) return null;
+    return new Date(
+        isoDate + "T" +
+        match[1].padStart(2,"0") + ":" + match[2] +
+        ":00+03:00"
+    ).getTime();
+}
+
+async function loadPrayerSchedule(){
+    if(prayerLoadInProgress) return;
+    prayerLoadInProgress = true;
+    prayerLastAttempt = Date.now();
+    try{
+        const days = [getDamascusDate(0), getDamascusDate(1)];
+        const schedules = await Promise.all(days.map(async day => {
+            const url = "https://api.aladhan.com/v1/timings/" +
+                day.apiDate +
+                "?latitude=36.2021&longitude=37.1343&method=3&school=0";
+            const response = await fetch(url, {cache:"no-store"});
+            if(!response.ok) throw new Error("Prayer API HTTP " + response.status);
+            const payload = await response.json();
+            if(payload.code !== 200 || !payload.data || !payload.data.timings){
+                throw new Error("Invalid prayer timetable");
+            }
+            return {
+                isoDate: day.isoDate,
+                timings: payload.data.timings
+            };
+        }));
+
+        prayerSchedule = [];
+        schedules.forEach(day => {
+            PRAYER_NAMES.forEach(([key, label]) => {
+                const timestamp = prayerTimestamp(day.isoDate, day.timings[key]);
+                if(timestamp !== null){
+                    prayerSchedule.push({label, timestamp});
+                }
+            });
+        });
+        prayerSchedule.sort((a,b) => a.timestamp - b.timestamp);
+        prayerScheduleLoadedAt = Date.now();
+        updatePrayerCountdown();
+    }catch(error){
+        console.warn("Prayer timetable unavailable:", error);
+        document.getElementById("nextPrayerName").textContent = "غير متاح";
+        document.getElementById("prayerRemaining").textContent = "--:--:--";
+    }finally{
+        prayerLoadInProgress = false;
+    }
+}
+
+function updatePrayerCountdown(){
+    if(!prayerSchedule.length){
+        if(!prayerLoadInProgress && Date.now() - prayerLastAttempt > 5 * 60 * 1000){
+            loadPrayerSchedule();
+        }
+        return;
+    }
+    const now = Date.now();
+    let nextPrayer = prayerSchedule.find(prayer => prayer.timestamp > now);
+
+    if(!nextPrayer){
+        document.getElementById("nextPrayerName").textContent = "جاري التحديث";
+        document.getElementById("prayerRemaining").textContent = "--:--:--";
+        if(Date.now() - prayerScheduleLoadedAt > 30000) loadPrayerSchedule();
+        return;
+    }
+
+    const remaining = Math.max(0, Math.floor((nextPrayer.timestamp - now) / 1000));
+    const hours = String(Math.floor(remaining / 3600)).padStart(2,"0");
+    const minutes = String(Math.floor((remaining % 3600) / 60)).padStart(2,"0");
+    const seconds = String(remaining % 60).padStart(2,"0");
+
+    document.getElementById("nextPrayerName").textContent = nextPrayer.label;
+    document.getElementById("prayerRemaining").textContent =
+        hours + ":" + minutes + ":" + seconds;
+
+    if(Date.now() - prayerScheduleLoadedAt > 6 * 60 * 60 * 1000 &&
+       !prayerLoadInProgress &&
+       Date.now() - prayerLastAttempt > 5 * 60 * 1000){
+        loadPrayerSchedule();
+    }
+}
+
+loadPrayerSchedule();
+setInterval(updatePrayerCountdown,1000);
+
+
+/* =====================================================
+   الأجهزة
+===================================================== */
+
+function getDeviceId(){
+
+    let id =
+        localStorage.getItem("alittihad_device_id");
+
+    if(!id){
+
+        id =
+            "device_" +
+            Date.now().toString(36) +
+            "_" +
+            Math.random()
+                .toString(36)
+                .substring(2,10);
+
+        localStorage.setItem(
+            "alittihad_device_id",
+            id
+        );
+    }
+
+    return id;
+}
+
+const DEVICE_ID = getDeviceId();
+
+
+async function updateOnlineDevices(){
+
+    try{
+
+        const response =
+            await fetch(
+                SERVER +
+                "/online?id=" +
+                encodeURIComponent(DEVICE_ID),
+                {
+                    cache:"no-store"
+                }
+            );
+
+        if(!response.ok)
+            throw new Error();
+
+        const data =
+            await response.json();
+
+        if(data.online !== undefined){
+
+            document.getElementById(
+                "onlineCount"
+            ).textContent =
+                data.online;
+        }
+
+    }catch(error){
+
+        console.log(
+            "Online error",
+            error
+        );
+    }
+}
+
+updateOnlineDevices();
+
+setInterval(
+    updateOnlineDevices,
+    10000
+);
+
+
+/* =====================================================
+   الطقس
+===================================================== */
+
+async function loadWeather(){
+
+    try{
+
+        const response =
+            await fetch(
+                SERVER + "/weather",
+                {
+                    cache:"no-store"
+                }
+            );
+
+        if(!response.ok)
+            throw new Error();
+
+        const weather =
+            await response.json();
+
+        if(weather.temperature !== undefined){
+
+            document.getElementById(
+                "weatherTemp"
+            ).textContent =
+                weather.temperature + "°";
+        }
+
+        if(weather.icon){
+
+            document.getElementById(
+                "weatherIcon"
+            ).textContent =
+                weather.icon;
+        }
+
+        if(weather.city){
+
+            document.getElementById(
+                "weatherCity"
+            ).textContent =
+                weather.city;
+        }
+
+    }catch(error){
+
+        console.log(
+            "Weather Error",
+            error
+        );
+    }
+}
+
+loadWeather();
+
+setInterval(
+    loadWeather,
+    10 * 60 * 1000
+);
+
+
+/* =====================================================
+   الأسواق
+===================================================== */
+
+let lastMarketsData = "";
+
+
+function formatMarketNumber(value){
+
+    const number =
+        Number(value);
+
+    if(!Number.isFinite(number))
+        return "--";
+
+    return number.toLocaleString(
+        "en-US",
+        {
+            minimumFractionDigits:2,
+            maximumFractionDigits:3
+        }
+    );
+}
+
+
+function getMarketIcon(market){
+
+    const symbol =
+        String(
+            market.symbol || ""
+        ).toUpperCase();
+
+    if(symbol === "XAUUSD")
+        return "🥇";
+
+    if(symbol === "XAGUSD")
+        return "🥈";
+
+    if(
+        symbol === "USOIL" ||
+        symbol === "XTIUSD" ||
+        symbol === "WTI"
+    )
+        return "🛢️";
+
+    return market.icon || "📊";
+}
+
+
+function showMarkets(markets){
+
+    const track =
+        document.getElementById(
+            "marketsTrack"
+        );
+
+    if(
+        !Array.isArray(markets) ||
+        markets.length === 0
+    ){
+
+        track.innerHTML =
+            `<div class="market-item">
+                لا توجد بيانات أسواق حالياً
+             </div>`;
+
+        return;
+    }
+
+    track.innerHTML = "";
+
+    markets.forEach(
+        function(market){
+
+            const item =
+                document.createElement("div");
+
+            item.className =
+                "market-item";
+
+            const direction =
+                String(
+                    market.direction || ""
+                ).toUpperCase();
+
+            let arrow = "↔";
+
+            let directionClass = "";
+
+            if(direction === "UP"){
+
+                arrow = "▲";
+                directionClass = "market-up";
+
+            }
+
+            if(direction === "DOWN"){
+
+                arrow = "▼";
+                directionClass = "market-down";
+
+            }
+
+            const change =
+                Number(
+                    market.dayDiffPercent
+                );
+
+            let changeText = "--";
+
+            let changeClass = "";
+
+            if(Number.isFinite(change)){
+
+                changeText =
+                    (
+                        change > 0
+                        ? "+"
+                        : ""
+                    ) +
+                    change.toFixed(2) +
+                    "%";
+
+                changeClass =
+                    change >= 0
+                    ? "market-change-up"
+                    : "market-change-down";
+            }
+
+            const icon =
+                getMarketIcon(market);
+
+            item.innerHTML =
+
+                `<span>${icon}</span>
+
+                 <span class="market-symbol">
+                    ${market.name || market.symbol || "السوق"}
+                 </span>
+
+                 <span>:</span>
+
+                 <span class="market-price">
+                    ${formatMarketNumber(market.price)}
+                 </span>
+
+                 <span class="${directionClass}">
+                    ${arrow}
+                 </span>
+
+                 <span class="${changeClass}">
+                    ${changeText}
+                 </span>`;
+
+            track.appendChild(item);
+
+        }
+    );
+}
+
+
+async function loadMarkets(){
+
+    try{
+
+        const response =
+            await fetch(
+                SERVER + "/markets",
+                {
+                    cache:"no-store"
+                }
+            );
+
+        if(!response.ok){
+
+            throw new Error(
+                "Markets server error"
+            );
+        }
+
+        const data =
+            await response.json();
+
+        const newData =
+            JSON.stringify(data);
+
+        if(newData === lastMarketsData)
+            return;
+
+        lastMarketsData =
+            newData;
+
+        showMarkets(
+            data.markets
+        );
+
+    }catch(error){
+
+        console.log(
+            "Markets Error:",
+            error
+        );
+
+        document.getElementById(
+            "marketsTrack"
+        ).innerHTML =
+
+            `<div class="market-item">
+                📈 الأسواق غير متاحة حالياً
+             </div>`;
+    }
+}
+
+loadMarkets();
+
+setInterval(
+    loadMarkets,
+    10000
+);
+
+
+/* =====================================================
+   نظام الأسعار
+===================================================== */
+
+let oldPrices = {};
+
+let direction = {};
+
+let audioCtx =
+    new (
+        window.AudioContext ||
+        window.webkitAudioContext
+    )();
+
+let unlocked = false;
+
+
+document.addEventListener(
+    "click",
+    function(){
+
+        audioCtx.resume().then(
+            function(){
+
+                unlocked = true;
+
+            }
+        );
+
+    },
+    {once:true}
+);
+
+
+document.addEventListener(
+    "touchstart",
+    function(){
+
+        audioCtx.resume().then(
+            function(){
+
+                unlocked = true;
+
+            }
+        );
+
+    },
+    {once:true}
+);
+
+
+function playSound(){
+
+    if(!unlocked)
+        return;
+
+    const o =
+        audioCtx.createOscillator();
+
+    const g =
+        audioCtx.createGain();
+
+    o.type = "sine";
+
+    o.frequency.value = 880;
+
+    g.gain.value = 0.15;
+
+    o.connect(g);
+
+    g.connect(
+        audioCtx.destination
+    );
+
+    o.start();
+
+    o.stop(
+        audioCtx.currentTime + 0.12
+    );
+}
+
+
+function updateCell(id,value){
+
+    const el =
+        document.getElementById(id);
+
+    if(!el)
+        return;
+
+    if(
+        oldPrices[id] !== undefined &&
+        Number(value) !==
+        Number(oldPrices[id])
+    ){
+
+        direction[id] =
+            Number(value) >
+            Number(oldPrices[id])
+            ? "up"
+            : "down";
+
+        document.body.classList.add(
+            "flash"
+        );
+
+        setTimeout(
+            function(){
+
+                document.body.classList.remove(
+                    "flash"
+                );
+
+            },
+            300
+        );
+
+        playSound();
+    }
+
+    oldPrices[id] = value;
+
+    let arrow = "";
+
+    if(direction[id] === "up"){
+
+        arrow =
+            "<span class='up'>▲</span>";
+
+    }
+
+    if(direction[id] === "down"){
+
+        arrow =
+            "<span class='down'>▼</span>";
+
+    }
+
+    el.innerHTML =
+        value + arrow;
+}
+
+
+function updatePrices(){
+    for(let i=1;i<=5;i++){
+        for(const side of ["buy","sell"]){
+            const id = side + i;
+            const el = document.getElementById(id);
+            if(el) el.textContent = "—";
+            delete oldPrices[id];
+            direction[id] = "";
+        }
+    }
+}
+
+updatePrices();
+
+
+/* =====================================================
+   استقبال رسالة الأسعار
+===================================================== */
+
+let lastProcessed = "";
+
+
+function processMessage(){
+    const textarea = document.getElementById("msg");
+    const text = textarea.value;
+    if(!text.trim()) return false;
+
+    const buys = [...text.matchAll(/الشراء\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/g)];
+    const sells = [...text.matchAll(/المبيع\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/g)];
+
+    if(buys.length < 5 || sells.length < 5) return false;
+
+    for(let i=0;i<5;i++){
+        updateCell("buy"+(i+1), buys[i][1]);
+        updateCell("sell"+(i+1), sells[i][1]);
+    }
+
+    textarea.value = "";
+    return true;
+}
+
+
+async function fetchMessage(){
+    try{
+        const response = await fetch(SERVER + "/msg", { cache:"no-store" });
+        if(!response.ok) throw new Error("HTTP " + response.status);
+
+        const data = await response.text();
+        const updatedAt = response.headers.get("X-Prices-Updated-At");
+        const status = document.getElementById("priceUpdatedAt");
+
+        if(!data.trim()){
+            lastProcessed = "";
+            updatePrices();
+            if(status) status.textContent = "بانتظار تحديث أسعار جديدة";
+            return;
+        }
+
+        if(data !== lastProcessed){
+            document.getElementById("msg").value = data;
+            const valid = processMessage();
+            lastProcessed = data;
+            if(!valid && status) status.textContent = "وصلت رسالة أسعار غير مكتملة";
+        }
+
+        if(updatedAt && status){
+            const date = new Date(updatedAt);
+            status.textContent = Number.isNaN(date.getTime())
+                ? "آخر تحديث للأسعار محفوظ على السيرفر"
+                : "آخر تحديث للأسعار: " + date.toLocaleString("ar-SY");
+        }
+    }catch(error){
+        console.log("Message Error", error);
+    }
+}
+
+fetchMessage();
+
+setInterval(
+    fetchMessage,
+    1000
+);
+
+
+/* =====================================================
+   حالة الاتصال
+===================================================== */
+
+function setConnectionStatus(online){
+
+    const status =
+        document.getElementById(
+            "connectionStatus"
+        );
+
+    status.classList.toggle(
+        "online",
+        online
+    );
+
+    status.classList.toggle(
+        "offline",
+        !online
+    );
+}
+
+
+async function checkConnection(){
+
+    try{
+
+        const response =
+            await fetch(
+                SERVER + "/msg",
+                {
+                    cache:"no-store"
+                }
+            );
+
+        setConnectionStatus(
+            response.ok
+        );
+
+    }catch(error){
+
+        setConnectionStatus(false);
+
+    }
+}
+
+checkConnection();
+
+setInterval(
+    checkConnection,
+    5000
+);
+
+
+/* =====================================================
+   الأخبار والأسواق
+===================================================== */
+
+let newsList = [];
+
+let currentNewsIndex = 0;
+
+let newsTimer = null;
+
+let marketTimer = null;
+
+let bottomMode = "news";
+
+const NEWS_DISPLAY_TIME = 7000;
+
+const MARKET_DISPLAY_TIME = 30000;
+
+
+function startNews(){
+
+    if(marketTimer){
+
+        clearTimeout(marketTimer);
+
+        marketTimer = null;
+    }
+
+    if(newsTimer){
+
+        clearTimeout(newsTimer);
+
+        newsTimer = null;
+    }
+
+    bottomMode = "news";
+
+    document.getElementById(
+        "bottomTitle"
+    ).textContent =
+        "📰 آخر الأخبار";
+
+    document.getElementById(
+        "newsTrack"
+    ).style.opacity = "1";
+
+    document.getElementById(
+        "marketsTrack"
+    ).style.opacity = "0";
+
+    document.getElementById(
+        "marketsTrack"
+    ).style.pointerEvents = "none";
+
+    document.getElementById(
+        "newsTrack"
+    ).style.pointerEvents = "auto";
+
+    currentNewsIndex = 0;
+
+    showNextNews();
+}
+
+
+function showNextNews(){
+
+    if(bottomMode !== "news")
+        return;
+
+    const track =
+        document.getElementById(
+            "newsTrack"
+        );
+
+    if(!newsList.length){
+
+        showNewsMessage(
+            "لا توجد أخبار حالياً"
+        );
+
+        return;
+    }
+
+    track.innerHTML = "";
+
+    const item =
+        document.createElement("div");
+
+    item.className = "news-item";
+
+    item.textContent =
+        newsList[
+            currentNewsIndex
+        ].title;
+
+    const separator =
+        document.createElement("span");
+
+    separator.className =
+        "news-separator";
+
+    separator.textContent = "◆";
+
+    item.appendChild(separator);
+
+    track.appendChild(item);
+
+    void item.offsetWidth;
+
+    item.classList.add("active");
+
+    newsTimer =
+        setTimeout(
+            function(){
+
+                item.classList.remove(
+                    "active"
+                );
+
+                setTimeout(
+                    function(){
+
+                        if(
+                            bottomMode !== "news"
+                        )
+                            return;
+
+                        currentNewsIndex++;
+
+                        if(
+                            currentNewsIndex >=
+                            newsList.length
+                        ){
+
+                            currentNewsIndex = 0;
+
+                            showMarketsMode();
+
+                            return;
+                        }
+
+                        showNextNews();
+
+                    },
+                    800
+                );
+
+            },
+            NEWS_DISPLAY_TIME
+        );
+}
+
+
+function showNewsMessage(message){
+
+    if(newsTimer){
+
+        clearTimeout(newsTimer);
+
+        newsTimer = null;
+    }
+
+    const track =
+        document.getElementById(
+            "newsTrack"
+        );
+
+    track.innerHTML = "";
+
+    const item =
+        document.createElement("div");
+
+    item.className =
+        "news-item active";
+
+    item.textContent = message;
+
+    track.appendChild(item);
+
+    newsTimer =
+        setTimeout(
+            function(){
+
+                showMarketsMode();
+
+            },
+            NEWS_DISPLAY_TIME
+        );
+}
+
+
+function showMarketsMode(){
+
+    if(newsTimer){
+
+        clearTimeout(newsTimer);
+
+        newsTimer = null;
+    }
+
+    bottomMode = "markets";
+
+    document.getElementById(
+        "bottomTitle"
+    ).textContent =
+        "📈 الأسواق";
+
+    document.getElementById(
+        "newsTrack"
+    ).style.opacity = "0";
+
+    document.getElementById(
+        "marketsTrack"
+    ).style.opacity = "1";
+
+    document.getElementById(
+        "newsTrack"
+    ).style.pointerEvents = "none";
+
+    document.getElementById(
+        "marketsTrack"
+    ).style.pointerEvents = "auto";
+
+    if(marketTimer){
+
+        clearTimeout(marketTimer);
+    }
+
+    marketTimer =
+        setTimeout(
+            function(){
+
+                startNews();
+
+            },
+            MARKET_DISPLAY_TIME
+        );
+}
+
+
+/* =====================================================
+   تحميل الأخبار
+===================================================== */
+
+async function loadNews(){
+
+    try{
+
+        const response =
+            await fetch(
+                SERVER + "/news",
+                {
+                    cache:"no-store"
+                }
+            );
+
+        if(!response.ok)
+            throw new Error();
+
+        const news =
+            await response.json();
+
+        if(!Array.isArray(news))
+            return;
+
+        const newNewsList =
+            news.filter(
+                function(item){
+
+                    return (
+                        item &&
+                        typeof item.title === "string" &&
+                        item.title.trim() !== ""
+                    );
+
+                }
+            );
+
+        if(newNewsList.length === 0){
+
+            newsList = [];
+
+            if(bottomMode === "news"){
+
+                showNewsMessage(
+                    "لا توجد أخبار حالياً"
+                );
+            }
+
+            return;
+        }
+
+        newsList =
+            newNewsList;
+
+        if(
+            bottomMode === "news" &&
+            !newsTimer
+        ){
+
+            startNews();
+        }
+
+    }catch(error){
+
+        console.log(
+            "News Error:",
+            error
+        );
+
+        if(
+            bottomMode === "news" &&
+            newsList.length === 0
+        ){
+
+            showNewsMessage(
+                "الأخبار غير متاحة حالياً"
+            );
+        }
+    }
+}
+
+loadNews();
+
+setInterval(
+    loadNews,
+    5 * 60 * 1000
+);
+
+
+/* =====================================================
+   الإشعارات
+===================================================== */
+
+const PUSH_SERVER = SERVER;
+
+
+function urlBase64ToUint8Array(base64String){
+
+    const padding =
+        "=".repeat(
+            (
+                4 -
+                base64String.length % 4
+            ) % 4
+        );
+
+    const base64 =
+        (
+            base64String +
+            padding
+        )
+        .replace(/-/g,"+")
+        .replace(/_/g,"/");
+
+    const rawData =
+        window.atob(base64);
+
+    const outputArray =
+        new Uint8Array(
+            rawData.length
+        );
+
+    for(
+        let i=0;
+        i<rawData.length;
+        ++i
+    ){
+
+        outputArray[i] =
+            rawData.charCodeAt(i);
+    }
+
+    return outputArray;
+}
+
+
+async function getActivePushSubscription(registration){
+    let subscription = await registration.pushManager.getSubscription();
+    if(subscription){
+        const statusResponse = await fetch(PUSH_SERVER + "/subscription-status", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({endpoint:subscription.endpoint}),
+            cache:"no-store"
+        });
+        if(!statusResponse.ok) throw new Error("تعذر التحقق من صلاحية اشتراك الإشعارات");
+        const status = await statusResponse.json();
+        if(status.registered !== true){
+            await subscription.unsubscribe();
+            subscription = null;
+            console.log("تم اكتشاف اشتراك قديم غير مسجل وسيعاد إنشاؤه");
+        }
+    }
+    if(!subscription){
+        const keyResponse = await fetch(PUSH_SERVER + "/vapidPublicKey", {cache:"no-store"});
+        if(!keyResponse.ok) throw new Error("تعذر جلب مفتاح الإشعارات");
+        const keyData = await keyResponse.json();
+        if(!keyData.publicKey) throw new Error("مفتاح الإشعارات غير موجود");
+        subscription = await registration.pushManager.subscribe({
+            userVisibleOnly:true,
+            applicationServerKey:urlBase64ToUint8Array(keyData.publicKey)
+        });
+    }
+    return subscription;
+}
+
+async function enableNotifications(){
+
+    const button =
+        document.getElementById(
+            "notificationButton"
+        );
+
+    try{
+
+        if(
+            !("serviceWorker" in navigator) ||
+            !("PushManager" in window)
+        ){
+
+            throw new Error(
+                "المتصفح لا يدعم الإشعارات"
+            );
+        }
+
+        const registration =
+            await navigator.serviceWorker.register(
+                "./sw.js",
+                {
+                    scope:"./"
+                }
+            );
+
+        await navigator.serviceWorker.ready;
+
+        const permission =
+            await Notification.requestPermission();
+
+        if(permission !== "granted"){
+
+            throw new Error(
+                "لم يتم السماح بالإشعارات"
+            );
+        }
+
+        const subscription = await getActivePushSubscription(registration);
+
+        const subscribeResponse =
+            await fetch(
+                PUSH_SERVER + "/subscribe",
+                {
+
+                    method:"POST",
+
+                    headers:{
+                        "Content-Type":
+                            "application/json"
+                    },
+
+                    body:
+                        JSON.stringify(
+                            subscription
+                        )
+                }
+            );
+
+        if(!subscribeResponse.ok){
+
+            throw new Error(
+                "تعذر تسجيل الجهاز"
+            );
+        }
+
+        button.style.display = "none";
+
+        console.log(
+            "تم تفعيل الإشعارات 🔔"
+        );
+
+    }catch(error){
+
+        console.error(
+            "Notification Error:",
+            error
+        );
+
+        alert(
+            "تعذر تفعيل الإشعارات:\n\n" +
+            error.message
+        );
+    }
+}
+
+
+document
+    .getElementById(
+        "notificationButton"
+    )
+    .addEventListener(
+        "click",
+        enableNotifications
+    );
+
+
+/* =====================================================
+   التحقق من الإشعارات
+===================================================== */
+
+(async function(){
+
+    try{
+
+        if(!("serviceWorker" in navigator))
+            return;
+
+        const registration =
+            await navigator.serviceWorker
+                .getRegistration("./");
+
+        if(!registration)
+            return;
+
+        if(Notification.permission === "granted"){
+            const subscription = await getActivePushSubscription(registration);
+            const syncResponse = await fetch(PUSH_SERVER + "/subscribe", {
+                method:"POST",
+                headers:{ "Content-Type":"application/json" },
+                body:JSON.stringify(subscription)
+            });
+            document.getElementById("notificationButton").style.display = syncResponse.ok ? "none" : "block";
+        }
+    }catch(error){
+
+        console.log(
+            "Notification status:",
+            error
+        );
+    }
+
+})();
+
+
+/* =====================================================
+   🔄 التحديث التلقائي من Chrome
+   كل ساعة
+===================================================== */
+
+const AUTO_REFRESH_TIME =
+    60 * 60 * 1000;
+
+setTimeout(
+    function(){
+
+        console.log(
+            "🔄 تحديث تلقائي للوحة بعد ساعة"
+        );
+
+        location.reload();
+
+    },
+    AUTO_REFRESH_TIME
+);
+
+</script>
+
+
+
+<script>
+(function(){
+  const label=document.getElementById('priceUpdatedAt');
+  const title=document.querySelector('.header h1');
+  if(!label||!title)return;
+  const canvas=document.createElement('canvas');
+  const context=canvas.getContext('2d');
+  function alignPriceUpdateLabel(){
+    if(window.innerWidth<901){
+      label.style.top='';
+      label.style.left='';
+      label.style.fontSize='';
+      label.style.width='';
+      return;
+    }
+    const rect=title.getBoundingClientRect();
+    const style=getComputedStyle(title);
+    const baseSize=parseFloat(style.fontSize)||32;
+    label.style.fontWeight='bold';
+    label.style.fontFamily=style.fontFamily;
+    label.style.color=style.color;
+    label.style.textAlign='center';
+    label.style.whiteSpace='nowrap';
+    label.style.transform='translateX(-50%)';
+    label.style.top=Math.round(rect.bottom+2)+'px';
+    label.style.left=Math.round(rect.left+rect.width/2)+'px';
+    context.font='bold '+baseSize+'px '+style.fontFamily;
+    const textWidth=context.measureText(label.textContent||'').width;
+    const targetWidth=rect.width*0.96;
+    const balancedSize=textWidth>0 ? baseSize*(targetWidth/textWidth) : baseSize;
+    label.style.fontSize=Math.max(12,Math.min(baseSize,balancedSize))+'px';
+    label.style.width='max-content';
+  }
+  alignPriceUpdateLabel();
+  window.addEventListener('resize',alignPriceUpdateLabel,{passive:true});
+  new MutationObserver(alignPriceUpdateLabel).observe(label,{childList:true,characterData:true,subtree:true});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(alignPriceUpdateLabel);
+})();
+</script>
+<script src="./app-navigation.js?v=2"></script>
+<script src="./company-news.js?v=9"></script>
+<script src="./pwa-install.js?v=2"></script>
+</body>
+</html>
