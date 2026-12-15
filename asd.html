@@ -1871,6 +1871,15 @@ function getMarketIcon(market){
     if(symbol === "XAGUSD")
         return "🥈";
 
+    if(symbol === "XCUUSD" || symbol === "COPPERUSDT")
+        return "🔶";
+
+    if(symbol === "XPTUSD")
+        return "⚪";
+
+    if(symbol === "XNGUSD" || symbol === "NATGASUSDT")
+        return "🔥";
+
     if(
         symbol === "USOIL" ||
         symbol === "XTIUSD" ||
@@ -1882,115 +1891,65 @@ function getMarketIcon(market){
 }
 
 
+let marketTickerData = [];
+let marketTickerIndex = 0;
+let marketTickerTimer = null;
+let marketTickerRenderTimer = null;
+const MARKET_ITEM_DISPLAY_TIME = 5000;
+
+function renderCurrentMarket(){
+    const track = document.getElementById("marketsTrack");
+    if(!track || !marketTickerData.length) return;
+
+    const market = marketTickerData[marketTickerIndex % marketTickerData.length];
+    const direction = String(market.direction || "").toUpperCase();
+    const arrow = direction === "UP" ? "▲" : direction === "DOWN" ? "▼" : "↔";
+    const directionClass = direction === "UP" ? "market-up" : direction === "DOWN" ? "market-down" : "";
+    const change = Number(market.dayDiffPercent);
+    const changeText = Number.isFinite(change)
+        ? (change > 0 ? "+" : "") + change.toFixed(2) + "%"
+        : "--";
+    const changeClass = Number.isFinite(change)
+        ? (change >= 0 ? "market-change-up" : "market-change-down")
+        : "";
+
+    track.style.opacity = "0";
+    if(marketTickerRenderTimer) clearTimeout(marketTickerRenderTimer);
+    marketTickerRenderTimer = setTimeout(() => {
+        const item = document.createElement("div");
+        item.className = "market-item";
+        const icon = getMarketIcon(market);
+        item.innerHTML =
+            `<span>${icon}</span>
+             <span class="market-symbol">${market.name || market.symbol || "السوق"}</span>
+             <span>:</span>
+             <span class="market-price">${formatMarketNumber(market.price)}</span>
+             <span class="${directionClass}">${arrow}</span>
+             <span class="${changeClass}">${changeText}</span>`;
+        track.replaceChildren(item);
+        track.style.opacity = "1";
+    }, 300);
+}
+
 function showMarkets(markets){
+    const track = document.getElementById("marketsTrack");
 
-    const track =
-        document.getElementById(
-            "marketsTrack"
-        );
-
-    if(
-        !Array.isArray(markets) ||
-        markets.length === 0
-    ){
-
-        track.innerHTML =
-            `<div class="market-item">
-                لا توجد بيانات أسواق حالياً
-             </div>`;
-
+    if(!Array.isArray(markets) || markets.length === 0){
+        track.innerHTML = `<div class="market-item">لا توجد بيانات أسواق حالياً</div>`;
         return;
     }
 
-    track.innerHTML = "";
+    marketTickerData = markets;
+    marketTickerIndex = marketTickerIndex % marketTickerData.length;
+    renderCurrentMarket();
 
-    markets.forEach(
-        function(market){
-
-            const item =
-                document.createElement("div");
-
-            item.className =
-                "market-item";
-
-            const direction =
-                String(
-                    market.direction || ""
-                ).toUpperCase();
-
-            let arrow = "↔";
-
-            let directionClass = "";
-
-            if(direction === "UP"){
-
-                arrow = "▲";
-                directionClass = "market-up";
-
-            }
-
-            if(direction === "DOWN"){
-
-                arrow = "▼";
-                directionClass = "market-down";
-
-            }
-
-            const change =
-                Number(
-                    market.dayDiffPercent
-                );
-
-            let changeText = "--";
-
-            let changeClass = "";
-
-            if(Number.isFinite(change)){
-
-                changeText =
-                    (
-                        change > 0
-                        ? "+"
-                        : ""
-                    ) +
-                    change.toFixed(2) +
-                    "%";
-
-                changeClass =
-                    change >= 0
-                    ? "market-change-up"
-                    : "market-change-down";
-            }
-
-            const icon =
-                getMarketIcon(market);
-
-            item.innerHTML =
-
-                `<span>${icon}</span>
-
-                 <span class="market-symbol">
-                    ${market.name || market.symbol || "السوق"}
-                 </span>
-
-                 <span>:</span>
-
-                 <span class="market-price">
-                    ${formatMarketNumber(market.price)}
-                 </span>
-
-                 <span class="${directionClass}">
-                    ${arrow}
-                 </span>
-
-                 <span class="${changeClass}">
-                    ${changeText}
-                 </span>`;
-
-            track.appendChild(item);
-
-        }
-    );
+    if(!marketTickerTimer){
+        marketTickerTimer = setInterval(() => {
+            if(!marketTickerData.length) return;
+            marketTickerIndex = (marketTickerIndex + 1) % marketTickerData.length;
+            renderCurrentMarket();
+        }, MARKET_ITEM_DISPLAY_TIME);
+    }
 }
 
 
@@ -2000,7 +1959,7 @@ async function loadMarkets(){
 
         const response =
             await fetch(
-                SERVER + "/markets",
+                SERVER + "/ticker-markets",
                 {
                     cache:"no-store"
                 }
