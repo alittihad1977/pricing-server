@@ -1605,6 +1605,66 @@ app.get(
 
 
 /* =====================================================
+   API شريط الأسواق الموسّع
+   مستقل عن صفحة تفاصيل الأسواق حتى لا يتغير عرضها الحالي
+   ===================================================== */
+
+let tickerMarketsCache = null;
+let tickerMarketsCacheTime = 0;
+const TICKER_MARKETS_CACHE_TIME = 10 * 1000;
+
+const TICKER_MARKET_ASSETS = [
+    { symbol: 'XAUUSD', name: 'الذهب', icon: '🥇' },
+    { symbol: 'XAGUSD', name: 'الفضة', icon: '🥈' },
+    { symbol: 'USOIL', name: 'النفط', icon: '🛢️' },
+    { symbol: 'XCUUSD', name: 'النحاس', icon: '🔶' },
+    { symbol: 'XPTUSD', name: 'البلاتين', icon: '⚪' },
+    { symbol: 'XNGUSD', name: 'الغاز الطبيعي', icon: '🔥' }
+];
+
+app.get('/ticker-markets', async (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+
+    const now = Date.now();
+    if (tickerMarketsCache && now - tickerMarketsCacheTime < TICKER_MARKETS_CACHE_TIME) {
+        return res.json(tickerMarketsCache);
+    }
+
+    const settled = await Promise.all(TICKER_MARKET_ASSETS.map(async asset => {
+        try {
+            const quote = await fetchMarketAsset(asset.symbol, asset.name, asset.icon);
+            if (!Number.isFinite(quote.price) || quote.price <= 0) {
+                throw new Error('Invalid price');
+            }
+            return quote;
+        } catch (error) {
+            console.error('Ticker market unavailable:', asset.symbol, error.message);
+            return null;
+        }
+    }));
+
+    const markets = settled.filter(Boolean);
+    if (!markets.length) {
+        if (tickerMarketsCache) return res.json(tickerMarketsCache);
+        return res.status(503).json({
+            success: false,
+            error: 'Ticker market data unavailable'
+        });
+    }
+
+    tickerMarketsCache = {
+        success: true,
+        updated: new Date().toISOString(),
+        markets
+    };
+    tickerMarketsCacheTime = now;
+    return res.json(tickerMarketsCache);
+});
+
+
+/* =====================================================
    اختبار الذهب
    ===================================================== */
 
