@@ -40,7 +40,8 @@ class AdhanPlaybackService : Service() {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
-        return START_NOT_STICKY
+        // Keep the foreground playback service eligible for restart if Android reclaims its process.
+        return START_STICKY
     }
 
     private fun createChannel() {
