@@ -484,6 +484,23 @@ td{
     width:100%;
 }
 
+.market-ticker-group{
+    display:flex;
+    align-items:center;
+    justify-content:space-evenly;
+    gap:clamp(5px, 1.5vw, 18px);
+    width:100%;
+    padding:0 8px;
+    box-sizing:border-box;
+}
+
+.market-ticker-group .market-item{
+    width:auto;
+    flex:0 1 auto;
+    white-space:nowrap;
+    gap:4px;
+}
+
 .market-symbol{
     color:gold;
 }
@@ -1895,38 +1912,52 @@ let marketTickerData = [];
 let marketTickerIndex = 0;
 let marketTickerTimer = null;
 let marketTickerRenderTimer = null;
-const MARKET_ITEM_DISPLAY_TIME = 5000;
+const MARKET_GROUP_DISPLAY_TIME = 8000;
 
-function renderCurrentMarket(){
+function renderCurrentMarketGroup(){
     const track = document.getElementById("marketsTrack");
     if(!track || !marketTickerData.length) return;
 
-    const market = marketTickerData[marketTickerIndex % marketTickerData.length];
-    const direction = String(market.direction || "").toUpperCase();
-    const arrow = direction === "UP" ? "▲" : direction === "DOWN" ? "▼" : "↔";
-    const directionClass = direction === "UP" ? "market-up" : direction === "DOWN" ? "market-down" : "";
-    const change = Number(market.dayDiffPercent);
-    const changeText = Number.isFinite(change)
-        ? (change > 0 ? "+" : "") + change.toFixed(2) + "%"
-        : "--";
-    const changeClass = Number.isFinite(change)
-        ? (change >= 0 ? "market-change-up" : "market-change-down")
-        : "";
+    const groups = [
+        marketTickerData.slice(0, 3),
+        marketTickerData.slice(3, 6)
+    ].filter(group => group.length);
+
+    if(!groups.length) return;
+    marketTickerIndex = marketTickerIndex % groups.length;
+    const currentGroup = groups[marketTickerIndex];
 
     track.style.opacity = "0";
     if(marketTickerRenderTimer) clearTimeout(marketTickerRenderTimer);
     marketTickerRenderTimer = setTimeout(() => {
-        const item = document.createElement("div");
-        item.className = "market-item";
-        const icon = getMarketIcon(market);
-        item.innerHTML =
-            `<span>${icon}</span>
-             <span class="market-symbol">${market.name || market.symbol || "السوق"}</span>
-             <span>:</span>
-             <span class="market-price">${formatMarketNumber(market.price)}</span>
-             <span class="${directionClass}">${arrow}</span>
-             <span class="${changeClass}">${changeText}</span>`;
-        track.replaceChildren(item);
+        const groupElement = document.createElement("div");
+        groupElement.className = "market-ticker-group";
+
+        currentGroup.forEach(market => {
+            const direction = String(market.direction || "").toUpperCase();
+            const arrow = direction === "UP" ? "▲" : direction === "DOWN" ? "▼" : "↔";
+            const directionClass = direction === "UP" ? "market-up" : direction === "DOWN" ? "market-down" : "";
+            const change = Number(market.dayDiffPercent);
+            const changeText = Number.isFinite(change)
+                ? (change > 0 ? "+" : "") + change.toFixed(2) + "%"
+                : "--";
+            const changeClass = Number.isFinite(change)
+                ? (change >= 0 ? "market-change-up" : "market-change-down")
+                : "";
+
+            const item = document.createElement("div");
+            item.className = "market-item";
+            item.innerHTML =
+                `<span>${getMarketIcon(market)}</span>
+                 <span class="market-symbol">${market.name || market.symbol || "السوق"}</span>
+                 <span>:</span>
+                 <span class="market-price">${formatMarketNumber(market.price)}</span>
+                 <span class="${directionClass}">${arrow}</span>
+                 <span class="${changeClass}">${changeText}</span>`;
+            groupElement.appendChild(item);
+        });
+
+        track.replaceChildren(groupElement);
         track.style.opacity = "1";
     }, 300);
 }
@@ -1940,15 +1971,16 @@ function showMarkets(markets){
     }
 
     marketTickerData = markets;
-    marketTickerIndex = marketTickerIndex % marketTickerData.length;
-    renderCurrentMarket();
+    marketTickerIndex = marketTickerIndex % Math.max(1, Math.ceil(marketTickerData.length / 3));
+    renderCurrentMarketGroup();
 
     if(!marketTickerTimer){
         marketTickerTimer = setInterval(() => {
-            if(!marketTickerData.length) return;
-            marketTickerIndex = (marketTickerIndex + 1) % marketTickerData.length;
-            renderCurrentMarket();
-        }, MARKET_ITEM_DISPLAY_TIME);
+            const groupCount = Math.ceil(marketTickerData.length / 3);
+            if(!groupCount) return;
+            marketTickerIndex = (marketTickerIndex + 1) % groupCount;
+            renderCurrentMarketGroup();
+        }, MARKET_GROUP_DISPLAY_TIME);
     }
 }
 
