@@ -1891,25 +1891,18 @@ function getMarketIcon(market){
 }
 
 
-function showMarkets(markets){
+let marketTickerData = [];
+let marketTickerGroupIndex = 0;
+let marketTickerGroupTimer = null;
+const MARKET_GROUP_SIZE = 3;
+const MARKET_GROUP_DISPLAY_TIME = 8000;
+
+function renderMarketItems(markets){
 
     const track =
         document.getElementById(
             "marketsTrack"
         );
-
-    if(
-        !Array.isArray(markets) ||
-        markets.length === 0
-    ){
-
-        track.innerHTML =
-            `<div class="market-item">
-                لا توجد بيانات أسواق حالياً
-             </div>`;
-
-        return;
-    }
 
     track.innerHTML = "";
 
@@ -2000,6 +1993,86 @@ function showMarkets(markets){
 
         }
     );
+}
+
+function renderCurrentMarketGroup(){
+
+    const groupCount =
+        Math.ceil(
+            marketTickerData.length /
+            MARKET_GROUP_SIZE
+        );
+
+    if(!groupCount)
+        return;
+
+    marketTickerGroupIndex =
+        marketTickerGroupIndex % groupCount;
+
+    const start =
+        marketTickerGroupIndex *
+        MARKET_GROUP_SIZE;
+
+    const currentGroup =
+        marketTickerData.slice(
+            start,
+            start + MARKET_GROUP_SIZE
+        );
+
+    // Keep the original ticker markup and each screen's own CSS/layout.
+    renderMarketItems(currentGroup);
+}
+
+function showMarkets(markets){
+
+    const track =
+        document.getElementById(
+            "marketsTrack"
+        );
+
+    if(
+        !Array.isArray(markets) ||
+        markets.length === 0
+    ){
+
+        track.innerHTML =
+            `<div class="market-item">
+                لا توجد بيانات أسواق حالياً
+             </div>`;
+
+        return;
+    }
+
+    marketTickerData = markets;
+    marketTickerGroupIndex = 0;
+    renderCurrentMarketGroup();
+
+    if(!marketTickerGroupTimer){
+
+        marketTickerGroupTimer =
+            setInterval(
+                function(){
+
+                    const groupCount =
+                        Math.ceil(
+                            marketTickerData.length /
+                            MARKET_GROUP_SIZE
+                        );
+
+                    if(groupCount <= 1)
+                        return;
+
+                    marketTickerGroupIndex =
+                        (
+                            marketTickerGroupIndex + 1
+                        ) % groupCount;
+
+                    renderCurrentMarketGroup();
+
+                },
+                MARKET_GROUP_DISPLAY_TIME
+            );
+    }
 }
 
 
