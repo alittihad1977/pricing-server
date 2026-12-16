@@ -11439,6 +11439,47 @@
           "source": "Broker 1"
         }
       ]
+    },
+    {
+      "updatedAt": "2026-12-16T02:22:30.020Z",
+      "markets": [
+        {
+          "symbol": "XAUUSD",
+          "name": "الذهب",
+          "price": 3673.836,
+          "bid": 3673.766,
+          "ask": 3673.906,
+          "dayDiffPercent": 0.2592,
+          "high": 3704.334,
+          "low": 3670.564,
+          "direction": "DOWN",
+          "source": "ScoreCM.com"
+        },
+        {
+          "symbol": "XAGUSD",
+          "name": "الفضة",
+          "price": 42.132,
+          "bid": 42.126,
+          "ask": 42.138,
+          "dayDiffPercent": 0.4865,
+          "high": 42.838,
+          "low": 42.016,
+          "direction": "UP",
+          "source": "Broker 1"
+        },
+        {
+          "symbol": "USOIL",
+          "name": "النفط",
+          "price": 75.812,
+          "bid": 75.807,
+          "ask": 75.817,
+          "dayDiffPercent": -1.0817,
+          "high": 76.063,
+          "low": 75.433,
+          "direction": "DOWN",
+          "source": "Broker 1"
+        }
+      ]
     }
   ]
 }
