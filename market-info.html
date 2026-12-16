@@ -403,15 +403,21 @@ async function refreshMarkets(){
  }
 }
 
+const metalChartViewStates=Object.create(null);
 function makeMetalAreaChart(series,symbol){
  const seriesSource=series,wrap=document.createElement("div"),chartKey="metal-"+symbol,heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · منذ فتح الصفحة";wrap.appendChild(heading);
  series=applyChartPeriod(wrap,series,chartKey,()=>makeMetalAreaChart(seriesSource,symbol));
  if(series.length<2){const empty=document.createElement("div");empty.className="chart-empty";empty.textContent=series.length===1?"توجد عينة واحدة فقط ضمن هذه المدة.":"لا توجد عينات كافية ضمن هذه المدة؛ اختر مدة أوسع.";wrap.appendChild(empty);return wrap;}
- const allPoints=series;let visibleCount=allPoints.length,endIndex=allPoints.length,verticalZoom=1;
+ const allPoints=series,priorView=metalChartViewStates[symbol],priorLength=priorView?.lastLength||0;
+ let visibleCount=priorView?Math.min(allPoints.length,priorView.visibleCount===priorLength?allPoints.length:Math.max(2,priorView.visibleCount)):allPoints.length;
+ let endIndex=priorView?(priorView.endIndex===priorLength?allPoints.length:Math.min(allPoints.length,Math.max(2,priorView.endIndex))):allPoints.length;
+ let verticalZoom=priorView?Math.min(8,Math.max(.25,priorView.verticalZoom||1)):1;
+ function saveView(){metalChartViewStates[symbol]={visibleCount,endIndex,verticalZoom,lastLength:allPoints.length};}
  const controls=document.createElement("div");controls.className="chart-controls";controls.setAttribute("aria-label","أدوات تكبير وتحريك المخطط");
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","candle-chart metal-interactive-chart");svg.setAttribute("viewBox","0 0 350 190");svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة "+symbol);
  function control(label,title,action){const button=document.createElement("button");button.type="button";button.className="chart-control";button.textContent=label;button.title=title;button.setAttribute("aria-label",title);button.addEventListener("click",action);controls.appendChild(button);return button;}
  function draw(){
+  saveView();
   const from=Math.max(0,endIndex-visibleCount),points=allPoints.slice(from,endIndex),values=points.map(point=>point.value),min=Math.min(...values),max=Math.max(...values),midpoint=(min+max)/2;
   const range=(max-min||Math.max(Math.abs(max)*.00001,.00001))/verticalZoom,scaledMin=midpoint-range/2,scaledMax=midpoint+range/2,left=58,right=336,top=12,bottom=154;
   const firstTime=pointTimestamp(points[0]),lastTime=pointTimestamp(points[points.length-1]),x=i=>{const time=pointTimestamp(points[i]),ratio=lastTime>firstTime?(time-firstTime)/(lastTime-firstTime):i/(points.length-1);return left+ratio*(right-left);},y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
@@ -427,7 +433,7 @@ function makeMetalAreaChart(series,symbol){
   const info=wrap.querySelector(".metal-chart-info");if(info)info.textContent="عرض "+points.length+" من "+allPoints.length+" عينات";
  }
  control("＋","تكبير أفقي",()=>{visibleCount=Math.max(2,Math.floor(visibleCount/1.5));draw();});control("－","تصغير أفقي",()=>{visibleCount=Math.min(allPoints.length,Math.ceil(visibleCount*1.5));draw();});control("↑","تكبير عمودي",()=>{verticalZoom=Math.min(8,verticalZoom*1.35);draw();});control("↓","تصغير عمودي",()=>{verticalZoom=Math.max(.25,verticalZoom/1.35);draw();});control("‹","تحريك إلى البيانات الأقدم",()=>{endIndex=Math.max(2,endIndex-Math.max(1,Math.floor(visibleCount/4)));draw();});control("›","تحريك إلى البيانات الأحدث",()=>{endIndex=Math.min(allPoints.length,endIndex+Math.max(1,Math.floor(visibleCount/4)));draw();});control("↺","إعادة ضبط المخطط",()=>{visibleCount=allPoints.length;endIndex=allPoints.length;verticalZoom=1;draw();});
- enableChartTouchGestures(svg,()=>({visibleCount,endIndex,verticalZoom}),state=>{visibleCount=state.visibleCount;endIndex=state.endIndex;verticalZoom=state.verticalZoom;},allPoints.length,draw);
+ enableChartTouchGestures(svg,()=>({visibleCount,endIndex,verticalZoom}),state=>{visibleCount=state.visibleCount;endIndex=state.endIndex;verticalZoom=state.verticalZoom;saveView();},allPoints.length,draw);
  const info=document.createElement("span");info.className="metal-chart-info";controls.appendChild(info);wrap.append(controls,svg);draw();return wrap;
 }
 const TICKER_MARKET_LABELS={
