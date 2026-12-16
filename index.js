@@ -1619,8 +1619,46 @@ const TICKER_MARKET_ASSETS = [
     { symbol: 'USOIL', name: 'النفط', icon: '🛢️' },
     { symbol: 'XCUUSD', name: 'النحاس', icon: '🔶' },
     { symbol: 'XPTUSD', name: 'البلاتين', icon: '⚪' },
-    { symbol: 'XNGUSD', name: 'الغاز الطبيعي', icon: '🔥' }
+    { symbol: 'XNGUSD', name: 'الغاز الطبيعي', icon: '🔥' },
+    { symbol: 'BTCUSDT', name: 'بيتكوين BTC', icon: '₿', type: 'crypto' },
+    { symbol: 'ETHUSDT', name: 'إيثيريوم ETH', icon: '◆', type: 'crypto' },
+    { symbol: 'BNBUSDT', name: 'باينانس BNB', icon: '🟡', type: 'crypto' }
 ];
+
+async function fetchCryptoTickerAsset(asset) {
+    const response = await fetch(
+        'https://data-api.binance.vision/api/v3/ticker/24hr?symbol=' + encodeURIComponent(asset.symbol),
+        { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(8000) }
+    );
+
+    if (!response.ok) {
+        throw new Error(asset.symbol + ' Binance HTTP ' + response.status);
+    }
+
+    const data = await response.json();
+    const price = Number(data.lastPrice);
+    const dayDiffPercent = Number(data.priceChangePercent);
+
+    if (!Number.isFinite(price) || price <= 0) {
+        throw new Error('Invalid Binance price for ' + asset.symbol);
+    }
+
+    return {
+        symbol: asset.symbol,
+        name: asset.name,
+        icon: asset.icon,
+        price,
+        bid: Number(data.bidPrice) || 0,
+        ask: Number(data.askPrice) || 0,
+        direction: dayDiffPercent > 0 ? 'UP' : dayDiffPercent < 0 ? 'DOWN' : 'FLAT',
+        dayDiffPercent: Number.isFinite(dayDiffPercent) ? dayDiffPercent : 0,
+        high: Number(data.highPrice) || 0,
+        low: Number(data.lowPrice) || 0,
+        marketState: 'open',
+        timestamp: new Date().toISOString(),
+        source: 'Binance'
+    };
+}
 
 app.get('/ticker-markets', async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -1634,7 +1672,9 @@ app.get('/ticker-markets', async (req, res) => {
 
     const settled = await Promise.all(TICKER_MARKET_ASSETS.map(async asset => {
         try {
-            const quote = await fetchMarketAsset(asset.symbol, asset.name, asset.icon);
+            const quote = asset.type === 'crypto'
+                ? await fetchCryptoTickerAsset(asset)
+                : await fetchMarketAsset(asset.symbol, asset.name, asset.icon);
             if (!Number.isFinite(quote.price) || quote.price <= 0) {
                 throw new Error('Invalid price');
             }
