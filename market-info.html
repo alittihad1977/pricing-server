@@ -404,7 +404,7 @@ async function refreshMarkets(){
 }
 
 function makeMetalAreaChart(series,symbol){
- const seriesSource=series,wrap=document.createElement("div"),chartKey="metal-"+symbol,heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · سجل فعلي";wrap.appendChild(heading);
+ const seriesSource=series,wrap=document.createElement("div"),chartKey="metal-"+symbol,heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · منذ فتح الصفحة";wrap.appendChild(heading);
  series=applyChartPeriod(wrap,series,chartKey,()=>makeMetalAreaChart(seriesSource,symbol));
  if(series.length<2){const empty=document.createElement("div");empty.className="chart-empty";empty.textContent=series.length===1?"توجد عينة واحدة فقط ضمن هذه المدة.":"لا توجد عينات كافية ضمن هذه المدة؛ اختر مدة أوسع.";wrap.appendChild(empty);return wrap;}
  const allPoints=series;let visibleCount=allPoints.length,endIndex=allPoints.length,verticalZoom=1;
@@ -536,9 +536,6 @@ document.getElementById("quoteCurrency").addEventListener("change",()=>{
 });
 document.getElementById("globalAssetSelect").addEventListener("change",event=>{
  selectedTickerSymbol=event.target.value;
- const select=event.target;
- const currentLabel=select.options[select.selectedIndex]?.textContent||"";
- document.querySelector("#global-markets .section-head h2").textContent=currentLabel;
  refreshMetalMarkets();
 });
 
