@@ -2053,7 +2053,14 @@ function showMarkets(markets){
     }
 
     marketTickerData = markets;
-    marketTickerGroupIndex = 0;
+
+    // Preserve the currently displayed group when prices refresh.
+    const groupCount = Math.ceil(
+        marketTickerData.length / MARKET_GROUP_SIZE
+    );
+    marketTickerGroupIndex =
+        groupCount > 0 ? marketTickerGroupIndex % groupCount : 0;
+
     renderCurrentMarketGroup();
 
     if(!marketTickerGroupTimer){
