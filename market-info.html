@@ -90,7 +90,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 <section class="panel active" id="markets">
 <nav class="market-subtabs" aria-label="أقسام الأسواق">
 <button class="market-subtab active" type="button" data-market-tab="channel-prices">أسعار قناة الاتحاد</button>
-<button class="market-subtab" type="button" data-market-tab="global-markets">الذهب والفضة والنفط</button>
+<button class="market-subtab" type="button" data-market-tab="global-markets">المؤشرات العالمية</button>
 </nav>
 <div class="market-subpanel active" id="channel-prices">
 <div class="section-head">
@@ -441,8 +441,28 @@ const TICKER_MARKET_LABELS={
  ETHUSDT:{name:"إيثيريوم",icon:"◆",unit:"USDT"},
  BNBUSDT:{name:"باينانس",icon:"🟡",unit:"USDT"}
 };
-let selectedTickerSymbol="XAUUSD";
-const tickerMarketSamples={};
+const TICKER_STORAGE_KEY="alittihad-global-indicators-v1";
+function loadTickerState(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(TICKER_STORAGE_KEY)||"null");
+  if(!saved||typeof saved!=="object")return {symbol:"XAUUSD",samples:{}};
+  const symbol=Object.prototype.hasOwnProperty.call(TICKER_MARKET_LABELS,saved.symbol)?saved.symbol:"XAUUSD";
+  const samples={};
+  if(saved.samples&&typeof saved.samples==="object"){
+   Object.entries(saved.samples).forEach(([key,points])=>{
+    if(!Object.prototype.hasOwnProperty.call(TICKER_MARKET_LABELS,key)||!Array.isArray(points))return;
+    samples[key]=points.filter(point=>point&&Number.isFinite(Number(point.value))&&point.time).slice(-600).map(point=>({value:Number(point.value),time:point.time}));
+   });
+  }
+  return {symbol,samples};
+ }catch(error){return {symbol:"XAUUSD",samples:{}};}
+}
+function saveTickerState(){
+ try{localStorage.setItem(TICKER_STORAGE_KEY,JSON.stringify({symbol:selectedTickerSymbol,samples:tickerMarketSamples}));}catch(error){}
+}
+const savedTickerState=loadTickerState();
+let selectedTickerSymbol=savedTickerState.symbol;
+const tickerMarketSamples=savedTickerState.samples;
 function renderMetalMarkets(data){
  const root=document.getElementById("metalMarketList");
  const markets=Array.isArray(data&&data.markets)?data.markets:[];
@@ -497,9 +517,11 @@ async function refreshMetalMarkets(){
    const value=Number(item.price);
    if(!Number.isFinite(value)||value<=0)return;
    const samples=tickerMarketSamples[item.symbol]||(tickerMarketSamples[item.symbol]=[]);
-   samples.push({value,time:sampleTime});
+   const last=samples[samples.length-1];
+   if(!last||last.time!==sampleTime)samples.push({value,time:sampleTime});
    if(samples.length>600)samples.splice(0,samples.length-600);
   });
+  saveTickerState();
   renderMetalMarkets(data);
  }catch(error){
   root.innerHTML='<div class="status">تعذر تحميل المؤشرات العالمية حالياً. سنعيد المحاولة تلقائياً.</div>';
@@ -534,8 +556,10 @@ document.getElementById("quoteCurrency").addEventListener("change",()=>{
  document.getElementById("selectedPairLabel").textContent=selectedAsset().ticker;
  refreshMarkets();
 });
+document.getElementById("globalAssetSelect").value=selectedTickerSymbol;
 document.getElementById("globalAssetSelect").addEventListener("change",event=>{
  selectedTickerSymbol=event.target.value;
+ saveTickerState();
  refreshMetalMarkets();
 });
 
