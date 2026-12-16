@@ -56,6 +56,7 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 .footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:15px;color:var(--muted);font-size:11px}
 .refresh{border:1px solid var(--line);background:transparent;color:var(--gold);border-radius:10px;padding:9px 12px;font-size:12px}
 .metal-section{margin-top:22px;padding-top:15px;border-top:1px solid var(--line)}.metal-grid{display:grid;grid-template-columns:1fr;gap:9px}.metal-card{background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:14px;padding:13px}.metal-main{display:flex;align-items:center;justify-content:space-between;gap:10px}.metal-id{display:flex;align-items:center;gap:9px;min-width:0}.metal-id .asset-icon{width:36px;height:36px}.metal-title strong{display:block;font-size:14px}.metal-title small{display:block;color:var(--muted);font-size:10px;margin-top:4px;direction:ltr}.metal-price{text-align:left;direction:ltr;font-size:18px;font-weight:bold;font-variant-numeric:tabular-nums}.metal-change{display:inline-block;margin-top:8px;direction:ltr;font-size:11px;font-weight:bold;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05)}.metal-details{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:11px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}.metal-source{display:flex;justify-content:space-between;gap:8px;margin-top:9px;color:var(--muted);font-size:10px}.metal-history{margin:8px 2px 0;color:var(--muted);font-size:10px;line-height:1.7}
+.market-asset-picker{display:flex;flex-direction:column;gap:7px;margin:0 0 12px;padding:12px;background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:13px}.market-asset-picker label{font-size:11px;color:var(--muted)}.market-asset-picker select{width:100%;background:#0b1b3d;color:#fff;border:1px solid rgba(244,196,48,.45);border-radius:10px;padding:13px 11px;font-size:14px;font-weight:bold;outline:none}.market-asset-picker select:focus{border-color:var(--gold)}.metal-card .metal-main{align-items:center}.metal-card .metal-details{grid-template-columns:repeat(2,minmax(0,1fr))}.metal-chart-info{margin-right:auto}
 .chart-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:7px 0 5px}
 .chart-control{min-width:31px;height:29px;padding:0 8px;border:1px solid rgba(244,196,48,.28);border-radius:8px;background:rgba(255,255,255,.045);color:#f4c430;font-size:15px;font-weight:bold}
 .chart-control:active{background:rgba(244,196,48,.18)}
@@ -120,13 +121,27 @@ body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f
 <div class="market-subpanel" id="global-markets">
 <div class="metal-section">
  <div class="section-head">
-  <h2>الذهب والفضة والنفط</h2>
-  <small>مؤشرات عالمية · BiQuote</small>
+  <h2>المؤشرات العالمية</h2>
+  <small>9 مؤشرات · تحديث مباشر</small>
+ </div>
+ <div class="market-asset-picker">
+  <label for="globalAssetSelect">اختر المؤشر الذي تريد متابعته</label>
+  <select id="globalAssetSelect" aria-label="اختر المؤشر العالمي">
+   <option value="XAUUSD">🥇 الذهب · XAU/USD</option>
+   <option value="XAGUSD">🥈 الفضة · XAG/USD</option>
+   <option value="USOIL">🛢️ النفط · USOIL</option>
+   <option value="XCUUSD">🔶 النحاس · XCU/USD</option>
+   <option value="XPTUSD">⚪ البلاتين · XPT/USD</option>
+   <option value="XNGUSD">🔥 الغاز الطبيعي · XNG/USD</option>
+   <option value="BTCUSDT">₿ بيتكوين · BTC/USDT</option>
+   <option value="ETHUSDT">◆ إيثيريوم · ETH/USDT</option>
+   <option value="BNBUSDT">🟡 باينانس · BNB/USDT</option>
+  </select>
  </div>
  <div id="metalMarketList" class="metal-grid">
-  <div class="status">جاري تحميل أسعار الذهب والفضة والنفط...</div>
+  <div class="status">جاري تحميل المؤشرات العالمية...</div>
  </div>
- <p id="metalHistoryStatus" class="metal-history">يتم تجهيز سجل حركة الأسعار.</p>
+ <p id="metalHistoryStatus" class="metal-history">تُحدّث الأسعار تلقائياً، ويُبنى الرسم من القراءات المتاحة أثناء فتح الصفحة.</p>
 </div>
 </div>
 </section>
@@ -415,63 +430,80 @@ function makeMetalAreaChart(series,symbol){
  enableChartTouchGestures(svg,()=>({visibleCount,endIndex,verticalZoom}),state=>{visibleCount=state.visibleCount;endIndex=state.endIndex;verticalZoom=state.verticalZoom;},allPoints.length,draw);
  const info=document.createElement("span");info.className="metal-chart-info";controls.appendChild(info);wrap.append(controls,svg);draw();return wrap;
 }
-function renderMetalMarkets(data,history){
+const TICKER_MARKET_LABELS={
+ XAUUSD:{name:"الذهب",icon:"🥇",unit:"USD / أونصة"},
+ XAGUSD:{name:"الفضة",icon:"🥈",unit:"USD / أونصة"},
+ USOIL:{name:"النفط",icon:"🛢️",unit:"USD / برميل"},
+ XCUUSD:{name:"النحاس",icon:"🔶",unit:"USD"},
+ XPTUSD:{name:"البلاتين",icon:"⚪",unit:"USD / أونصة"},
+ XNGUSD:{name:"الغاز الطبيعي",icon:"🔥",unit:"USD"},
+ BTCUSDT:{name:"بيتكوين",icon:"₿",unit:"USDT"},
+ ETHUSDT:{name:"إيثيريوم",icon:"◆",unit:"USDT"},
+ BNBUSDT:{name:"باينانس",icon:"🟡",unit:"USDT"}
+};
+let selectedTickerSymbol="XAUUSD";
+const tickerMarketSamples={};
+function renderMetalMarkets(data){
  const root=document.getElementById("metalMarketList");
  const markets=Array.isArray(data&&data.markets)?data.markets:[];
- if(!markets.length){
-  root.innerHTML='<div class="status">أسعار الذهب والفضة والنفط غير متاحة حالياً.</div>';
+ const item=markets.find(entry=>entry.symbol===selectedTickerSymbol);
+ if(!item){
+  root.innerHTML='<div class="status">بيانات هذا المؤشر غير متاحة حالياً. سنعيد المحاولة تلقائياً.</div>';
   return;
  }
- root.innerHTML="";
- const labels={XAUUSD:{name:"الذهب",icon:"🥇",unit:"USD / أونصة"},XAGUSD:{name:"الفضة",icon:"🥈",unit:"USD / أونصة"},USOIL:{name:"النفط",icon:"🛢️",unit:"USD / برميل"}};
- markets.forEach(item=>{
-  const meta=labels[item.symbol]||{name:item.name||item.symbol,icon:"📈",unit:"USD"};
-  const card=document.createElement("article");card.className="metal-card";
-  const series=(Array.isArray(history)?history:[]).map(snapshot=>{
-   const point=(Array.isArray(snapshot.markets)?snapshot.markets:[]).find(entry=>entry.symbol===item.symbol);
-   return point?{value:Number(point.price),time:snapshot.updatedAt}:null;
-  }).filter(point=>point&&Number.isFinite(point.value)&&point.value>0);
-  const livePrice=Number(item.price);
-  if(Number.isFinite(livePrice)&&livePrice>0){
-   series.push({value:livePrice,time:new Date().toISOString(),live:true});
-  }
-  const chartKey="metal-"+item.symbol,periodSeries=getSeriesForPeriod(series,chartKey),first=periodSeries[0]?.value,last=periodSeries[periodSeries.length-1]?.value;
-  const pct=periodSeries.length>1&&first?((last-first)/first)*100:null,trend=pct===null?0:pct>0?1:pct<0?-1:0;
-  const chart=makeMetalAreaChart(series,item.symbol),main=document.createElement("div");main.className="metal-main";
-  const id=document.createElement("div");id.className="metal-id";const icon=document.createElement("div");icon.className="asset-icon";icon.textContent=meta.icon;
-  const title=document.createElement("div");title.className="metal-title";const strong=document.createElement("strong");strong.textContent=meta.name;
-  const ticker=document.createElement("small");ticker.textContent=item.symbol+" · "+meta.unit;title.append(strong,ticker);id.append(icon,title);
-  const price=document.createElement("div");price.className="metal-price";price.textContent=formatPrice(Number(item.price));main.append(id,price);
-  const change=document.createElement("div");change.className="metal-change "+(trend>0?"positive":trend<0?"negative":"neutral");
-  change.textContent=pct===null?"بيانات غير كافية":(trend>0?"▲ +":trend<0?"▼ ":"— ")+Math.abs(pct).toFixed(2)+"% ضمن المدة";
-  const high=periodSeries.length>1?Math.max(...periodSeries.map(point=>point.value)):NaN,low=periodSeries.length>1?Math.min(...periodSeries.map(point=>point.value)):NaN;
-  const details=document.createElement("div");details.className="metal-details";details.append(makeMetric("أعلى ضمن المدة",formatPrice(high)),makeMetric("أدنى ضمن المدة",formatPrice(low)),makeMetric("الاتجاه",trend>0?"صاعد":trend<0?"هابط":"مستقر"));
-  const bottom=document.createElement("div");bottom.className="metal-source";const source=document.createElement("span");source.textContent="المصدر: "+(item.source||"BiQuote");
-  const updated=document.createElement("span");updated.textContent=dateLabel(data.updated||item.timestamp);bottom.append(source,updated);card.append(main,change,chart,details,bottom);root.appendChild(card);
- });
- const count=Array.isArray(history)?history.length:0;
- document.getElementById("metalHistoryStatus").textContent=count>=2
-  ?"المؤشرات تعتمد على سجل العينات الفعلي؛ الفترات الأطول تعرض كامل ما هو محفوظ فقط."
-  :count===1?"تم حفظ عينة واحدة؛ يلزم توفر عينة أخرى لحساب الحركة.":"لا يوجد سجل تاريخي كافٍ بعد؛ يبدأ الحساب مع تراكم العينات.";
+ const meta=TICKER_MARKET_LABELS[item.symbol]||{name:item.name||item.symbol,icon:item.icon||"📈",unit:""};
+ const price=Number(item.price),pct=Number(item.dayDiffPercent);
+ const trend=Number.isFinite(pct)?(pct>0?1:pct<0?-1:0):0;
+ const card=document.createElement("article");card.className="metal-card";
+ const main=document.createElement("div");main.className="metal-main";
+ const id=document.createElement("div");id.className="metal-id";
+ const icon=document.createElement("div");icon.className="asset-icon";icon.textContent=meta.icon;
+ const title=document.createElement("div");title.className="metal-title";
+ const strong=document.createElement("strong");strong.textContent=meta.name;
+ const ticker=document.createElement("small");ticker.textContent=item.symbol+" · "+meta.unit;
+ title.append(strong,ticker);id.append(icon,title);
+ const priceNode=document.createElement("div");priceNode.className="metal-price";priceNode.textContent=formatPrice(price);
+ main.append(id,priceNode);
+ const change=document.createElement("div");change.className="metal-change "+(trend>0?"positive":trend<0?"negative":"neutral");
+ change.textContent=Number.isFinite(pct)?(trend>0?"▲ +":trend<0?"▼ ":"— ")+Math.abs(pct).toFixed(2)+"% خلال 24 ساعة":"التغير اليومي غير متاح";
+ const details=document.createElement("div");details.className="metal-details";
+ details.append(
+  makeMetric("أعلى 24 ساعة",formatPrice(Number(item.high))),
+  makeMetric("أدنى 24 ساعة",formatPrice(Number(item.low))),
+  makeMetric("شراء / Bid",formatPrice(Number(item.bid))),
+  makeMetric("مبيع / Ask",formatPrice(Number(item.ask)))
+ );
+ const samples=tickerMarketSamples[item.symbol]||[];
+ const chart=makeMetalAreaChart(samples,item.symbol);
+ const bottom=document.createElement("div");bottom.className="metal-source";
+ const source=document.createElement("span");source.textContent="المصدر: "+(item.source||"BiQuote");
+ const updated=document.createElement("span");updated.textContent="آخر تحديث: "+dateLabel(item.timestamp||data.updated);
+ bottom.append(source,updated);
+ card.append(main,change,chart,details,bottom);root.replaceChildren(card);
+ const historyStatus=document.getElementById("metalHistoryStatus");
+ historyStatus.textContent=samples.length>1
+  ?"الرسم يعرض "+samples.length+" قراءة فعلية منذ فتح الصفحة. أعلى وأدنى سعر ونسبة التغير محسوبة خلال 24 ساعة من المصدر."
+  :"بدأنا جمع القراءات الحية لهذا المؤشر؛ سيظهر الرسم بعد وصول قراءة أخرى. بيانات أعلى وأدنى سعر والتغير اليومي من المصدر.";
 }
 async function refreshMetalMarkets(){
  const root=document.getElementById("metalMarketList");
  try{
-  const [marketResponse,historyResponse]=await Promise.all([
-   fetch(SERVER+"/markets",{cache:"no-store"}),
-   fetch(SERVER+"/markets-history",{cache:"no-store"})
-  ]);
-  if(!marketResponse.ok)throw new Error("Markets HTTP "+marketResponse.status);
-  const data=await marketResponse.json();
-  let history=[];
-  if(historyResponse.ok){
-   const historyData=await historyResponse.json();
-   history=historyData.history||[];
-  }
-  renderMetalMarkets(data,history);
+  const response=await fetch(SERVER+"/ticker-markets",{cache:"no-store"});
+  if(!response.ok)throw new Error("Ticker markets HTTP "+response.status);
+  const data=await response.json();
+  const markets=Array.isArray(data.markets)?data.markets:[];
+  const sampleTime=data.updated||new Date().toISOString();
+  markets.forEach(item=>{
+   const value=Number(item.price);
+   if(!Number.isFinite(value)||value<=0)return;
+   const samples=tickerMarketSamples[item.symbol]||(tickerMarketSamples[item.symbol]=[]);
+   samples.push({value,time:sampleTime});
+   if(samples.length>600)samples.splice(0,samples.length-600);
+  });
+  renderMetalMarkets(data);
  }catch(error){
-  root.innerHTML='<div class="status">تعذر تحميل مؤشرات الذهب والفضة والنفط حالياً.</div>';
-  document.getElementById("metalHistoryStatus").textContent="سنعيد المحاولة تلقائياً.";
+  root.innerHTML='<div class="status">تعذر تحميل المؤشرات العالمية حالياً. سنعيد المحاولة تلقائياً.</div>';
+  document.getElementById("metalHistoryStatus").textContent="تعذر تحديث البيانات حالياً.";
  }
 }
 
@@ -501,6 +533,13 @@ document.getElementById("baseCurrency").addEventListener("change",()=>{
 document.getElementById("quoteCurrency").addEventListener("change",()=>{
  document.getElementById("selectedPairLabel").textContent=selectedAsset().ticker;
  refreshMarkets();
+});
+document.getElementById("globalAssetSelect").addEventListener("change",event=>{
+ selectedTickerSymbol=event.target.value;
+ const select=event.target;
+ const currentLabel=select.options[select.selectedIndex]?.textContent||"";
+ document.querySelector("#global-markets .section-head h2").textContent=currentLabel;
+ refreshMetalMarkets();
 });
 
 if(location.hash==="#knowledge"){
