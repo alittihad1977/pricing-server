@@ -1887,6 +1887,15 @@ function getMarketIcon(market){
     )
         return "🛢️";
 
+    if(symbol === "BTCUSDT")
+        return "₿";
+
+    if(symbol === "ETHUSDT")
+        return "◆";
+
+    if(symbol === "BNBUSDT")
+        return "🟡";
+
     return market.icon || "📊";
 }
 
