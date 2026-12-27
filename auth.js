@@ -3,10 +3,10 @@ const { Pool } = require('pg');
 const nodemailer = require('nodemailer');
 
 const DATABASE_URL = process.env.DATABASE_URL || '';
-const OTP_PEPPER = process.env.AUTH_OTP_SECRET || process.env.TELEGRAM_BOT_TOKEN || '';
+const OTP_SECRET = String(process.env.AUTH_OTP_SECRET || '');
 const pool = DATABASE_URL ? new Pool({
     connectionString: DATABASE_URL,
-    ssl: { rejectUnauthorized: false },
+    ssl: { rejectUnauthorized: true },
     max: 5,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000
@@ -44,7 +44,10 @@ function hash(value) {
 }
 
 function hashOtp(id, code) {
-    return crypto.createHmac('sha256', OTP_PEPPER || 'alittihad-pricing-auth')
+    if (Buffer.byteLength(OTP_SECRET, 'utf8') < 32) {
+        throw new Error('AUTH_OTP_SECRET must contain at least 32 bytes');
+    }
+    return crypto.createHmac('sha256', OTP_SECRET)
         .update(id + ':' + code).digest('hex');
 }
 
@@ -67,8 +70,7 @@ function normalizePhone(value) {
 }
 
 function getClientIp(req) {
-    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-    return (forwarded || req.ip || '').slice(0, 100);
+    return String(req.ip || '').slice(0, 100);
 }
 
 async function sendVerificationEmail(email, code) {
