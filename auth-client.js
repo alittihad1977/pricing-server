@@ -27,7 +27,7 @@
       #authClose{float:left;background:transparent;color:#fff;font-size:22px;padding:0 5px}
       #authUserEmail{direction:ltr;text-align:left;overflow-wrap:anywhere;color:#f4c430}
       .auth-muted{color:#aebbd2!important;font-size:12px!important}
-      @media(max-width:600px){#authEntry{top:40px;right:7px;padding:5px 8px;font-size:11px}#authCard{padding:18px}}
+      @media(max-width:600px){#authEntry{top:auto;bottom:40px;right:7px;padding:5px 8px;font-size:11px}#authCard{padding:18px}}
     `;
     document.head.appendChild(style);
 
