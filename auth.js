@@ -83,7 +83,7 @@ async function sendVerificationEmail(email, code) {
 
     const subject = 'رمز التحقق - لوحة التسعير';
     const textContent = 'رمز التحقق الخاص بك هو: ' + code +
-        '\\n\\nالرمز صالح لمدة 10 دقائق. لا تشاركه مع أي شخص.';
+        '\n\nالرمز صالح لمدة 10 دقائق. لا تشاركه مع أي شخص.';
     const htmlContent = '<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#102044">' +
         '<h2 style="color:#b58a16">شركة الاتحاد للصرافة والحوالات المالية</h2>' +
         '<p>رمز التحقق الخاص بك لتسجيل الدخول إلى لوحة التسعير:</p>' +
