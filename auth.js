@@ -1,6 +1,5 @@
 const crypto = require('crypto');
 const { Pool } = require('pg');
-const nodemailer = require('nodemailer');
 
 const DATABASE_URL = process.env.DATABASE_URL || '';
 const OTP_SECRET = String(process.env.AUTH_OTP_SECRET || '');
@@ -74,29 +73,47 @@ function getClientIp(req) {
 }
 
 async function sendVerificationEmail(email, code) {
-    const user = String(process.env.SMTP_USER || '').trim();
-    const pass = String(process.env.SMTP_APP_PASSWORD || '').replace(/\s/g, '');
-    if (!user || !pass) throw new Error('SMTP credentials are not configured');
+    const apiKey = String(process.env.BREVO_API_KEY || '').trim();
+    const from = String(process.env.EMAIL_FROM || '').trim();
+    const fromName = String(process.env.EMAIL_FROM_NAME || 'شركة الاتحاد').trim();
 
-    const transporter = nodemailer.createTransport({
-        host: 'smtp.gmail.com', port: 465, secure: true,
-        auth: { user, pass },
-        connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000
+    if (!apiKey || !from) {
+        throw new Error('Brevo API credentials or verified sender are not configured');
+    }
+
+    const subject = 'رمز التحقق - لوحة التسعير';
+    const textContent = 'رمز التحقق الخاص بك هو: ' + code +
+        '\\n\\nالرمز صالح لمدة 10 دقائق. لا تشاركه مع أي شخص.';
+    const htmlContent = '<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#102044">' +
+        '<h2 style="color:#b58a16">شركة الاتحاد للصرافة والحوالات المالية</h2>' +
+        '<p>رمز التحقق الخاص بك لتسجيل الدخول إلى لوحة التسعير:</p>' +
+        '<div style="font-size:32px;font-weight:bold;letter-spacing:8px;text-align:center;padding:18px;background:#f4f6fa;border-radius:12px">' +
+        code + '</div><p>الرمز صالح لمدة 10 دقائق، ولا تشاركه مع أي شخص.</p>' +
+        '<p style="color:#68738a;font-size:13px">إذا لم تطلب هذا الرمز، يمكنك تجاهل الرسالة.</p></div>';
+
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+            'accept': 'application/json',
+            'api-key': apiKey,
+            'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+            sender: { name: fromName, email: from },
+            to: [{ email }],
+            subject,
+            textContent,
+            htmlContent
+        })
     });
 
-    const from = String(process.env.EMAIL_FROM || user).trim();
-    await transporter.sendMail({
-        from: '"شركة الاتحاد" <' + from + '>',
-        to: email,
-        subject: 'رمز التحقق - لوحة التسعير',
-        text: 'رمز التحقق الخاص بك هو: ' + code + '\n\nالرمز صالح لمدة 10 دقائق. لا تشاركه مع أي شخص.',
-        html: '<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#102044">' +
-            '<h2 style="color:#b58a16">شركة الاتحاد للصرافة والحوالات المالية</h2>' +
-            '<p>رمز التحقق الخاص بك لتسجيل الدخول إلى لوحة التسعير:</p>' +
-            '<div style="font-size:32px;font-weight:bold;letter-spacing:8px;text-align:center;padding:18px;background:#f4f6fa;border-radius:12px">' +
-            code + '</div><p>الرمز صالح لمدة 10 دقائق، ولا تشاركه مع أي شخص.</p>' +
-            '<p style="color:#68738a;font-size:13px">إذا لم تطلب هذا الرمز، يمكنك تجاهل الرسالة.</p></div>'
-    });
+    const raw = await response.text();
+    let result = {};
+    try { result = raw ? JSON.parse(raw) : {}; } catch (_) {}
+    if (!response.ok) {
+        const detail = result.message || result.code || ('HTTP ' + response.status);
+        throw new Error('Brevo email API failed: ' + detail);
+    }
 }
 
 function getBearer(req) {
@@ -143,7 +160,7 @@ function installAuth(app) {
                 destinationEmail = found.rows[0]?.email || null;
             }
 
-            if (destinationEmail && (!process.env.SMTP_USER || !process.env.SMTP_APP_PASSWORD)) {
+            if (destinationEmail && (!process.env.BREVO_API_KEY || !process.env.EMAIL_FROM)) {
                 return res.status(503).json({ success: false, error: 'خدمة إرسال البريد غير مهيأة حالياً.' });
             }
 
