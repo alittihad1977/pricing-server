@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const API = 'https://pricing-server-yjam.onrender.com';
+    const API = 'https://pricing-server-auth-test.onrender.com';
     const TOKEN_KEY = 'alittihad_auth_session';
     let token = localStorage.getItem(TOKEN_KEY) || '';
     let currentUser = null;
