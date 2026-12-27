@@ -1256,6 +1256,49 @@ body.company-image-fullscreen{
  .home-shortcut .dual-calendar-icon i:last-child{left:0;bottom:0;background:#f4c430;color:#0b1b3d;}
 }
 
+
+/* Compact mobile menu: mobile only; desktop layout remains untouched. */
+.mobile-menu-trigger,.mobile-menu-panel{display:none;}
+@media screen and (max-width:600px){
+  .header{
+    position:relative !important;
+    grid-template-columns:34px 38px minmax(0,1fr) auto !important;
+    grid-template-rows:auto !important;
+    gap:5px !important;
+    align-items:center !important;
+  }
+  .mobile-menu-trigger{
+    grid-column:1;grid-row:1;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:4px;width:32px;height:32px;padding:5px;
+    border:1px solid rgba(244,196,48,.5);border-radius:8px;
+    background:rgba(244,196,48,.10);cursor:pointer;
+  }
+  .mobile-menu-trigger span{
+    display:block;width:18px;height:2px;border-radius:2px;background:#f4c430;
+  }
+  .header img{grid-column:2 !important;grid-row:1 !important;height:35px !important;}
+  .header h1{grid-column:3 !important;grid-row:1 !important;font-size:clamp(1rem,4.5vw,1.3rem) !important;}
+  .header .date-time{grid-column:4 !important;grid-row:1 !important;}
+  .mobile-menu-panel{
+    position:absolute;display:flex;flex-direction:column;gap:2px;
+    top:calc(100% + 7px);right:0;z-index:6000;
+    width:min(245px,calc(100vw - 24px));max-height:min(70vh,520px);
+    overflow-y:auto;padding:8px;
+    border:1px solid rgba(244,196,48,.45);border-radius:12px;
+    background:rgba(8,21,47,.98);box-shadow:0 8px 24px rgba(0,0,0,.4);
+  }
+  .mobile-menu-panel[hidden]{display:none !important;}
+  .mobile-menu-link{
+    display:flex;align-items:center;gap:10px;min-height:39px;
+    padding:7px 9px;border-radius:8px;color:#f3f5fa;
+    text-decoration:none;font-size:13px;font-weight:bold;
+  }
+  .mobile-menu-link:active{background:rgba(244,196,48,.15);}
+  .mobile-menu-link span{width:24px;text-align:center;font-size:17px;}
+  .mobile-menu-divider{height:1px;margin:5px 2px;background:rgba(244,196,48,.25);}
+  #mobileMenuItems{display:block;}
+}
 </style>
 </head>
 
@@ -1278,6 +1321,22 @@ body.company-image-fullscreen{
 <div class="container">
 
 <div class="header">
+
+<button class="mobile-menu-trigger" id="mobileMenuTrigger" type="button" aria-label="فتح القائمة" aria-expanded="false" aria-controls="mobileMenuPanel">
+  <span></span><span></span><span></span>
+</button>
+<nav class="mobile-menu-panel" id="mobileMenuPanel" aria-label="القائمة الرئيسية" hidden>
+  <a class="mobile-menu-link" href="./market-info.html"><span>📈</span>الأسواق</a>
+  <a class="mobile-menu-link" href="./news.html"><span>📰</span>الأخبار</a>
+  <a class="mobile-menu-link" href="./prayer-times.html"><span>🕌</span>أوقات الصلاة</a>
+  <a class="mobile-menu-link" href="./market-info.html#knowledge"><span>ℹ️</span>معلومات</a>
+  <a class="mobile-menu-link" href="./currency-calculator.html"><span>🧮</span>حاسبة العملات</a>
+  <a class="mobile-menu-link" href="./locations.html"><span>🗺️</span>موقع الفروع</a>
+  <a class="mobile-menu-link" href="./weather.html"><span>🌤️</span>الطقس</a>
+  <a class="mobile-menu-link" href="./calendar.html"><span>🗓️</span>التقويم الميلادي والهجري</a>
+  <div class="mobile-menu-divider"></div>
+  <div id="mobileMenuItems"></div>
+</nav>
 
 <img src="https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png">
 
@@ -1423,16 +1482,6 @@ body.company-image-fullscreen{
 
 <div id="priceUpdatedAt" aria-live="polite">بانتظار تحديث أسعار جديدة</div>
 
-<nav class="home-shortcuts" aria-label="أقسام التطبيق">
-  <a class="home-shortcut" href="./market-info.html" aria-label="الأسواق" title="الأسواق"><span aria-hidden="true">📈</span></a>
-  <a class="home-shortcut" href="./news.html" aria-label="الأخبار" title="الأخبار"><span aria-hidden="true">📰</span></a>
-  <a class="home-shortcut" href="./prayer-times.html" aria-label="أوقات الصلاة" title="أوقات الصلاة"><span aria-hidden="true">🕌</span></a>
-  <a class="home-shortcut" href="./market-info.html#knowledge" aria-label="معلومات" title="معلومات"><span aria-hidden="true">ℹ️</span></a>
-  <a class="home-shortcut" href="./currency-calculator.html" aria-label="حاسبة العملات" title="حاسبة العملات"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.8" width="16" height="18.4" rx="2.2"/><rect x="7" y="5.8" width="10" height="3.2" rx=".6"/><path d="M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01"/></svg></span></a>
-  <a class="home-shortcut" href="./locations.html" aria-label="موقع الفروع" title="موقع الفروع"><span aria-hidden="true">🗺️</span></a>
-  <a class="home-shortcut" href="./weather.html" aria-label="الطقس" title="الطقس"><span aria-hidden="true">🌤️</span></a>
-  <a class="home-shortcut" href="./calendar.html" aria-label="التقويم الميلادي والهجري" title="التقويم الميلادي والهجري"><span class="dual-calendar-icon" aria-hidden="true"><i>31</i><i>هـ</i></span></a>
-</nav>
 
 
 
