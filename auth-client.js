@@ -9,7 +9,7 @@
 
     const style = document.createElement('style');
     style.textContent = `
-      #authEntry{position:fixed;top:42px;right:10px;z-index:3500;border:1px solid rgba(244,196,48,.55);border-radius:10px;padding:6px 11px;background:rgba(11,27,61,.92);color:#f4c430;font:bold 12px Arial,sans-serif;cursor:pointer;box-shadow:0 3px 12px #0003}
+      #authEntry{display:none;position:fixed;top:42px;right:10px;z-index:3500;border:1px solid rgba(244,196,48,.55);border-radius:10px;padding:6px 11px;background:rgba(11,27,61,.92);color:#f4c430;font:bold 12px Arial,sans-serif;cursor:pointer;box-shadow:0 3px 12px #0003}
       #authOverlay{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72);direction:rtl;font-family:Arial,sans-serif}
       #authCard{width:min(420px,100%);max-height:90vh;overflow:auto;background:#102247;border:1px solid rgba(244,196,48,.5);border-radius:18px;padding:22px;color:#fff;box-shadow:0 18px 60px #0008}
       #authCard h2{margin:0 0 8px;color:#f4c430;font-size:21px}
@@ -27,7 +27,7 @@
       #authClose{float:left;background:transparent;color:#fff;font-size:22px;padding:0 5px}
       #authUserEmail{direction:ltr;text-align:left;overflow-wrap:anywhere;color:#f4c430}
       .auth-muted{color:#aebbd2!important;font-size:12px!important}
-      @media(max-width:600px){#authEntry{top:auto;bottom:40px;right:7px;padding:5px 8px;font-size:11px}#authCard{padding:18px}}
+      @media(max-width:600px){#authEntry{display:block;top:auto;bottom:40px;right:7px;padding:5px 8px;font-size:11px}#authCard{padding:18px}}
     `;
     document.head.appendChild(style);
 
