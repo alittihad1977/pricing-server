@@ -7,6 +7,9 @@ const crypto = require('crypto');
 
 const app = express();
 
+// Render runs behind one trusted proxy; use Express's sanitized client IP for auth rate limits.
+app.set('trust proxy', 1);
+
 app.use(cors({
     origin: '*',
     methods: ['GET', 'POST', 'OPTIONS'],
