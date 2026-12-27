@@ -35,7 +35,8 @@ if (!token) {
 }
 
 const bot = new TelegramBot(token, {
-    polling: true
+    // Preview instances must not poll with the production bot token.
+    polling: process.env.DISABLE_TELEGRAM_BOT !== 'true'
 });
 
 /* =====================================================
