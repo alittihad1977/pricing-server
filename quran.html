@@ -67,6 +67,12 @@ select,.control-btn,.search{min-width:0;border:1px solid rgba(245,217,141,.42);b
  .search-results{position:fixed;z-index:30;top:calc(env(safe-area-inset-top) + 62px);left:8px;right:8px;max-height:35dvh;overflow:auto;margin:0;padding:5px;border:1px solid rgba(245,217,141,.35);border-radius:10px;background:rgba(9,42,29,.98)}
 }
 
+/* Mobile: remove the divider strokes around the surah heading area only. */
+@media(max-width:520px){
+  #reader .page-ribbon{border-bottom:0 !important;}
+  #reader .surah-head{outline:0 !important;}
+}
+
 /* Mobile: remove only the heavy top edge of the Quran page frame. */
 @media(max-width:520px){
   #reader .mushaf-page{border-top:0 !important;}
