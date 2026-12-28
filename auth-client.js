@@ -71,8 +71,14 @@ profileHeaderPencilStyle.textContent=`
 #vProfile .fb-profile-main p{line-height:1.6}
 #vProfile .fb-profile-head .profile-view-edit{position:absolute;left:calc(50% - 72px);top:78px;width:32px;height:32px;min-height:32px;margin:0;padding:0!important;display:grid;place-items:center;border:2px solid #102247!important;border-radius:50%!important;background:#f4c430!important;color:#0b1b3d!important;font-size:17px!important;line-height:1!important;box-shadow:0 2px 8px #0005}
 #vProfile .fb-profile-actions{display:none!important}
+#vProfile .fb-profile-head{border-bottom:0!important;padding-bottom:8px!important}
+#vProfile .fb-intro-card{margin:0!important;padding:2px 22px 16px!important;border:0!important;border-bottom:1px solid rgba(244,196,48,.18)!important;border-radius:0!important;background:#102247!important;box-shadow:none!important;text-align:center}
+#vProfile .fb-intro-card h4{margin:0 0 6px!important;color:#f4c430!important;font-size:11px!important;font-weight:700!important;letter-spacing:.2px}
+#vProfile .fb-intro-card p{max-width:480px;margin:0 auto!important;color:#d5dfef!important;font-size:13px!important;line-height:1.8!important;text-align:center}
+#vProfile .fb-mini-facts{display:flex;justify-content:center;gap:8px;margin-top:10px!important;padding-top:10px!important;border-top:1px solid rgba(244,196,48,.14)!important}
+#vProfile .fb-mini-facts span{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1px solid rgba(244,196,48,.16);border-radius:20px;background:rgba(31,60,136,.38);color:#c4d1e5!important;font-size:11px}
+#vProfile .fb-mini-facts b{color:#fff!important;font-weight:700}
 }
-`;
 document.head.appendChild(profileHeaderPencilStyle);
 const entry=document.createElement('button');entry.id='authEntry';entry.type='button';entry.textContent='تسجيل الدخول';
 const menuItems=$('mobileMenuItems');if(menuItems)menuItems.appendChild(entry);else entry.style.display='none';
