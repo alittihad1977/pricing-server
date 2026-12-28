@@ -119,6 +119,9 @@ function buildPages(){
  pages=[...grouped.entries()].sort((a,b)=>a[0]-b[0]).map(([number,ayahs])=>({number,ayahs}));
  allAyahs=pages.flatMap(p=>p.ayahs);
 }
+function displaySurahName(name){
+ return String(name||"").replace(/^\\s*سُورَةُ\\s*/u,"").replace(/^\\s*سورة\\s*/u,"");
+}
 function renderPage(pageNumber,scrollToAyah,scrollToSurah){
  const page=pages.find(p=>p.number===Number(pageNumber));if(!page)return;
  currentPage=page.number;currentSurah=Number(scrollToSurah)||page.ayahs[0].surahNumber;currentAyah=Number(scrollToAyah)||page.ayahs[0].numberInSurah;
@@ -126,13 +129,12 @@ function renderPage(pageNumber,scrollToAyah,scrollToSurah){
  const sheet=document.createElement("article");sheet.className="mushaf-page page-enter";
  const ribbon=document.createElement("div");ribbon.className="page-ribbon";
  const first=page.ayahs[0];const left=document.createElement("span");left.textContent="الجزء "+(first.juz||"—");
- const right=document.createElement("span");right.textContent="سورة "+first.surahName;
+ const right=document.createElement("span");right.textContent="سورة "+displaySurahName(first.surahName);
  ribbon.append(left,right);sheet.appendChild(ribbon);
  const content=document.createElement("div");content.className="page-content";content.id="pageContent";
  page.ayahs.forEach(a=>{
   if(a.numberInSurah===1){
-   const heading=document.createElement("div");heading.className="surah-head";heading.textContent="سُورَةُ "+a.surahName;content.appendChild(heading);
-   if(a.surahNumber!==1&&a.surahNumber!==9){const b=document.createElement("div");b.className="bismillah";b.textContent="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";content.appendChild(b)}
+   const heading=document.createElement("div");heading.className="surah-head";heading.textContent="سُورَةُ "+displaySurahName(a.surahName);content.appendChild(heading);
   }
   const span=document.createElement("span");span.className="ayah";span.id="ayah-"+a.surahNumber+"-"+a.numberInSurah;span.textContent=a.text+" ";
   const marker=document.createElement("span");marker.className="ayah-number";marker.textContent=a.numberInSurah.toLocaleString("ar-EG");
