@@ -73,12 +73,12 @@ function getClientIp(req) {
 }
 
 async function sendVerificationEmail(email, code) {
-    const apiKey = String(process.env.BREVO_API_KEY || '').trim();
-    const from = String(process.env.EMAIL_FROM || '').trim();
+    const apiKey = String(process.env.RESEND_API_KEY || '').trim();
+    const from = String(process.env.EMAIL_FROM || 'noreply@alivizo.com').trim();
     const fromName = String(process.env.EMAIL_FROM_NAME || 'شركة الاتحاد').trim();
 
-    if (!apiKey || !from) {
-        throw new Error('Brevo API credentials or verified sender are not configured');
+    if (!apiKey) {
+        throw new Error('Resend API key is not configured');
     }
 
     const subject = 'رمز التحقق - لوحة التسعير';
@@ -91,19 +91,18 @@ async function sendVerificationEmail(email, code) {
         code + '</div><p>الرمز صالح لمدة 10 دقائق، ولا تشاركه مع أي شخص.</p>' +
         '<p style="color:#68738a;font-size:13px">إذا لم تطلب هذا الرمز، يمكنك تجاهل الرسالة.</p></div>';
 
-    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
-            'accept': 'application/json',
-            'api-key': apiKey,
+            'authorization': 'Bearer ' + apiKey,
             'content-type': 'application/json'
         },
         body: JSON.stringify({
-            sender: { name: fromName, email: from },
-            to: [{ email }],
+            from: fromName + ' <' + from + '>',
+            to: [email],
             subject,
-            textContent,
-            htmlContent
+            text: textContent,
+            html: htmlContent
         })
     });
 
@@ -111,8 +110,8 @@ async function sendVerificationEmail(email, code) {
     let result = {};
     try { result = raw ? JSON.parse(raw) : {}; } catch (_) {}
     if (!response.ok) {
-        const detail = result.message || result.code || ('HTTP ' + response.status);
-        throw new Error('Brevo email API failed: ' + detail);
+        const detail = result.message || result.name || ('HTTP ' + response.status);
+        throw new Error('Resend email API failed: ' + detail);
     }
 }
 
@@ -160,7 +159,7 @@ function installAuth(app) {
                 destinationEmail = found.rows[0]?.email || null;
             }
 
-            if (destinationEmail && (!process.env.BREVO_API_KEY || !process.env.EMAIL_FROM)) {
+            if (destinationEmail && !process.env.RESEND_API_KEY) {
                 return res.status(503).json({ success: false, error: 'خدمة إرسال البريد غير مهيأة حالياً.' });
             }
 
