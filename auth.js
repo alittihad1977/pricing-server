@@ -176,7 +176,7 @@ function installAuth(app) {
             }
             if (purpose === 'reset') {
                 const found = await pool.query('SELECT password_hash FROM auth_users WHERE email=$1 LIMIT 1', [destination]);
-                if (!found.rows.length || !found.rows[0].password_hash)
+                if (!found.rows.length)
                     return res.status(404).json({ success: false, error: 'لم نعثر على حساب بكلمة مرور بهذا البريد أو الرقم.' });
             } else {
                 const found = await pool.query('SELECT password_hash FROM auth_users WHERE email=$1 LIMIT 1', [destination]);
