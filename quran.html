@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3d">
+<title>القرآن الكريم | الاتحاد</title>
+<style>
+:root{color-scheme:dark;--navy:#0b1b3d;--gold:#f4c430;--muted:#aebbd2;--line:rgba(244,196,48,.25);--panel:rgba(20,40,77,.9)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,rgba(31,60,136,.38),transparent 48%),linear-gradient(180deg,#0b1b3d,#071329);color:#fff;font-family:Arial,sans-serif}
+.page{width:min(760px,100%);margin:auto;padding:14px 12px 34px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.back{color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12px;white-space:nowrap}
+.brand{flex:1;text-align:center}.brand strong{display:block;color:var(--gold);font-size:20px}.brand small{color:var(--muted);font-size:10px}
+.intro{text-align:center;margin:8px 0 15px}.intro h1{font-size:22px;margin:0 0 5px;color:var(--gold)}.intro p{margin:0;color:var(--muted);font-size:11px}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;margin-bottom:10px}
+select,.control-btn,.search{min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:#fff;padding:10px 9px;font:inherit;font-size:12px}
+.control-btn{color:var(--gold);cursor:pointer}
+.search{width:100%;margin-bottom:10px;outline:none}
+.tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+.tools-group{display:flex;gap:6px}.tools button{border:1px solid var(--line);border-radius:9px;background:rgba(244,196,48,.08);color:var(--gold);padding:7px 10px;font-size:12px}
+.status{padding:18px 12px;text-align:center;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:12px;line-height:1.8}
+.surah-head{text-align:center;padding:15px 10px;margin:10px 0 12px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,rgba(244,196,48,.12),rgba(20,40,77,.9))}
+.surah-name{font-size:22px;color:var(--gold);font-weight:bold}.surah-meta{font-size:11px;color:var(--muted);margin-top:5px}
+.bismillah{text-align:center;color:var(--gold);font-family:"Traditional Arabic","Noto Naskh Arabic",serif;font-size:25px;margin:15px 0 18px}
+.ayahs{padding:12px 13px 18px;border:1px solid rgba(244,196,48,.17);border-radius:14px;background:rgba(8,21,47,.58);line-height:2.35;text-align:justify}
+.ayah{display:inline;font-family:"Traditional Arabic","Noto Naskh Arabic",serif;font-size:25px;line-height:2.15;color:#fff}
+.ayah-number{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:27px;height:27px;margin:0 4px;border:1px solid rgba(244,196,48,.55);border-radius:50%;color:var(--gold);font:11px Arial,sans-serif}
+mark{background:rgba(244,196,48,.3);color:#fff;border-radius:3px}
+.empty{display:none}
+.bottom-actions{display:flex;gap:8px;margin:12px 0}.bottom-actions button{flex:1;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--gold);padding:11px 7px;font:inherit;font-size:12px}
+@media(max-width:430px){.page{padding-left:9px;padding-right:9px}.controls{grid-template-columns:minmax(0,1fr) auto auto}.ayah{font-size:23px}.surah-name{font-size:20px}}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="top"><a class="back" href="./asd.html">الرئيسية</a><div class="brand"><strong>الاتحاد</strong><small>شركة الاتحاد للصرافة والحوالات المالية</small></div></header>
+<section class="intro"><h1>📖 القرآن الكريم</h1><p>مصحف كامل بالرسم العثماني · احفظ موضع قراءتك وتابع من حيث وصلت</p></section>
+<div class="controls">
+<select id="surahSelect" aria-label="اختيار السورة" disabled><option>جاري تحميل القرآن...</option></select>
+<button class="control-btn" id="prevSurah" type="button" disabled>السابق</button>
+<button class="control-btn" id="nextSurah" type="button" disabled>التالي</button>
+</div>
+<input class="search" id="searchInput" type="search" placeholder="ابحث في آيات القرآن الكريم..." aria-label="البحث في الآيات">
+<div class="tools">
+<div class="tools-group"><button id="fontDown" type="button">A−</button><button id="fontUp" type="button">A+</button></div>
+<div class="tools-group"><button id="bookmarkButton" type="button">☆ حفظ موضع القراءة</button></div>
+</div>
+<div id="reader"><div class="status">جاري تحميل المصحف الشريف لأول مرة...</div></div>
+<div class="bottom-actions"><button id="resumeButton" type="button">متابعة آخر قراءة</button><button id="bookmarkGoButton" type="button">الذهاب للعلامة المحفوظة</button></div>
+<div id="readerStatus" class="status" role="status">يتم حفظ المصحف على جهازك بعد التحميل الأول لتتمكن من فتحه لاحقاً دون اتصال.</div>
+</main>
+<script>
+(function(){
+"use strict";
+const API="https://api.alquran.cloud/v1/quran/quran-uthmani";
+const CACHE_KEY="alittihad_quran_uthmani_v1";
+const LAST_KEY="alittihad_quran_last_read_v1";
+const BOOKMARK_KEY="alittihad_quran_bookmark_v1";
+const reader=document.getElementById("reader");
+const select=document.getElementById("surahSelect");
+const search=document.getElementById("searchInput");
+const status=document.getElementById("readerStatus");
+let surahs=[],current=1,fontSize=25,allAyahs=[];
+function safeParse(value){try{return JSON.parse(value)}catch(_){return null}}
+function setStatus(message){status.textContent=message}
+function getSaved(key){return safeParse(localStorage.getItem(key)||"null")}
+function savePosition(key,surah,ayah){localStorage.setItem(key,JSON.stringify({surah,ayah,at:Date.now()}))}
+function normalize(value){return String(value||"").normalize("NFD").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[إأآٱ]/g,"ا").replace(/ى/g,"ي").toLowerCase()}
+function buildSelect(){
+ select.replaceChildren();
+ surahs.forEach(s=>{const option=document.createElement("option");option.value=s.number;option.textContent=s.number+". "+s.name;select.appendChild(option)});
+ select.disabled=false;document.getElementById("prevSurah").disabled=false;document.getElementById("nextSurah").disabled=false;
+}
+function render(number,scrollToAyah){
+ const surah=surahs.find(s=>s.number===Number(number));if(!surah)return;
+ current=surah.number;select.value=String(current);
+ const area=document.createElement("section");
+ const head=document.createElement("div");head.className="surah-head";
+ const name=document.createElement("div");name.className="surah-name";name.textContent="سورة "+surah.name;
+ const meta=document.createElement("div");meta.className="surah-meta";meta.textContent=(surah.revelationType==="Meccan"?"مكية":"مدنية")+" · "+surah.numberOfAyahs+" آية";
+ head.append(name,meta);area.appendChild(head);
+ if(surah.number!==1&&surah.number!==9){const b=document.createElement("div");b.className="bismillah";b.textContent="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";area.appendChild(b)}
+ const text=document.createElement("div");text.className="ayahs";text.id="ayahs";
+ surah.ayahs.forEach(ayah=>{
+  const span=document.createElement("span");span.className="ayah";span.id="ayah-"+ayah.numberInSurah;span.textContent=ayah.text+" ";
+  const marker=document.createElement("span");marker.className="ayah-number";marker.textContent=ayah.numberInSurah;
+  text.append(span,marker,document.createTextNode(" "));
+ });
+ area.appendChild(text);reader.replaceChildren(area);
+ document.getElementById("bookmarkButton").textContent="☆ حفظ موضع القراءة";
+ if(scrollToAyah){requestAnimationFrame(()=>{const target=document.getElementById("ayah-"+scrollToAyah);if(target)target.scrollIntoView({behavior:"smooth",block:"center"})})}
+}
+function go(number){const n=Math.max(1,Math.min(114,Number(number)||1));render(n);savePosition(LAST_KEY,n,1);window.scrollTo({top:0,behavior:"smooth"})}
+function applyFont(){document.querySelectorAll(".ayah").forEach(el=>el.style.fontSize=fontSize+"px")}
+async function load(){
+ const cached=getSaved(CACHE_KEY);
+ if(cached&&Array.isArray(cached.surahs)&&cached.surahs.length===114){surahs=cached.surahs;setStatus("المصحف محفوظ على جهازك ويمكنك القراءة دون اتصال.");}
+ else{
+  try{
+   const response=await fetch(API,{cache:"force-cache"});if(!response.ok)throw Error("HTTP "+response.status);
+   const payload=await response.json();if(payload.code!==200||!payload.data?.surahs||payload.data.surahs.length!==114)throw Error("Invalid Quran payload");
+   surahs=payload.data.surahs;localStorage.setItem(CACHE_KEY,JSON.stringify({surahs}));
+   setStatus("تم تحميل المصحف كاملاً وحفظه على جهازك للقراءة دون اتصال.");
+  }catch(error){console.error("Quran load error",error);reader.innerHTML='<div class="status">تعذر تحميل المصحف حالياً. تأكد من اتصال الإنترنت ثم أعد فتح الصفحة.</div>';setStatus("لم يكتمل تحميل المصحف.");return}
+ }
+ buildSelect();allAyahs=surahs.flatMap(s=>s.ayahs.map(a=>({surah:s.number,ayah:a.numberInSurah,text:a.text})));
+ const last=getSaved(LAST_KEY);const start=last&&last.surah?last.surah:1;render(start,last&&last.ayah);
+}
+select.addEventListener("change",()=>go(select.value));
+document.getElementById("prevSurah").addEventListener("click",()=>go(current-1));
+document.getElementById("nextSurah").addEventListener("click",()=>go(current+1));
+document.getElementById("fontUp").addEventListener("click",()=>{fontSize=Math.min(38,fontSize+2);applyFont()});
+document.getElementById("fontDown").addEventListener("click",()=>{fontSize=Math.max(18,fontSize-2);applyFont()});
+document.getElementById("bookmarkButton").addEventListener("click",()=>{
+ const y=window.scrollY;let ayah=1;const nodes=document.querySelectorAll(".ayah");nodes.forEach((node,i)=>{if(node.getBoundingClientRect().top<window.innerHeight*.55)ayah=surahs[current-1].ayahs[i].numberInSurah});
+ savePosition(BOOKMARK_KEY,current,ayah);setStatus("تم حفظ موضع القراءة: سورة "+surahs[current-1].name+"، الآية "+ayah+".");
+});
+document.getElementById("resumeButton").addEventListener("click",()=>{const p=getSaved(LAST_KEY);if(p){render(p.surah,p.ayah);window.scrollTo({top:0,behavior:"smooth"});setStatus("آخر موضع قراءة محفوظ.");}else setStatus("لم يتم حفظ موضع قراءة بعد.")});
+document.getElementById("bookmarkGoButton").addEventListener("click",()=>{const p=getSaved(BOOKMARK_KEY);if(p){render(p.surah,p.ayah);setStatus("تم فتح العلامة المحفوظة.");}else setStatus("لا توجد علامة محفوظة بعد.")});
+let searchTimer;search.addEventListener("input",()=>{
+ clearTimeout(searchTimer);searchTimer=setTimeout(()=>{
+  const q=normalize(search.value.trim());if(!q)return;
+  const matches=allAyahs.filter(a=>normalize(a.text).includes(q)).slice(0,30);
+  if(!matches.length){setStatus("لم يتم العثور على آيات مطابقة.");return}
+  const first=matches[0];render(first.surah,first.ayah);setStatus("نتائج البحث: "+matches.length+" آية مطابقة ضمن أول 30 نتيجة. انتقل إلى السورة لعرض موضع النتيجة.");
+ },350);
+});
+window.addEventListener("scroll",()=>{
+ if(!surahs.length)return;
+ const visible=[...document.querySelectorAll(".ayah")].find(el=>el.getBoundingClientRect().bottom>0);
+ if(visible){const ayah=Number(visible.id.replace("ayah-",""));savePosition(LAST_KEY,current,ayah)}
+},{passive:true});
+load();
+})();
+</script>
+</body>
+</html>
