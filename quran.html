@@ -42,10 +42,21 @@ select,.control-btn,.search{min-width:0;border:1px solid rgba(245,217,141,.42);b
  .back{padding:5px 8px;font-size:10px;border-radius:7px}
  .brand strong{font-size:15px}.brand small{font-size:8px}
  .intro{margin:2px 0 6px}.intro h1{font-size:16px;margin:0}.intro p{display:none}
- .controls{grid-template-columns:minmax(0,1fr) auto auto;gap:4px;margin:0 0 5px}
- select,.control-btn{padding:7px 5px;font-size:10px;border-radius:7px}
- .control-btn{white-space:nowrap}
- .search{padding:7px 9px;font-size:11px;margin:0 0 4px;border-radius:7px}
+ .controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;margin:0}
+ .controls select,.controls .search{width:100%;min-width:0;padding:8px 7px;font-size:11px;border-radius:8px;margin:0}
+ .reader-toolbar{position:fixed;z-index:20;top:calc(env(safe-area-inset-top) + 8px);left:8px;right:8px;padding:7px;background:rgba(9,42,29,.96);border:1px solid rgba(245,217,141,.5);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28);opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .18s,transform .18s,visibility .18s}
+ .reader-toolbar.is-visible{opacity:1;visibility:visible;transform:translateY(0)}
+ .reader-toolbar .controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .search{padding:8px 7px;font-size:11px;margin:0;border-radius:8px}
+ .tools{margin:4px 0 0;justify-content:flex-end}
+ .tools-group button{padding:5px 8px;font-size:10px}
+ #reader{flex:1;min-height:0;display:flex}
+ #reader .mushaf-page{flex:1}
+ .mushaf-page{touch-action:pan-y;transform-origin:center center}
+ .mushaf-page.flip-next{animation:flipNext .24s ease-out}
+ .mushaf-page.flip-prev{animation:flipPrev .24s ease-out}
+ @keyframes flipNext{from{transform:perspective(900px) rotateY(-9deg);opacity:.65}to{transform:perspective(900px) rotateY(0);opacity:1}}
+ @keyframes flipPrev{from{transform:perspective(900px) rotateY(9deg);opacity:.65}to{transform:perspective(900px) rotateY(0);opacity:1}}
  .tools{gap:5px;margin:0 0 4px}
  .tools-group{gap:4px}.tools button{padding:5px 8px;font-size:10px;border-radius:7px}
  .mushaf-page{width:100%;height:calc(100dvh - 224px);min-height:410px;margin:3px 0 5px;padding:23px 13px 39px;border-width:4px;border-radius:4px;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 4px 15px rgba(0,0,0,.2),inset 0 0 0 2px #f7edcf}
@@ -74,19 +85,15 @@ select,.control-btn,.search{min-width:0;border:1px solid rgba(245,217,141,.42);b
 <main class="page">
 <header class="top"><a class="back" href="./asd.html">الرئيسية</a><div class="brand"><strong>الاتحاد</strong><small>شركة الاتحاد للصرافة والحوالات المالية</small></div></header>
 <section class="intro"><h1>📖 القرآن الكريم</h1><p>مصحف بالرسم العثماني · تصفّح صفحةً صفحة كما في المصحف الشريف</p></section>
+<div class="reader-toolbar" id="readerToolbar">
 <div class="controls">
 <select id="surahSelect" aria-label="اختيار السورة" disabled><option>جاري تحميل القرآن...</option></select>
-<button class="control-btn" id="prevPage" type="button" disabled>‹ الصفحة السابقة</button>
-<button class="control-btn" id="nextPage" type="button" disabled>الصفحة التالية ›</button>
+<input class="search" id="searchInput" type="search" placeholder="ابحث في آيات القرآن..." aria-label="البحث في الآيات">
 </div>
-<input class="search" id="searchInput" type="search" placeholder="ابحث في آيات القرآن الكريم..." aria-label="البحث في الآيات">
-<div class="tools">
-<div class="tools-group"><button id="fontDown" type="button">A−</button><button id="fontUp" type="button">A+</button></div>
-<div class="tools-group"><button id="bookmarkButton" type="button">☆ حفظ موضع القراءة</button></div>
+<div class="tools"><div class="tools-group"><button id="fontDown" type="button" aria-label="تصغير الخط">A−</button><button id="fontUp" type="button" aria-label="تكبير الخط">A+</button></div></div>
 </div>
 <div id="searchResults" class="search-results" hidden></div>
 <div id="reader"><div class="status">جاري تحميل المصحف الشريف لأول مرة...</div></div>
-<div class="bottom-actions"><button id="resumeButton" type="button">متابعة آخر قراءة</button><button id="bookmarkGoButton" type="button">الذهاب للعلامة المحفوظة</button></div>
 <div id="readerStatus" class="status" role="status">يتم حفظ المصحف على جهازك بعد التحميل الأول لتتمكن من فتحه لاحقاً دون اتصال.</div>
 </main>
 <script>
@@ -109,7 +116,7 @@ function normalize(value){return String(value||"").normalize("NFD").replace(/[\u
 function buildSelect(){
  select.replaceChildren();
  surahs.forEach(s=>{const option=document.createElement("option");option.value=s.number;option.textContent=s.number+". "+s.name;select.appendChild(option)});
- select.disabled=false;document.getElementById("prevPage").disabled=false;document.getElementById("nextPage").disabled=false;
+ select.disabled=false;
 }
 function buildPages(){
  const grouped=new Map();let fallback=0;
@@ -144,8 +151,9 @@ function renderPage(pageNumber,scrollToAyah,scrollToSurah){
  sheet.appendChild(content);
  const footer=document.createElement("div");footer.className="page-footer";footer.textContent=page.number.toLocaleString("ar-EG");sheet.appendChild(footer);
  reader.replaceChildren(sheet);
- document.getElementById("prevPage").disabled=pages.findIndex(p=>p.number===currentPage)<=0;
- document.getElementById("nextPage").disabled=pages.findIndex(p=>p.number===currentPage)>=pages.length-1;
+ if(window.__quranFlipDirection)sheet.classList.add(window.__quranFlipDirection);
+ window.__quranFlipDirection="";
+
  if(scrollToAyah){requestAnimationFrame(()=>{const target=document.getElementById("ayah-"+currentSurah+"-"+scrollToAyah);if(target)target.scrollIntoView({behavior:"smooth",block:"center"})})}
  savePosition(LAST_KEY,currentSurah,currentAyah,currentPage);
 }
@@ -174,13 +182,8 @@ async function load(){
  else if(last&&last.surah)goSurah(last.surah);else renderPage(pages[0].number);
 }
 select.addEventListener("change",()=>goSurah(select.value));
-document.getElementById("prevPage").addEventListener("click",()=>{const i=pages.findIndex(p=>p.number===currentPage);goPage(i-1)});
-document.getElementById("nextPage").addEventListener("click",()=>{const i=pages.findIndex(p=>p.number===currentPage);goPage(i+1)});
 document.getElementById("fontUp").addEventListener("click",()=>{fontSize=Math.min(38,fontSize+2);applyFont()});
 document.getElementById("fontDown").addEventListener("click",()=>{fontSize=Math.max(18,fontSize-2);applyFont()});
-document.getElementById("bookmarkButton").addEventListener("click",()=>{savePosition(BOOKMARK_KEY,currentSurah,currentAyah,currentPage);setStatus("تم حفظ موضع القراءة: سورة "+surahs[currentSurah-1].name+"، الآية "+currentAyah+".")});
-document.getElementById("resumeButton").addEventListener("click",()=>{const p=getSaved(LAST_KEY);if(p){if(p.page)renderPage(p.page,p.ayah,p.surah);else goSurah(p.surah);window.scrollTo({top:0,behavior:"smooth"});setStatus("آخر موضع قراءة محفوظ.")}else setStatus("لم يتم حفظ موضع قراءة بعد.")});
-document.getElementById("bookmarkGoButton").addEventListener("click",()=>{const p=getSaved(BOOKMARK_KEY);if(p){if(p.page)renderPage(p.page,p.ayah);else goSurah(p.surah);setStatus("تم فتح العلامة المحفوظة.")}else setStatus("لا توجد علامة محفوظة بعد.")});
 const resultsBox=document.getElementById("searchResults");let searchTimer;
 search.addEventListener("input",()=>{
  clearTimeout(searchTimer);searchTimer=setTimeout(()=>{
@@ -196,10 +199,38 @@ search.addEventListener("input",()=>{
   resultsBox.hidden=false;setStatus("عُثر على "+matches.length+" نتيجة (يُعرض أول 30 نتيجة). اضغط على النتيجة للانتقال إليها.");
  },350);
 });
+const toolbar=document.getElementById("readerToolbar");
+let toolbarTimer,swipeStartX=0,swipeStartY=0;
+function showToolbar(){
+ toolbar.classList.add("is-visible");clearTimeout(toolbarTimer);
+ toolbarTimer=setTimeout(()=>toolbar.classList.remove("is-visible"),5000);
+}
+function toggleToolbar(){if(toolbar.classList.contains("is-visible")){toolbar.classList.remove("is-visible");clearTimeout(toolbarTimer)}else showToolbar()}
 reader.addEventListener("click",event=>{
- const target=event.target.closest(".ayah");if(!target)return;
- const parts=target.id.split("-");currentSurah=Number(parts[1]);currentAyah=Number(parts[2]);savePosition(LAST_KEY,currentSurah,currentAyah,currentPage);
+ const target=event.target.closest(".ayah");
+ if(target){const parts=target.id.split("-");currentSurah=Number(parts[1]);currentAyah=Number(parts[2]);savePosition(LAST_KEY,currentSurah,currentAyah,currentPage);}
+ showToolbar();
 });
+reader.addEventListener("touchstart",event=>{
+ if(!event.touches||event.touches.length!==1)return;
+ swipeStartX=event.touches[0].clientX;swipeStartY=event.touches[0].clientY;
+},{passive:true});
+reader.addEventListener("touchend",event=>{
+ if(!event.changedTouches||event.changedTouches.length!==1)return;
+ const dx=event.changedTouches[0].clientX-swipeStartX;
+ const dy=event.changedTouches[0].clientY-swipeStartY;
+ if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.25)return;
+ const index=pages.findIndex(p=>p.number===currentPage);
+ const next=index+(dx<0?1:-1);
+ if(next<0||next>=pages.length)return;
+ window.__quranFlipDirection=dx<0?"flip-next":"flip-prev";
+ renderPage(pages[next].number);
+},{passive:true});
+toolbar.addEventListener("click",event=>event.stopPropagation());
+toolbar.addEventListener("input",()=>showToolbar());
+select.addEventListener("change",()=>{goSurah(select.value);toolbar.classList.remove("is-visible")});
+search.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();showToolbar()}});
+document.addEventListener("keydown",event=>{if(event.key==="Escape")toolbar.classList.remove("is-visible")});
 load();
 })();
 </script>
