@@ -89,9 +89,9 @@ function buildPages(){
  pages=[...grouped.entries()].sort((a,b)=>a[0]-b[0]).map(([number,ayahs])=>({number,ayahs}));
  allAyahs=pages.flatMap(p=>p.ayahs);
 }
-function renderPage(pageNumber,scrollToAyah){
+function renderPage(pageNumber,scrollToAyah,scrollToSurah){
  const page=pages.find(p=>p.number===Number(pageNumber));if(!page)return;
- currentPage=page.number;currentSurah=page.ayahs[0].surahNumber;currentAyah=page.ayahs[0].numberInSurah;
+ currentPage=page.number;currentSurah=Number(scrollToSurah)||page.ayahs[0].surahNumber;currentAyah=Number(scrollToAyah)||page.ayahs[0].numberInSurah;
  select.value=String(currentSurah);
  const sheet=document.createElement("article");sheet.className="mushaf-page page-enter";
  const ribbon=document.createElement("div");ribbon.className="page-ribbon";
@@ -137,7 +137,7 @@ async function load(){
  }
  buildPages();buildSelect();
  const last=getSaved(LAST_KEY);
- if(last&&last.page&&pages.some(p=>p.number===last.page))renderPage(last.page,last.ayah);
+ if(last&&last.page&&pages.some(p=>p.number===last.page))renderPage(last.page,last.ayah,last.surah);
  else if(last&&last.surah)goSurah(last.surah);else renderPage(pages[0].number);
 }
 select.addEventListener("change",()=>goSurah(select.value));
@@ -146,7 +146,7 @@ document.getElementById("nextPage").addEventListener("click",()=>{const i=pages.
 document.getElementById("fontUp").addEventListener("click",()=>{fontSize=Math.min(38,fontSize+2);applyFont()});
 document.getElementById("fontDown").addEventListener("click",()=>{fontSize=Math.max(18,fontSize-2);applyFont()});
 document.getElementById("bookmarkButton").addEventListener("click",()=>{savePosition(BOOKMARK_KEY,currentSurah,currentAyah,currentPage);setStatus("تم حفظ موضع القراءة: سورة "+surahs[currentSurah-1].name+"، الآية "+currentAyah+".")});
-document.getElementById("resumeButton").addEventListener("click",()=>{const p=getSaved(LAST_KEY);if(p){if(p.page)renderPage(p.page,p.ayah);else goSurah(p.surah);window.scrollTo({top:0,behavior:"smooth"});setStatus("آخر موضع قراءة محفوظ.")}else setStatus("لم يتم حفظ موضع قراءة بعد.")});
+document.getElementById("resumeButton").addEventListener("click",()=>{const p=getSaved(LAST_KEY);if(p){if(p.page)renderPage(p.page,p.ayah,p.surah);else goSurah(p.surah);window.scrollTo({top:0,behavior:"smooth"});setStatus("آخر موضع قراءة محفوظ.")}else setStatus("لم يتم حفظ موضع قراءة بعد.")});
 document.getElementById("bookmarkGoButton").addEventListener("click",()=>{const p=getSaved(BOOKMARK_KEY);if(p){if(p.page)renderPage(p.page,p.ayah);else goSurah(p.surah);setStatus("تم فتح العلامة المحفوظة.")}else setStatus("لا توجد علامة محفوظة بعد.")});
 const resultsBox=document.getElementById("searchResults");let searchTimer;
 search.addEventListener("input",()=>{
@@ -158,7 +158,7 @@ search.addEventListener("input",()=>{
    const button=document.createElement("button");button.type="button";button.className="search-result";
    const label=document.createElement("strong");label.textContent="سورة "+match.surahName+" · الآية "+match.numberInSurah;
    const excerpt=document.createElement("span");excerpt.textContent=match.text;
-   button.append(label,excerpt);button.addEventListener("click",()=>{search.value="";resultsBox.hidden=true;renderPage(match.page,match.numberInSurah);setStatus("تم الانتقال إلى الصفحة المطلوبة.")});resultsBox.appendChild(button);
+   button.append(label,excerpt);button.addEventListener("click",()=>{search.value="";resultsBox.hidden=true;renderPage(match.page,match.numberInSurah,match.surahNumber);setStatus("تم الانتقال إلى الصفحة المطلوبة.")});resultsBox.appendChild(button);
   });
   resultsBox.hidden=false;setStatus("عُثر على "+matches.length+" نتيجة (يُعرض أول 30 نتيجة). اضغط على النتيجة للانتقال إليها.");
  },350);
