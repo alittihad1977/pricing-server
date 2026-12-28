@@ -25,6 +25,7 @@ async function initializeDatabase() {
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS gender TEXT;' +
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS bio TEXT;' +
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS avatar_data TEXT;' +
+        'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS cover_data TEXT;' +
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS privacy JSONB NOT NULL DEFAULT \'{"displayName":"public","avatar":"public","age":"private","gender":"private","bio":"public","email":"private","phone":"private"}\'::jsonb;' +
         'CREATE TABLE IF NOT EXISTS auth_otp_challenges (' +
         'id UUID PRIMARY KEY, email TEXT, target_hash TEXT NOT NULL, code_hash TEXT NOT NULL, ' +
@@ -110,14 +111,14 @@ async function findSession(req) {
     const token = getBearer(req);
     if (!token) return null;
     const result = await pool.query(
-        'SELECT u.id, u.email, u.phone, u.display_name, u.age, u.gender, u.bio, u.avatar_data, u.privacy, u.created_at FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id ' +
+        'SELECT u.id, u.email, u.phone, u.display_name, u.age, u.gender, u.bio, u.avatar_data, u.cover_data, u.privacy, u.created_at FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id ' +
         'WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() LIMIT 1', [hash(token)]);
     if (!result.rows.length) return null;
     pool.query('UPDATE auth_sessions SET last_used_at=NOW() WHERE token_hash=$1', [hash(token)]).catch(() => {});
     return result.rows[0];
 }
 function publicUser(user) {
-    return { id: user.id, email: user.email, phone: user.phone || '', displayName: user.display_name || '', age: user.age == null ? '' : user.age, gender: user.gender || '', bio: user.bio || '', avatarData: user.avatar_data || '', privacy: user.privacy && typeof user.privacy === 'object' ? user.privacy : { ...DEFAULT_PROFILE_PRIVACY }, createdAt: user.created_at };
+    return { id: user.id, email: user.email, phone: user.phone || '', displayName: user.display_name || '', age: user.age == null ? '' : user.age, gender: user.gender || '', bio: user.bio || '', avatarData: user.avatar_data || '', coverData: user.cover_data || '', privacy: user.privacy && typeof user.privacy === 'object' ? user.privacy : { ...DEFAULT_PROFILE_PRIVACY }, createdAt: user.created_at };
 }
 async function createSession(client, userId) {
     const token = crypto.randomBytes(32).toString('hex');
@@ -313,7 +314,17 @@ function installAuth(app) {
             if (rawAge && (!Number.isInteger(age) || age < 13 || age > 120)) return res.status(400).json({ success: false, error: 'العمر يجب أن يكون بين 13 و120 سنة.' });
             const gender = String(req.body?.gender || '');
             if (gender && !['male', 'female', 'prefer_not_say'].includes(gender)) return res.status(400).json({ success: false, error: 'اختر قيمة صحيحة للجنس.' });
-            let avatarData;
+            let avatarData, coverData;
+            if (Object.prototype.hasOwnProperty.call(req.body || {}, 'coverData')) {
+                coverData = String(req.body.coverData || '');
+                if (coverData) {
+                    const match = coverData.match(/^data:image\\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/i);
+                    if (!match) return res.status(400).json({ success: false, error: 'صورة الغلاف يجب أن تكون JPG أو PNG أو WEBP.' });
+                    const bytes = Buffer.from(match[2], 'base64');
+                    if (!bytes.length || bytes.length > 350 * 1024) return res.status(413).json({ success: false, error: 'حجم صورة الغلاف كبير. اختر صورة أصغر.' });
+                    coverData = 'data:image/' + match[1].toLowerCase() + ';base64,' + bytes.toString('base64');
+                }
+            }
             if (Object.prototype.hasOwnProperty.call(req.body || {}, 'avatarData')) {
                 avatarData = String(req.body.avatarData || '');
                 if (avatarData) {
@@ -326,9 +337,9 @@ function installAuth(app) {
             }
             const result = await pool.query(
                 'UPDATE auth_users SET phone=$1,display_name=$2,age=$3,gender=$4,bio=$5,' +
-                'avatar_data=COALESCE($6,avatar_data),privacy=$7::jsonb,updated_at=NOW() WHERE id=$8 ' +
-                'RETURNING id,email,phone,display_name,age,gender,bio,avatar_data,privacy,created_at',
-                [phone, displayName || null, age, gender || null, bio || null, avatarData === undefined ? null : (avatarData || null), JSON.stringify(privacy), user.id]
+                'avatar_data=COALESCE($6,avatar_data),cover_data=COALESCE($7,cover_data),privacy=$8::jsonb,updated_at=NOW() WHERE id=$9 ' +
+                'RETURNING id,email,phone,display_name,age,gender,bio,avatar_data,cover_data,privacy,created_at',
+                [phone, displayName || null, age, gender || null, bio || null, avatarData === undefined ? null : (avatarData || null), coverData === undefined ? null : (coverData || null), JSON.stringify(privacy), user.id]
             );
             return res.json({ success: true, user: publicUser(result.rows[0]) });
         } catch (error) {
