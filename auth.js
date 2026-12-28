@@ -304,8 +304,11 @@ function installAuth(app) {
             const oldPassword = String(req.body?.oldPassword || ''), newPassword = String(req.body?.newPassword || '');
             if (!validPassword(newPassword)) return res.status(400).json({ success: false, error: 'كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.' });
             const found = await pool.query('SELECT password_hash FROM auth_users WHERE id=$1', [user.id]);
-            if (!found.rows[0] || !(await verifyPassword(oldPassword, found.rows[0].password_hash)))
+            if (!found.rows[0]) return res.status(404).json({ success: false, error: 'الحساب غير موجود.' });
+            if (found.rows[0].password_hash && !(await verifyPassword(oldPassword, found.rows[0].password_hash)))
                 return res.status(400).json({ success: false, error: 'كلمة المرور الحالية غير صحيحة.' });
+            if (!found.rows[0].password_hash && oldPassword)
+                return res.status(400).json({ success: false, error: 'اترك خانة كلمة المرور الحالية فارغة لأنها أول مرة.' });
             const encoded = await passwordHash(newPassword);
             await pool.query('UPDATE auth_users SET password_hash=$1,updated_at=NOW() WHERE id=$2', [encoded, user.id]);
             return res.json({ success: true });
