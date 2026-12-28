@@ -79,6 +79,7 @@ profileHeaderPencilStyle.textContent=`
 #vProfile .fb-mini-facts span{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1px solid rgba(244,196,48,.16);border-radius:20px;background:rgba(31,60,136,.38);color:#c4d1e5!important;font-size:11px}
 #vProfile .fb-mini-facts b{color:#fff!important;font-weight:700}
 }
+`;
 document.head.appendChild(profileHeaderPencilStyle);
 const entry=document.createElement('button');entry.id='authEntry';entry.type='button';entry.textContent='تسجيل الدخول';
 const menuItems=$('mobileMenuItems');if(menuItems)menuItems.appendChild(entry);else entry.style.display='none';
