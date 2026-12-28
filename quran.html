@@ -124,9 +124,9 @@ function buildPages(){
 }
 function displaySurahName(name){
  let value=String(name||"").trim();
- for(const prefix of ["سُورَةُ","سورة"]){
-  if(value.startsWith(prefix)){value=value.slice(prefix.length).trim();break;}
- }
+ const first=value.split(/\s+/u)[0]||"";
+ const normalized=first.replace(/[\u064B-\u065F\u0670\u0640]/gu,"");
+ if(normalized==="سورة")value=value.slice(first.length).trim();
  return value;
 }
 function renderPage(pageNumber,scrollToAyah,scrollToSurah){
