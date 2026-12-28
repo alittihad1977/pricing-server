@@ -9,6 +9,8 @@ const pool = process.env.DATABASE_URL ? new Pool({
     connectionTimeoutMillis: 10000
 }) : null;
 const OTP_SECRET = String(process.env.AUTH_OTP_SECRET || '');
+const DEFAULT_PROFILE_PRIVACY = Object.freeze({ displayName: 'public', avatar: 'public', age: 'private', gender: 'private', bio: 'public', email: 'private', phone: 'private' });
+const PROFILE_PRIVACY_FIELDS = Object.keys(DEFAULT_PROFILE_PRIVACY);
 let dbReady = null;
 
 async function initializeDatabase() {
@@ -23,6 +25,7 @@ async function initializeDatabase() {
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS gender TEXT;' +
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS bio TEXT;' +
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS avatar_data TEXT;' +
+        'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS privacy JSONB NOT NULL DEFAULT \'{"displayName":"public","avatar":"public","age":"private","gender":"private","bio":"public","email":"private","phone":"private"}\'::jsonb;' +
         'CREATE TABLE IF NOT EXISTS auth_otp_challenges (' +
         'id UUID PRIMARY KEY, email TEXT, target_hash TEXT NOT NULL, code_hash TEXT NOT NULL, ' +
         'request_ip TEXT NOT NULL DEFAULT \'\', attempts INTEGER NOT NULL DEFAULT 0, ' +
@@ -107,14 +110,14 @@ async function findSession(req) {
     const token = getBearer(req);
     if (!token) return null;
     const result = await pool.query(
-        'SELECT u.id, u.email, u.phone, u.display_name, u.age, u.gender, u.bio, u.avatar_data, u.created_at FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id ' +
+        'SELECT u.id, u.email, u.phone, u.display_name, u.age, u.gender, u.bio, u.avatar_data, u.privacy, u.created_at FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id ' +
         'WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() LIMIT 1', [hash(token)]);
     if (!result.rows.length) return null;
     pool.query('UPDATE auth_sessions SET last_used_at=NOW() WHERE token_hash=$1', [hash(token)]).catch(() => {});
     return result.rows[0];
 }
 function publicUser(user) {
-    return { id: user.id, email: user.email, phone: user.phone || '', displayName: user.display_name || '', age: user.age == null ? '' : user.age, gender: user.gender || '', bio: user.bio || '', avatarData: user.avatar_data || '', createdAt: user.created_at };
+    return { id: user.id, email: user.email, phone: user.phone || '', displayName: user.display_name || '', age: user.age == null ? '' : user.age, gender: user.gender || '', bio: user.bio || '', avatarData: user.avatar_data || '', privacy: user.privacy && typeof user.privacy === 'object' ? user.privacy : { ...DEFAULT_PROFILE_PRIVACY }, createdAt: user.created_at };
 }
 async function createSession(client, userId) {
     const token = crypto.randomBytes(32).toString('hex');
@@ -290,6 +293,18 @@ function installAuth(app) {
             await ensureDatabase();
             const user = await findSession(req);
             if (!user) return res.status(401).json({ success: false, error: 'انتهت الجلسة. سجّل الدخول مجدداً.' });
+            let privacy = user.privacy && typeof user.privacy === 'object' ? user.privacy : { ...DEFAULT_PROFILE_PRIVACY };
+            if (Object.prototype.hasOwnProperty.call(req.body || {}, 'privacy')) {
+                const incoming = req.body.privacy;
+                if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming))
+                    return res.status(400).json({ success: false, error: 'إعدادات الخصوصية غير صالحة.' });
+                const allowed = ['public', 'friends', 'private'];
+                for (const field of PROFILE_PRIVACY_FIELDS) {
+                    if (!allowed.includes(incoming[field]))
+                        return res.status(400).json({ success: false, error: 'اختر خصوصية صحيحة لكل معلومة.' });
+                }
+                privacy = Object.fromEntries(PROFILE_PRIVACY_FIELDS.map(field => [field, incoming[field]]));
+            }
             const rawPhone = String(req.body?.phone || '').trim(), phone = rawPhone ? normalizePhone(rawPhone) : null;
             if (rawPhone && !phone) return res.status(400).json({ success: false, error: 'اكتب رقم الهاتف بالصيغة الدولية مثل +963 أو +90.' });
             const displayName = String(req.body?.displayName || '').trim().slice(0, 50);
@@ -311,9 +326,9 @@ function installAuth(app) {
             }
             const result = await pool.query(
                 'UPDATE auth_users SET phone=$1,display_name=$2,age=$3,gender=$4,bio=$5,' +
-                'avatar_data=COALESCE($6,avatar_data),updated_at=NOW() WHERE id=$7 ' +
-                'RETURNING id,email,phone,display_name,age,gender,bio,avatar_data,created_at',
-                [phone, displayName || null, age, gender || null, bio || null, avatarData === undefined ? null : (avatarData || null), user.id]
+                'avatar_data=COALESCE($6,avatar_data),privacy=$7::jsonb,updated_at=NOW() WHERE id=$8 ' +
+                'RETURNING id,email,phone,display_name,age,gender,bio,avatar_data,privacy,created_at',
+                [phone, displayName || null, age, gender || null, bio || null, avatarData === undefined ? null : (avatarData || null), JSON.stringify(privacy), user.id]
             );
             return res.json({ success: true, user: publicUser(result.rows[0]) });
         } catch (error) {
