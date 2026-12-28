@@ -20,7 +20,7 @@ select,.control-btn,.search{min-width:0;border:1px solid var(--line);border-radi
 .search{width:100%;margin-bottom:10px;outline:none}
 .tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
 .tools-group{display:flex;gap:6px}.tools button{border:1px solid var(--line);border-radius:9px;background:rgba(244,196,48,.08);color:var(--gold);padding:7px 10px;font-size:12px}
-.status{padding:18px 12px;text-align:center;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:12px;line-height:1.8}
+.search-results{display:flex;flex-direction:column;gap:7px;margin:0 0 12px}.search-result{width:100%;text-align:right;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:#fff;font:inherit;font-size:13px;line-height:1.8}.search-result strong{display:block;color:var(--gold);font-size:11px;margin-bottom:3px}.status{padding:18px 12px;text-align:center;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:12px;line-height:1.8}
 .surah-head{text-align:center;padding:15px 10px;margin:10px 0 12px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,rgba(244,196,48,.12),rgba(20,40,77,.9))}
 .surah-name{font-size:22px;color:var(--gold);font-weight:bold}.surah-meta{font-size:11px;color:var(--muted);margin-top:5px}
 .bismillah{text-align:center;color:var(--gold);font-family:"Traditional Arabic","Noto Naskh Arabic",serif;font-size:25px;margin:15px 0 18px}
@@ -47,6 +47,7 @@ mark{background:rgba(244,196,48,.3);color:#fff;border-radius:3px}
 <div class="tools-group"><button id="fontDown" type="button">A−</button><button id="fontUp" type="button">A+</button></div>
 <div class="tools-group"><button id="bookmarkButton" type="button">☆ حفظ موضع القراءة</button></div>
 </div>
+<div id="searchResults" hidden></div>
 <div id="reader"><div class="status">جاري تحميل المصحف الشريف لأول مرة...</div></div>
 <div class="bottom-actions"><button id="resumeButton" type="button">متابعة آخر قراءة</button><button id="bookmarkGoButton" type="button">الذهاب للعلامة المحفوظة</button></div>
 <div id="readerStatus" class="status" role="status">يتم حفظ المصحف على جهازك بعد التحميل الأول لتتمكن من فتحه لاحقاً دون اتصال.</div>
@@ -119,12 +120,21 @@ document.getElementById("bookmarkButton").addEventListener("click",()=>{
 });
 document.getElementById("resumeButton").addEventListener("click",()=>{const p=getSaved(LAST_KEY);if(p){render(p.surah,p.ayah);window.scrollTo({top:0,behavior:"smooth"});setStatus("آخر موضع قراءة محفوظ.");}else setStatus("لم يتم حفظ موضع قراءة بعد.")});
 document.getElementById("bookmarkGoButton").addEventListener("click",()=>{const p=getSaved(BOOKMARK_KEY);if(p){render(p.surah,p.ayah);setStatus("تم فتح العلامة المحفوظة.");}else setStatus("لا توجد علامة محفوظة بعد.")});
+const resultsBox=document.getElementById("searchResults");
 let searchTimer;search.addEventListener("input",()=>{
  clearTimeout(searchTimer);searchTimer=setTimeout(()=>{
-  const q=normalize(search.value.trim());if(!q)return;
+  const q=normalize(search.value.trim());resultsBox.replaceChildren();resultsBox.hidden=true;
+  if(!q)return;
   const matches=allAyahs.filter(a=>normalize(a.text).includes(q)).slice(0,30);
   if(!matches.length){setStatus("لم يتم العثور على آيات مطابقة.");return}
-  const first=matches[0];render(first.surah,first.ayah);setStatus("نتائج البحث: "+matches.length+" آية مطابقة ضمن أول 30 نتيجة. انتقل إلى السورة لعرض موضع النتيجة.");
+  matches.forEach(match=>{
+   const button=document.createElement("button");button.type="button";button.className="search-result";
+   const label=document.createElement("strong");label.textContent="سورة "+surahs[match.surah-1].name+" · الآية "+match.ayah;
+   const excerpt=document.createElement("span");excerpt.textContent=match.text;
+   button.append(label,excerpt);button.addEventListener("click",()=>{search.value="";resultsBox.hidden=true;render(match.surah,match.ayah);setStatus("تم الانتقال إلى موضع الآية.");});
+   resultsBox.appendChild(button);
+  });
+  resultsBox.hidden=false;setStatus("عُثر على "+matches.length+" نتيجة (يُعرض أول 30 نتيجة). اضغط على النتيجة للانتقال إليها.");
  },350);
 });
 window.addEventListener("scroll",()=>{
