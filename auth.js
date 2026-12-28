@@ -321,7 +321,7 @@ function installAuth(app) {
                     const match = coverData.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/i);
                     if (!match) return res.status(400).json({ success: false, error: 'صورة الغلاف يجب أن تكون JPG أو PNG أو WEBP.' });
                     const bytes = Buffer.from(match[2], 'base64');
-                    if (!bytes.length || bytes.length > 350 * 1024) return res.status(413).json({ success: false, error: 'حجم صورة الغلاف كبير. اختر صورة أصغر.' });
+                    if (!bytes.length || bytes.length > 1200 * 1024) return res.status(413).json({ success: false, error: 'حجم صورة الغلاف كبير. اختر صورة أصغر.' });
                     coverData = 'data:image/' + match[1].toLowerCase() + ';base64,' + bytes.toString('base64');
                 }
             }
