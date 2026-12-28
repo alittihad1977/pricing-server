@@ -67,21 +67,27 @@ select,.control-btn,.search{min-width:0;border:1px solid rgba(245,217,141,.42);b
  .search-results{position:fixed;z-index:30;top:calc(env(safe-area-inset-top) + 62px);left:8px;right:8px;max-height:35dvh;overflow:auto;margin:0;padding:5px;border:1px solid rgba(245,217,141,.35);border-radius:10px;background:rgba(9,42,29,.98)}
 }
 
-/* Mobile: keep the Quran page itself as the frame; lower only its top edge. */
+/* Mobile: the Quran text sits inside a real frame whose top edge begins below the info ribbon. */
 @media(max-width:520px){
   #reader .mushaf-page{
-    padding-top:0 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    padding:0 14px 40px !important;
     border:0 !important;
-    border-left:4px double #b58a3b !important;
-    border-right:4px double #b58a3b !important;
-    border-bottom:4px double #b58a3b !important;
-    border-top:0 !important;
-    box-shadow:
-      inset 0 98px 0 -96px #b58a3b,
-      inset 0 103px 0 -101px #b58a3b !important;
+    box-shadow:none !important;
   }
   #reader .mushaf-page:before{display:none !important;}
+  #reader .mushaf-frame{
+    position:relative;
+    flex:1 0 auto;
+    min-height:calc(100% - 24px);
+    width:100%;
+    padding:12px 8px 42px;
+    border:4px double #b58a3b;
+    box-sizing:border-box;
+  }
   #reader .page-content{margin-top:12px !important;}
+  #reader .page-footer{bottom:10px;}
 }
 </style>
 </head>
@@ -149,6 +155,7 @@ function renderPage(pageNumber,scrollToAyah,scrollToSurah){
  const first=page.ayahs[0];const left=document.createElement("span");left.textContent="الجزء "+(first.juz||"—");
  const right=document.createElement("span");right.textContent="سورة "+displaySurahName(first.surahName);
  ribbon.append(left,right);sheet.appendChild(ribbon);
+ const frame=document.createElement("div");frame.className="mushaf-frame";sheet.appendChild(frame);
  const content=document.createElement("div");content.className="page-content";content.id="pageContent";
  page.ayahs.forEach(a=>{
   if(a.numberInSurah===1){
@@ -158,8 +165,8 @@ function renderPage(pageNumber,scrollToAyah,scrollToSurah){
   const marker=document.createElement("span");marker.className="ayah-number";marker.textContent=a.numberInSurah.toLocaleString("ar-EG");
   content.append(span,marker,document.createTextNode(" "));
  });
- sheet.appendChild(content);
- const footer=document.createElement("div");footer.className="page-footer";footer.textContent=page.number.toLocaleString("ar-EG");sheet.appendChild(footer);
+ frame.appendChild(content);
+ const footer=document.createElement("div");footer.className="page-footer";footer.textContent=page.number.toLocaleString("ar-EG");frame.appendChild(footer);
  reader.replaceChildren(sheet);
  if(window.__quranFlipDirection)sheet.classList.add(window.__quranFlipDirection);
  window.__quranFlipDirection="";
