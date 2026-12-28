@@ -123,7 +123,11 @@ function buildPages(){
  allAyahs=pages.flatMap(p=>p.ayahs);
 }
 function displaySurahName(name){
- return String(name||"").replace(/^\\s*سُورَةُ\\s*/u,"").replace(/^\\s*سورة\\s*/u,"");
+ let value=String(name||"").trim();
+ for(const prefix of ["سُورَةُ","سورة"]){
+  if(value.startsWith(prefix)){value=value.slice(prefix.length).trim();break;}
+ }
+ return value;
 }
 function renderPage(pageNumber,scrollToAyah,scrollToSurah){
  const page=pages.find(p=>p.number===Number(pageNumber));if(!page)return;
