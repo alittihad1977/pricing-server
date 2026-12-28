@@ -31,7 +31,7 @@ pricingBoardPalette.textContent=`
 #authCard .auth-primary{background:linear-gradient(100deg,#f4c430,#e5b51f)!important;color:#0b1b3d!important}
 #authCard .auth-secondary{background:linear-gradient(100deg,#1f3c88,#0d6efd)!important;color:#fff!important}
 #vProfile,#vProfile #displayPanel{background:#0b1b3d!important;color:#fff!important}
-#vProfile .fb-cover-art{background:linear-gradient(180deg,rgba(7,20,43,.04),rgba(7,20,43,.68)),radial-gradient(circle at 78% 24%,rgba(244,196,48,.34),transparent 24%),linear-gradient(125deg,#1f3c88 0%,#102247 58%,#0b1b3d 100%)!important;color:#fff!important}
+#vProfile .fb-cover-art{background-color:#102247!important;color:#fff!important}
 #vProfile .fb-profile-head,#vProfile .fb-profile-actions,#vProfile .fb-tabs{background:#102247!important;border-color:rgba(244,196,48,.2)!important}
 #vProfile .fb-avatar-wrap{background:#0b1b3d!important;border:2px solid #f4c430!important;box-shadow:0 2px 12px rgba(0,0,0,.35)!important}
 #vProfile .fb-avatar-wrap img{background:#102247!important}
