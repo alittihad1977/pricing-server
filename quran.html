@@ -83,9 +83,13 @@ select,.control-btn,.search{min-width:0;border:1px solid rgba(245,217,141,.42);b
   #reader .page-content{margin-top:12px !important;}
 }
 
-/* Mobile: undo the previous frame offset. */
+/* Mobile: start the decorative Quran frame at the horizontal divider. */
 @media(max-width:520px){
-  #reader{padding-top:0 !important;box-sizing:border-box;}
+  #reader .mushaf-page{border:0 !important;}
+  #reader .mushaf-page:before{
+    inset:12px 0 0 !important;
+    border:4px double #b58a3b !important;
+  }
 }
 </style>
 </head>
