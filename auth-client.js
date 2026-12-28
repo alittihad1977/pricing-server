@@ -1,254 +1,58 @@
-(function () {
-    'use strict';
-
-    const API = 'https://pricing-server-yjam.onrender.com';
-    const TOKEN_KEY = 'alittihad_auth_session';
-    let token = localStorage.getItem(TOKEN_KEY) || '';
-    let currentUser = null;
-    let challengeId = '';
-
-    const style = document.createElement('style');
-    style.textContent = `
-      #authEntry{display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;border:1px solid rgba(244,196,48,.55);border-radius:8px;padding:8px 10px;background:rgba(244,196,48,.12);color:#f4c430;font:bold 13px Arial,sans-serif;cursor:pointer}
-      #authOverlay{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72);direction:rtl;font-family:Arial,sans-serif}
-      #authCard{width:min(420px,100%);max-height:90vh;overflow:auto;background:#102247;border:1px solid rgba(244,196,48,.5);border-radius:18px;padding:22px;color:#fff;box-shadow:0 18px 60px #0008}
-      #authCard h2{margin:0 0 8px;color:#f4c430;font-size:21px}
-      #authCard p{font-size:13px;line-height:1.7;color:#d6deed}
-      #authCard label{display:block;margin:13px 0 6px;font-size:13px;font-weight:bold}
-      #authCard input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #657493;border-radius:9px;background:#091a38;color:#fff;font-size:16px;outline:none}
-      #authCard input:focus{border-color:#f4c430}
-      #authCard button{border:0;border-radius:9px;padding:11px 14px;font-size:14px;font-weight:bold;cursor:pointer}
-      #authCard button:disabled{opacity:.55;cursor:wait}
-      .auth-primary{width:100%;margin-top:15px;background:#f4c430;color:#102247}
-      .auth-secondary{background:rgba(255,255,255,.1);color:#fff}
-      .auth-row{display:flex;gap:8px;margin-top:12px}
-      .auth-row button{flex:1}
-      #authMessage{min-height:22px;margin:10px 0 0;color:#f4c430;font-size:13px;line-height:1.6}
-      #authClose{float:left;background:transparent;color:#fff;font-size:22px;padding:0 5px}
-      #authUserEmail{direction:ltr;text-align:left;overflow-wrap:anywhere;color:#f4c430}
-      .auth-muted{color:#aebbd2!important;font-size:12px!important}
-      @media(max-width:600px){#authCard{padding:18px}}
-    `;
-    document.head.appendChild(style);
-
-    const entry = document.createElement('button');
-    entry.id = 'authEntry';
-    entry.type = 'button';
-    entry.textContent = 'تسجيل الدخول';
-    const menuItems = document.getElementById('mobileMenuItems');
-    if (menuItems) menuItems.appendChild(entry);
-    else entry.style.display = 'none';
-
-    const overlay = document.createElement('div');
-    overlay.id = 'authOverlay';
-    overlay.innerHTML = `
-      <div id="authCard" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-        <button id="authClose" type="button" aria-label="إغلاق">×</button>
-        <h2 id="authTitle">حساب لوحة التسعير</h2>
-        <p>التسجيل اختياري، ويمكنك متابعة استخدام اللوحة دون إنشاء حساب.</p>
-        <section id="authIdentifierView">
-          <label for="authIdentifier">البريد الإلكتروني أو رقم الهاتف</label>
-          <input id="authIdentifier" type="text" autocomplete="username" placeholder="name@example.com أو +963..." maxlength="254">
-          <p class="auth-muted">سنرسل رمز التحقق إلى بريدك الإلكتروني. عند استخدام رقم الهاتف، يصل الرمز إلى البريد المرتبط بحسابك.</p>
-          <button class="auth-primary" id="authSendCode" type="button">إرسال رمز التحقق</button>
-        </section>
-        <section id="authCodeView" hidden>
-          <p>أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى بريدك الإلكتروني.</p>
-          <label for="authCode">رمز التحقق</label>
-          <input id="authCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
-          <button class="auth-primary" id="authVerifyCode" type="button">تأكيد الرمز</button>
-          <div class="auth-row">
-            <button class="auth-secondary" id="authResend" type="button">إعادة إرسال الرمز</button>
-            <button class="auth-secondary" id="authBack" type="button">رجوع</button>
-          </div>
-        </section>
-        <section id="authProfileView" hidden>
-          <p>تم تسجيل الدخول بنجاح. يمكنك إضافة رقم هاتفك لتسهيل تسجيل الدخول لاحقاً.</p>
-          <label>البريد المرتبط بالحساب</label>
-          <div id="authUserEmail"></div>
-          <label for="authPhone">رقم الهاتف (اختياري)</label>
-          <input id="authPhone" type="tel" autocomplete="tel" placeholder="+963... أو +90...">
-          <p class="auth-muted">اكتب الرقم بالصيغة الدولية مع مفتاح الدولة.</p>
-          <button class="auth-primary" id="authSaveProfile" type="button">حفظ الملف الشخصي</button>
-          <div class="auth-row">
-            <button class="auth-secondary" id="authSkipProfile" type="button">لاحقاً</button>
-            <button class="auth-secondary" id="authLogout" type="button">تسجيل الخروج</button>
-          </div>
-        </section>
-        <div id="authMessage" role="status" aria-live="polite"></div>
-      </div>
-    `;
-    document.body.appendChild(overlay);
-
-    const $ = id => document.getElementById(id);
-    const views = {
-        identifier: $('authIdentifierView'),
-        code: $('authCodeView'),
-        profile: $('authProfileView')
-    };
-
-    function message(text, isError) {
-        $('authMessage').textContent = text || '';
-        $('authMessage').style.color = isError ? '#ff9b8f' : '#f4c430';
-    }
-
-    function setView(name) {
-        Object.keys(views).forEach(key => { views[key].hidden = key !== name; });
-        message('');
-    }
-
-    function openModal(view) {
-        overlay.style.display = 'flex';
-        setView(view || (token && currentUser ? 'profile' : 'identifier'));
-        if (view === 'identifier' || (!token && !view)) $('authIdentifier').focus();
-    }
-
-    function closeModal() {
-        overlay.style.display = 'none';
-        message('');
-    }
-
-    async function api(path, options) {
-        const config = Object.assign({ method: 'GET', headers: {} }, options || {});
-        config.headers = Object.assign({ 'Content-Type': 'application/json' }, config.headers);
-        if (token) config.headers.Authorization = 'Bearer ' + token;
-        const response = await fetch(API + path, config);
-        let data = {};
-        try { data = await response.json(); } catch (_) {}
-        if (!response.ok) {
-            if (response.status === 401) {
-                token = '';
-                currentUser = null;
-                localStorage.removeItem(TOKEN_KEY);
-                updateEntry();
-            }
-            throw new Error(data.error || 'تعذر إكمال الطلب.');
-        }
-        return data;
-    }
-
-    function updateEntry() {
-        entry.textContent = token && currentUser ? 'حسابي' : 'تسجيل الدخول';
-    }
-
-    async function loadProfile() {
-        if (!token) return false;
-        try {
-            const data = await api('/auth/me');
-            currentUser = data.user;
-            updateEntry();
-            return true;
-        } catch (_) {
-            token = '';
-            currentUser = null;
-            localStorage.removeItem(TOKEN_KEY);
-            updateEntry();
-            return false;
-        }
-    }
-
-    async function sendCode() {
-        const identifier = $('authIdentifier').value.trim();
-        if (!identifier) return message('أدخل البريد الإلكتروني أو رقم الهاتف أولاً.', true);
-        const button = $('authSendCode');
-        button.disabled = true;
-        message('جارٍ إرسال رمز التحقق...');
-        try {
-            const data = await api('/auth/request-code', {
-                method: 'POST',
-                body: JSON.stringify({ identifier })
-            });
-            challengeId = data.challengeId;
-            $('authCode').value = '';
-            setView('code');
-            message(data.message || 'تحقق من بريدك الإلكتروني.');
-            $('authCode').focus();
-        } catch (error) {
-            message(error.message, true);
-        } finally {
-            button.disabled = false;
-        }
-    }
-
-    async function verifyCode() {
-        const code = $('authCode').value.trim();
-        if (!/^\d{6}$/.test(code)) return message('أدخل الرمز المؤلف من 6 أرقام.', true);
-        const button = $('authVerifyCode');
-        button.disabled = true;
-        message('جارٍ التحقق...');
-        try {
-            const data = await api('/auth/verify-code', {
-                method: 'POST',
-                body: JSON.stringify({ challengeId, code })
-            });
-            token = data.token;
-            currentUser = data.user;
-            localStorage.setItem(TOKEN_KEY, token);
-            updateEntry();
-            $('authUserEmail').textContent = currentUser.email;
-            $('authPhone').value = currentUser.phone || '';
-            setView('profile');
-            message('أهلاً بك، تم تسجيل الدخول.');
-        } catch (error) {
-            message(error.message, true);
-        } finally {
-            button.disabled = false;
-        }
-    }
-
-    async function saveProfile() {
-        const button = $('authSaveProfile');
-        button.disabled = true;
-        message('جارٍ حفظ بياناتك...');
-        try {
-            const data = await api('/auth/profile', {
-                method: 'POST',
-                body: JSON.stringify({ phone: $('authPhone').value.trim() })
-            });
-            currentUser = data.user;
-            message('تم حفظ الملف الشخصي بنجاح.');
-        } catch (error) {
-            message(error.message, true);
-        } finally {
-            button.disabled = false;
-        }
-    }
-
-    async function logout() {
-        try { await api('/auth/logout', { method: 'POST', body: '{}' }); } catch (_) {}
-        token = '';
-        currentUser = null;
-        localStorage.removeItem(TOKEN_KEY);
-        updateEntry();
-        setView('identifier');
-        message('تم تسجيل الخروج من هذا الجهاز.');
-    }
-
-    entry.addEventListener('click', async function () {
-        const menu = document.getElementById('mobileMenuPanel');
-        const trigger = document.getElementById('mobileMenuTrigger');
-        if (menu) menu.hidden = true;
-        if (trigger) trigger.setAttribute('aria-expanded', 'false');
-        if (token && !currentUser) await loadProfile();
-        if (token && currentUser) {
-            $('authUserEmail').textContent = currentUser.email;
-            $('authPhone').value = currentUser.phone || '';
-        }
-        openModal();
-    });
-
-    $('authClose').addEventListener('click', closeModal);
-    overlay.addEventListener('click', event => { if (event.target === overlay) closeModal(); });
-    $('authSendCode').addEventListener('click', sendCode);
-    $('authVerifyCode').addEventListener('click', verifyCode);
-    $('authResend').addEventListener('click', sendCode);
-    $('authBack').addEventListener('click', () => setView('identifier'));
-    $('authSaveProfile').addEventListener('click', saveProfile);
-    $('authSkipProfile').addEventListener('click', closeModal);
-    $('authLogout').addEventListener('click', logout);
-    $('authIdentifier').addEventListener('keydown', event => { if (event.key === 'Enter') sendCode(); });
-    $('authCode').addEventListener('keydown', event => { if (event.key === 'Enter') verifyCode(); });
-
-    updateEntry();
-    if (token) loadProfile();
+(function(){
+'use strict';
+const API='https://pricing-server-yjam.onrender.com', KEY='alittihad_auth_session';
+let token=localStorage.getItem(KEY)||'', user=null, challengeId='';
+const $=id=>document.getElementById(id);
+const css=[
+'#authEntry{display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;border:1px solid rgba(244,196,48,.55);border-radius:8px;padding:8px 10px;background:rgba(244,196,48,.12);color:#f4c430;font:bold 13px Arial;cursor:pointer}',
+'#authOverlay{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72);direction:rtl;font-family:Arial}',
+'#authCard{width:min(420px,100%);max-height:90vh;overflow:auto;background:#102247;border:1px solid rgba(244,196,48,.5);border-radius:18px;padding:20px;color:#fff;box-shadow:0 18px 60px #0008}',
+'#authCard h2{margin:0 0 8px;color:#f4c430;font-size:21px}#authCard p{font-size:13px;line-height:1.7;color:#d6deed}',
+'#authCard label{display:block;margin:13px 0 6px;font-size:13px;font-weight:bold}#authCard input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #657493;border-radius:9px;background:#091a38;color:#fff;font-size:16px}',
+'#authCard button{border:0;border-radius:9px;padding:11px 14px;font-size:14px;font-weight:bold;cursor:pointer}#authCard button:disabled{opacity:.55}',
+'.auth-primary{width:100%;margin-top:14px;background:#f4c430;color:#102247}.auth-secondary{background:rgba(255,255,255,.1);color:#fff}',
+'.auth-link{display:block;width:100%;margin-top:11px;background:transparent;color:#f4c430}.auth-row{display:flex;gap:8px;margin-top:12px}.auth-row button{flex:1}',
+'#authMessage{min-height:22px;margin:10px 0;color:#f4c430;font-size:13px;line-height:1.6}#authClose{float:left;background:transparent;color:#fff;font-size:22px;padding:0 5px}',
+'#authUserEmail{direction:ltr;text-align:left;overflow-wrap:anywhere;color:#f4c430}.auth-muted{color:#aebbd2!important;font-size:12px!important}.auth-view[hidden]{display:none!important}'
+].join('');
+const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+const entry=document.createElement('button');entry.id='authEntry';entry.type='button';entry.textContent='تسجيل الدخول';
+const menuItems=$('mobileMenuItems');if(menuItems)menuItems.appendChild(entry);else entry.style.display='none';
+const overlay=document.createElement('div');overlay.id='authOverlay';
+overlay.innerHTML=[
+'<div id="authCard" role="dialog" aria-modal="true"><button id="authClose" type="button">×</button><h2>حساب لوحة التسعير</h2><p>التسجيل اختياري ويمكنك استخدام اللوحة دون حساب.</p>',
+'<section class="auth-view" id="vHome"><button class="auth-primary" id="goReg">إنشاء حساب جديد</button><button class="auth-primary" id="goLogin">تسجيل الدخول</button></section>',
+'<section class="auth-view" id="vReg" hidden><label>البريد الإلكتروني</label><input id="regEmail" type="email" autocomplete="email" placeholder="name@example.com"><p class="auth-muted">رقم الهاتف اختياري ويمكن إضافته لاحقاً.</p><button class="auth-primary" id="sendReg">إرسال رمز التحقق</button><button class="auth-link" id="home1">رجوع</button></section>',
+'<section class="auth-view" id="vLogin" hidden><label>البريد الإلكتروني أو رقم الهاتف</label><input id="loginId" autocomplete="username" placeholder="name@example.com أو +963..."><label>كلمة المرور</label><input id="loginPass" type="password" autocomplete="current-password"><button class="auth-primary" id="doLogin">دخول</button><button class="auth-link" id="forgot">نسيت كلمة المرور؟</button><button class="auth-link" id="home2">رجوع</button></section>',
+'<section class="auth-view" id="vRegCode" hidden><p>أدخل رمز البريد وأنشئ كلمة مرور.</p><label>رمز التحقق</label><input id="regCode" inputmode="numeric" maxlength="6"><label>كلمة المرور</label><input id="regPass" type="password" autocomplete="new-password"><label>تأكيد كلمة المرور</label><input id="regConfirm" type="password" autocomplete="new-password"><button class="auth-primary" id="finishReg">إنشاء الحساب</button><div class="auth-row"><button class="auth-secondary" id="resendReg">إعادة إرسال</button><button class="auth-secondary" id="backReg">رجوع</button></div></section>',
+'<section class="auth-view" id="vReset" hidden><label>البريد الإلكتروني أو رقم الهاتف المسجل</label><input id="resetId" placeholder="name@example.com أو +963..."><p class="auth-muted">سيصل رمز الاستعادة إلى البريد المرتبط بالحساب.</p><button class="auth-primary" id="sendReset">إرسال رمز الاستعادة</button><button class="auth-link" id="backLogin">رجوع</button></section>',
+'<section class="auth-view" id="vResetCode" hidden><label>رمز الاستعادة</label><input id="resetCode" inputmode="numeric" maxlength="6"><label>كلمة المرور الجديدة</label><input id="resetPass" type="password" autocomplete="new-password"><label>تأكيد كلمة المرور</label><input id="resetConfirm" type="password" autocomplete="new-password"><button class="auth-primary" id="finishReset">حفظ كلمة المرور</button><div class="auth-row"><button class="auth-secondary" id="resendReset">إعادة إرسال</button><button class="auth-secondary" id="backReset">رجوع</button></div></section>',
+'<section class="auth-view" id="vProfile" hidden><p>ملفك الشخصي</p><label>البريد الإلكتروني</label><div id="authUserEmail"></div><label>رقم الهاتف (اختياري)</label><input id="phone" type="tel" autocomplete="tel" placeholder="+963... أو +90..."><p class="auth-muted">يمكنك إضافة رقمك أو تغييره في أي وقت.</p><button class="auth-primary" id="saveProfile">حفظ بيانات الحساب</button><button class="auth-link" id="openChange">تغيير كلمة المرور</button><button class="auth-link" id="logout">تسجيل الخروج</button></section>',
+'<section class="auth-view" id="vChange" hidden><label>كلمة المرور الحالية (اتركها فارغة إذا كانت أول مرة)</label><input id="oldPass" type="password" autocomplete="current-password"><label>كلمة المرور الجديدة</label><input id="newPass" type="password" autocomplete="new-password"><label>تأكيد كلمة المرور</label><input id="confirmChange" type="password" autocomplete="new-password"><button class="auth-primary" id="changePass">تحديث كلمة المرور</button><button class="auth-link" id="backProfile">رجوع إلى حسابي</button></section>',
+'<div id="authMessage" role="status" aria-live="polite"></div></div>'
+].join('');
+document.body.appendChild(overlay);
+const views=['Home','Reg','Login','RegCode','Reset','ResetCode','Profile','Change'];
+function msg(t,e){$('authMessage').textContent=t||'';$('authMessage').style.color=e?'#ff9b8f':'#f4c430'}
+function view(n){views.forEach(x=>{$('v'+x).hidden=x!==n});msg('')}
+function open(){overlay.style.display='flex';if(token&&user)profile();else view('Home')}
+function close(){overlay.style.display='none';msg('')}
+function updateEntry(){entry.textContent=token&&user?'حسابي':'تسجيل الدخول'}
+async function api(path,body,method){const opt={method:method||'POST',headers:{'Content-Type':'application/json'}};if(body!==undefined)opt.body=JSON.stringify(body);if(token)opt.headers.Authorization='Bearer '+token;const r=await fetch(API+path,opt);let d={};try{d=await r.json()}catch(_){}if(!r.ok){if(r.status===401&&path!=='/auth/login'){token='';user=null;localStorage.removeItem(KEY);updateEntry()}throw Error(d.error||'تعذر إكمال الطلب.')}return d}
+async function load(){if(!token)return false;try{const d=await api('/auth/me',undefined,'GET');user=d.user;updateEntry();return true}catch(_){token='';user=null;localStorage.removeItem(KEY);updateEntry();return false}}
+function profile(){ $('authUserEmail').textContent=user.email||'';$('phone').value=user.phone||'';view('Profile')}
+async function send(identifier,purpose,button,next){if(!identifier.trim())return msg('أدخل البريد أو رقم الهاتف أولاً.',true);$(button).disabled=true;msg('جارٍ إرسال الرمز...');try{const d=await api('/auth/request-code',{identifier:identifier.trim(),purpose});challengeId=d.challengeId;view(next);msg(d.message||'تحقق من بريدك الإلكتروني.')}catch(e){msg(e.message,true)}finally{$(button).disabled=false}}
+async function finish(kind){const reg=kind==='register',code=$(reg?'regCode':'resetCode').value.trim(),pass=$(reg?'regPass':'resetPass').value,confirm=$(reg?'regConfirm':'resetConfirm').value;if(!/^\d{6}$/.test(code))return msg('أدخل رمز التحقق المؤلف من 6 أرقام.',true);if(pass.length<8||pass.length>128)return msg('كلمة المرور يجب ألا تقل عن 8 أحرف.',true);if(pass!==confirm)return msg('كلمتا المرور غير متطابقتين.',true);const id=reg?'finishReg':'finishReset';$(id).disabled=true;msg('جارٍ تأكيد البيانات...');try{const d=await api(reg?'/auth/register':'/auth/reset-password',{challengeId,code,password:pass});token=d.token;user=d.user;localStorage.setItem(KEY,token);updateEntry();profile();msg(reg?'تم إنشاء حسابك بنجاح.':'تم تغيير كلمة المرور بنجاح.')}catch(e){msg(e.message,true)}finally{$(id).disabled=false}}
+async function login(){const identifier=$('loginId').value.trim(),password=$('loginPass').value;if(!identifier||!password)return msg('أدخل البريد أو الهاتف وكلمة المرور.',true);$('doLogin').disabled=true;msg('جارٍ تسجيل الدخول...');try{const d=await api('/auth/login',{identifier,password});token=d.token;user=d.user;localStorage.setItem(KEY,token);updateEntry();profile()}catch(e){msg(e.message,true)}finally{$('doLogin').disabled=false}}
+async function save(){ $('saveProfile').disabled=true;msg('جارٍ حفظ بيانات الحساب...');try{const d=await api('/auth/profile',{phone:$('phone').value.trim()});user=d.user;profile();msg('تم حفظ بيانات الحساب بنجاح.');setTimeout(()=>{if(overlay.style.display==='flex'&&!$('vProfile').hidden)close()},900)}catch(e){msg(e.message,true)}finally{$('saveProfile').disabled=false}}
+async function change(){const oldPassword=$('oldPass').value,newPassword=$('newPass').value;if(newPassword.length<8)return msg('كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.',true);if(newPassword!==$('confirmChange').value)return msg('كلمتا المرور غير متطابقتين.',true);$('changePass').disabled=true;try{await api('/auth/change-password',{oldPassword,newPassword});view('Profile');msg('تم تغيير كلمة المرور بنجاح.');$('oldPass').value=$('newPass').value=$('confirmChange').value=''}catch(e){msg(e.message,true)}finally{$('changePass').disabled=false}}
+async function logout(){try{await api('/auth/logout',{})}catch(_){}token='';user=null;localStorage.removeItem(KEY);updateEntry();view('Home');msg('تم تسجيل الخروج من هذا الجهاز.')}
+entry.addEventListener('click',async()=>{const m=$('mobileMenuPanel'),t=$('mobileMenuTrigger');if(m)m.hidden=true;if(t)t.setAttribute('aria-expanded','false');if(token&&!user)await load();open()});
+$('authClose').onclick=close;overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
+$('goReg').onclick=()=>view('Reg');$('goLogin').onclick=()=>view('Login');$('home1').onclick=$('home2').onclick=()=>view('Home');
+$('sendReg').onclick=()=>send($('regEmail').value,'register','sendReg','RegCode');$('resendReg').onclick=()=>send($('regEmail').value,'register','resendReg','RegCode');$('backReg').onclick=()=>view('Reg');$('finishReg').onclick=()=>finish('register');
+$('doLogin').onclick=login;$('loginPass').onkeydown=e=>{if(e.key==='Enter')login()};$('forgot').onclick=()=>{$('resetId').value=$('loginId').value;view('Reset')};$('backLogin').onclick=()=>view('Login');
+$('sendReset').onclick=()=>send($('resetId').value,'reset','sendReset','ResetCode');$('resendReset').onclick=()=>send($('resetId').value,'reset','resendReset','ResetCode');$('backReset').onclick=()=>view('Reset');$('finishReset').onclick=()=>finish('reset');
+$('saveProfile').onclick=save;$('openChange').onclick=()=>view('Change');$('changePass').onclick=change;$('backProfile').onclick=()=>view('Profile');$('logout').onclick=logout;
+updateEntry();if(token)load();
 })();
