@@ -16,8 +16,13 @@ async function initializeDatabase() {
     await pool.query(
         'CREATE TABLE IF NOT EXISTS auth_users (' +
         'id BIGSERIAL PRIMARY KEY, email TEXT NOT NULL UNIQUE, phone TEXT UNIQUE, ' +
-        'password_hash TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());' +
+        'password_hash TEXT, display_name TEXT, age SMALLINT, gender TEXT, bio TEXT, avatar_data TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());' +
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS password_hash TEXT;' +
+        'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS display_name TEXT;' +
+        'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS age SMALLINT;' +
+        'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS gender TEXT;' +
+        'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS bio TEXT;' +
+        'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS avatar_data TEXT;' +
         'CREATE TABLE IF NOT EXISTS auth_otp_challenges (' +
         'id UUID PRIMARY KEY, email TEXT, target_hash TEXT NOT NULL, code_hash TEXT NOT NULL, ' +
         'request_ip TEXT NOT NULL DEFAULT \'\', attempts INTEGER NOT NULL DEFAULT 0, ' +
@@ -102,14 +107,14 @@ async function findSession(req) {
     const token = getBearer(req);
     if (!token) return null;
     const result = await pool.query(
-        'SELECT u.id, u.email, u.phone, u.created_at FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id ' +
+        'SELECT u.id, u.email, u.phone, u.display_name, u.age, u.gender, u.bio, u.avatar_data, u.created_at FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id ' +
         'WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() LIMIT 1', [hash(token)]);
     if (!result.rows.length) return null;
     pool.query('UPDATE auth_sessions SET last_used_at=NOW() WHERE token_hash=$1', [hash(token)]).catch(() => {});
     return result.rows[0];
 }
 function publicUser(user) {
-    return { id: user.id, email: user.email, phone: user.phone || '', createdAt: user.created_at };
+    return { id: user.id, email: user.email, phone: user.phone || '', displayName: user.display_name || '', age: user.age == null ? '' : user.age, gender: user.gender || '', bio: user.bio || '', avatarData: user.avatar_data || '', createdAt: user.created_at };
 }
 async function createSession(client, userId) {
     const token = crypto.randomBytes(32).toString('hex');
@@ -204,7 +209,7 @@ function installAuth(app) {
             const result = await client.query(
                 'INSERT INTO auth_users (email,password_hash) VALUES ($1,$2) ' +
                 'ON CONFLICT (email) DO UPDATE SET password_hash=EXCLUDED.password_hash,updated_at=NOW() ' +
-                'WHERE auth_users.password_hash IS NULL RETURNING id,email,phone,created_at',
+                'WHERE auth_users.password_hash IS NULL RETURNING id,email,phone,display_name,age,gender,bio,avatar_data,created_at',
                 [verified.email, encoded]);
             if (!result.rows.length) { await client.query('ROLLBACK'); return res.status(409).json({ success: false, error: 'هذا البريد لديه حساب بالفعل. سجّل الدخول.' }); }
             const user = result.rows[0], token = await createSession(client, user.id);
@@ -225,7 +230,7 @@ function installAuth(app) {
             const email = identifier.includes('@') ? normalizeEmail(identifier) : '';
             const phone = email ? '' : normalizePhone(identifier);
             if (!email && !phone) return res.status(400).json({ success: false, error: 'صيغة البريد أو الهاتف غير صحيحة.' });
-            const found = await pool.query('SELECT id,email,phone,password_hash,created_at FROM auth_users WHERE ' + (email ? 'email=$1' : 'phone=$1') + ' LIMIT 1', [email || phone]);
+            const found = await pool.query('SELECT id,email,phone,password_hash,display_name,age,gender,bio,avatar_data,created_at FROM auth_users WHERE ' + (email ? 'email=$1' : 'phone=$1') + ' LIMIT 1', [email || phone]);
             const user = found.rows[0];
             if (!user || !user.password_hash || !(await verifyPassword(password, user.password_hash)))
                 return res.status(401).json({ success: false, error: 'بيانات الدخول غير صحيحة.' });
@@ -255,7 +260,7 @@ function installAuth(app) {
             const verified = await consumeCode(client, challengeId, code, 'reset');
             if (verified.error) { await client.query('ROLLBACK'); return res.status(400).json({ success: false, error: verified.error }); }
             const result = await client.query(
-                'UPDATE auth_users SET password_hash=$1,updated_at=NOW() WHERE email=$2 RETURNING id,email,phone,created_at',
+                'UPDATE auth_users SET password_hash=$1,updated_at=NOW() WHERE email=$2 RETURNING id,email,phone,display_name,age,gender,bio,avatar_data,created_at',
                 [encoded, verified.email]);
             if (!result.rows.length) { await client.query('ROLLBACK'); return res.status(404).json({ success: false, error: 'الحساب غير موجود.' }); }
             const user = result.rows[0], token = await createSession(client, user.id);
@@ -287,7 +292,29 @@ function installAuth(app) {
             if (!user) return res.status(401).json({ success: false, error: 'انتهت الجلسة. سجّل الدخول مجدداً.' });
             const rawPhone = String(req.body?.phone || '').trim(), phone = rawPhone ? normalizePhone(rawPhone) : null;
             if (rawPhone && !phone) return res.status(400).json({ success: false, error: 'اكتب رقم الهاتف بالصيغة الدولية مثل +963 أو +90.' });
-            const result = await pool.query('UPDATE auth_users SET phone=$1,updated_at=NOW() WHERE id=$2 RETURNING id,email,phone,created_at', [phone, user.id]);
+            const displayName = String(req.body?.displayName || '').trim().slice(0, 50);
+            const bio = String(req.body?.bio || '').trim().slice(0, 160);
+            const rawAge = String(req.body?.age ?? '').trim(), age = rawAge ? Number(rawAge) : null;
+            if (rawAge && (!Number.isInteger(age) || age < 13 || age > 120)) return res.status(400).json({ success: false, error: 'العمر يجب أن يكون بين 13 و120 سنة.' });
+            const gender = String(req.body?.gender || '');
+            if (gender && !['male', 'female', 'prefer_not_say'].includes(gender)) return res.status(400).json({ success: false, error: 'اختر قيمة صحيحة للجنس.' });
+            let avatarData;
+            if (Object.prototype.hasOwnProperty.call(req.body || {}, 'avatarData')) {
+                avatarData = String(req.body.avatarData || '');
+                if (avatarData) {
+                    const match = avatarData.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/i);
+                    if (!match) return res.status(400).json({ success: false, error: 'الصورة يجب أن تكون JPG أو PNG أو WEBP.' });
+                    const bytes = Buffer.from(match[2], 'base64');
+                    if (!bytes.length || bytes.length > 350 * 1024) return res.status(413).json({ success: false, error: 'حجم الصورة كبير. اختر صورة أصغر.' });
+                    avatarData = 'data:image/' + match[1].toLowerCase() + ';base64,' + bytes.toString('base64');
+                }
+            }
+            const result = await pool.query(
+                'UPDATE auth_users SET phone=$1,display_name=$2,age=$3,gender=$4,bio=$5,' +
+                'avatar_data=COALESCE($6,avatar_data),updated_at=NOW() WHERE id=$7 ' +
+                'RETURNING id,email,phone,display_name,age,gender,bio,avatar_data,created_at',
+                [phone, displayName || null, age, gender || null, bio || null, avatarData === undefined ? null : (avatarData || null), user.id]
+            );
             return res.json({ success: true, user: publicUser(result.rows[0]) });
         } catch (error) {
             if (error.code === '23505') return res.status(409).json({ success: false, error: 'رقم الهاتف مرتبط بحساب آخر.' });
