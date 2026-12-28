@@ -318,7 +318,7 @@ function installAuth(app) {
             if (Object.prototype.hasOwnProperty.call(req.body || {}, 'coverData')) {
                 coverData = String(req.body.coverData || '');
                 if (coverData) {
-                    const match = coverData.match(/^data:image\\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/i);
+                    const match = coverData.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/i);
                     if (!match) return res.status(400).json({ success: false, error: 'صورة الغلاف يجب أن تكون JPG أو PNG أو WEBP.' });
                     const bytes = Buffer.from(match[2], 'base64');
                     if (!bytes.length || bytes.length > 350 * 1024) return res.status(413).json({ success: false, error: 'حجم صورة الغلاف كبير. اختر صورة أصغر.' });
