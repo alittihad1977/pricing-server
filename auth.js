@@ -44,7 +44,10 @@ async function initializeDatabase() {
         'id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, ' +
         'token_hash TEXT NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ' +
         'expires_at TIMESTAMPTZ NOT NULL, last_used_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), revoked_at TIMESTAMPTZ);' +
-        'CREATE INDEX IF NOT EXISTS auth_sessions_user_idx ON auth_sessions (user_id, expires_at DESC);'
+        'CREATE INDEX IF NOT EXISTS auth_sessions_user_idx ON auth_sessions (user_id, expires_at DESC);' +
+        'CREATE TABLE IF NOT EXISTS auth_messages (id BIGSERIAL PRIMARY KEY, sender_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, recipient_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, body TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), read_at TIMESTAMPTZ, CONSTRAINT auth_messages_no_self CHECK (sender_id <> recipient_id));' +
+        'CREATE INDEX IF NOT EXISTS auth_messages_pair_idx ON auth_messages (sender_id,recipient_id,id DESC);' +
+        'CREATE INDEX IF NOT EXISTS auth_messages_recipient_idx ON auth_messages (recipient_id,sender_id,id DESC);'
     );
 }
 function ensureDatabase() {
@@ -481,6 +484,95 @@ function installAuth(app) {
         } catch (error) {
             console.error('Auth friends list error:', error.message);
             return res.status(503).json({ success: false, error: 'تعذر تحميل قائمة الأصدقاء.' });
+        }
+    });
+
+
+    app.delete('/auth/friends/:publicId', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const viewer = await findSession(req);
+            if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
+            const publicId = String(req.params.publicId || '').trim();
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(publicId))
+                return res.status(400).json({ success: false, error: 'رمز الحساب غير صالح.' });
+            const target = await pool.query('SELECT id FROM auth_users WHERE public_id=$1 LIMIT 1', [publicId]);
+            if (!target.rows[0]) return res.status(404).json({ success: false, error: 'الحساب غير موجود.' });
+            if (String(target.rows[0].id) === String(viewer.id))
+                return res.status(400).json({ success: false, error: 'لا يمكنك إلغاء الصداقة مع حسابك.' });
+            const removed = await pool.query(
+                'DELETE FROM auth_friend_requests WHERE status=\'accepted\' AND ((requester_id=$1 AND recipient_id=$2) OR (requester_id=$2 AND recipient_id=$1)) RETURNING id',
+                [viewer.id, target.rows[0].id]);
+            if (!removed.rows.length) return res.status(404).json({ success: false, error: 'الصداقة غير موجودة أو أُلغيت مسبقاً.' });
+            return res.json({ success: true, message: 'تم إلغاء الصداقة.' });
+        } catch (error) {
+            console.error('Auth unfriend error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر إلغاء الصداقة حالياً.' });
+        }
+    });
+
+    app.get('/auth/chat/:publicId', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const viewer = await findSession(req);
+            if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
+            const publicId = String(req.params.publicId || '').trim();
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(publicId))
+                return res.status(400).json({ success: false, error: 'رمز الحساب غير صالح.' });
+            const target = await pool.query('SELECT id,public_id,display_name,privacy FROM auth_users WHERE public_id=$1 LIMIT 1', [publicId]);
+            if (!target.rows[0]) return res.status(404).json({ success: false, error: 'الحساب غير موجود.' });
+            const peer = target.rows[0];
+            if (String(peer.id) === String(viewer.id)) return res.status(400).json({ success: false, error: 'لا يمكن فتح دردشة مع حسابك.' });
+            const friendship = await pool.query(
+                'SELECT 1 FROM auth_friend_requests WHERE status=\'accepted\' AND ((requester_id=$1 AND recipient_id=$2) OR (requester_id=$2 AND recipient_id=$1)) LIMIT 1',
+                [viewer.id, peer.id]);
+            if (!friendship.rows.length) return res.status(403).json({ success: false, error: 'الدردشة متاحة للأصدقاء فقط.' });
+            const after = Math.max(0, Math.min(Number.parseInt(req.query.after || '0', 10) || 0, Number.MAX_SAFE_INTEGER));
+            const result = await pool.query(
+                'SELECT m.id,m.sender_id,m.body,m.created_at,m.read_at,s.public_id AS sender_public_id FROM auth_messages m JOIN auth_users s ON s.id=m.sender_id WHERE ((m.sender_id=$1 AND m.recipient_id=$2) OR (m.sender_id=$2 AND m.recipient_id=$1)) AND m.id>$3 ORDER BY m.id ASC LIMIT 100',
+                [viewer.id, peer.id, after]);
+            await pool.query(
+                'UPDATE auth_messages SET read_at=NOW() WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NULL',
+                [peer.id, viewer.id]);
+            return res.json({
+                success: true,
+                peer: { publicId: peer.public_id, displayName: peer.privacy?.displayName === 'private' ? 'مستخدم لوحة التسعير' : (peer.display_name || 'مستخدم لوحة التسعير') },
+                messages: result.rows.map(row => ({ id: Number(row.id), text: row.body, senderPublicId: row.sender_public_id, mine: String(row.sender_id) === String(viewer.id), createdAt: row.created_at, read: !!row.read_at }))
+            });
+        } catch (error) {
+            console.error('Auth chat read error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر تحميل المحادثة حالياً.' });
+        }
+    });
+
+    app.post('/auth/chat/:publicId', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const viewer = await findSession(req);
+            if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
+            const publicId = String(req.params.publicId || '').trim();
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(publicId))
+                return res.status(400).json({ success: false, error: 'رمز الحساب غير صالح.' });
+            const body = String(req.body?.text || '').trim();
+            if (!body || body.length > 2000) return res.status(400).json({ success: false, error: 'الرسالة مطلوبة ويجب ألا تتجاوز 2000 حرف.' });
+            const target = await pool.query('SELECT id FROM auth_users WHERE public_id=$1 LIMIT 1', [publicId]);
+            if (!target.rows[0]) return res.status(404).json({ success: false, error: 'الحساب غير موجود.' });
+            const peerId = target.rows[0].id;
+            if (String(peerId) === String(viewer.id)) return res.status(400).json({ success: false, error: 'لا يمكنك مراسلة نفسك.' });
+            const friendship = await pool.query(
+                'SELECT 1 FROM auth_friend_requests WHERE status=\'accepted\' AND ((requester_id=$1 AND recipient_id=$2) OR (requester_id=$2 AND recipient_id=$1)) LIMIT 1',
+                [viewer.id, peerId]);
+            if (!friendship.rows.length) return res.status(403).json({ success: false, error: 'لا يمكن إرسال رسالة إلا إلى صديق.' });
+            const rate = await pool.query(
+                'SELECT COUNT(*)::int AS count FROM auth_messages WHERE sender_id=$1 AND created_at>NOW()-INTERVAL \'1 minute\'', [viewer.id]);
+            if (Number(rate.rows[0]?.count || 0) >= 60) return res.status(429).json({ success: false, error: 'أرسلت رسائل كثيرة، انتظر دقيقة ثم حاول مجدداً.' });
+            const inserted = await pool.query(
+                'INSERT INTO auth_messages (sender_id,recipient_id,body) VALUES ($1,$2,$3) RETURNING id,created_at',
+                [viewer.id, peerId, body]);
+            return res.json({ success: true, message: { id: Number(inserted.rows[0].id), text: body, mine: true, createdAt: inserted.rows[0].created_at } });
+        } catch (error) {
+            console.error('Auth chat send error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر إرسال الرسالة حالياً.' });
         }
     });
 
