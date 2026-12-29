@@ -221,7 +221,8 @@ async function openPublicProfile(publicId){
         if(p.isSelf){
             const own=document.createElement('button');own.textContent='العودة إلى ملفي الشخصي';own.onclick=()=>{if(token){profile()}else view('Home')};actions.appendChild(own);
         }else if(p.relationship==='friends'){
-            const done=document.createElement('button');done.textContent='✓ أنتما صديقان';done.disabled=true;actions.appendChild(done);
+            const chat=document.createElement('button');chat.textContent='💬 مراسلة';chat.onclick=()=>openChat(id,p.displayName);actions.appendChild(chat);
+            const remove=document.createElement('button');remove.textContent='إلغاء الصداقة';remove.className='public-profile-secondary';remove.onclick=()=>unfriend(id);actions.appendChild(remove);
         }else if(p.relationship==='request_sent'){
             const pending=document.createElement('button');pending.textContent='تم إرسال طلب الصداقة';pending.disabled=true;actions.appendChild(pending);
         }else if(p.relationship==='request_received'){
@@ -241,6 +242,81 @@ async function openPublicProfile(publicId){
         overlay.style.display='flex';view('PublicProfile');
     }catch(e){overlay.style.display='flex';view(token?'Profile':'Home');msg(e.message||'تعذر فتح الملف الشخصي.',true)}
 }
+
+let activeChat=null,chatPollTimer=null,chatLastId=0,chatLoading=false,chatSending=false;
+function ensureChatDialog(){
+    if($('privateChatOverlay'))return;
+    const modal=document.createElement('div');modal.id='privateChatOverlay';modal.className='private-chat-overlay';modal.hidden=true;
+    modal.innerHTML='<section class="private-chat-card"><header class="private-chat-head"><div><strong id="privateChatName">الدردشة</strong><small>محادثة خاصة بين الأصدقاء</small></div><button type="button" id="privateChatClose" aria-label="إغلاق">×</button></header><div id="privateChatMessages" class="private-chat-messages"><p class="private-chat-empty">ابدأ المحادثة برسالة لطيفة.</p></div><form id="privateChatForm" class="private-chat-compose"><textarea id="privateChatInput" maxlength="2000" rows="2" placeholder="اكتب رسالتك..." required></textarea><button id="privateChatSend" type="submit">إرسال</button></form><div class="private-chat-note">الرسائل خاصة ولا يمكن مراسلة إلا الأصدقاء.</div></section>';
+    document.body.appendChild(modal);
+    $('privateChatClose').onclick=closeChat;
+    modal.addEventListener('click',e=>{if(e.target===modal)closeChat()});
+    $('privateChatForm').addEventListener('submit',sendChatMessage);
+    $('privateChatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('privateChatForm').requestSubmit()}});
+}
+function closeChat(){
+    if(chatPollTimer){clearInterval(chatPollTimer);chatPollTimer=null}
+    activeChat=null;chatLastId=0;chatLoading=false;
+    if($('privateChatOverlay'))$('privateChatOverlay').hidden=true;
+}
+async function openChat(publicId,displayName){
+    if(!token){msg('سجّل الدخول أولاً لاستخدام الدردشة.',true);return}
+    ensureChatDialog();
+    if(chatPollTimer){clearInterval(chatPollTimer);chatPollTimer=null}
+    activeChat={publicId,displayName:displayName||'مستخدم لوحة التسعير'};
+    chatLastId=0;$('privateChatName').textContent=activeChat.displayName;
+    $('privateChatMessages').innerHTML='<p class="private-chat-empty">جارٍ تحميل المحادثة...</p>';
+    $('privateChatOverlay').hidden=false;$('privateChatInput').value='';
+    await refreshChat(true);
+    chatPollTimer=setInterval(()=>{if(activeChat&&!document.hidden)refreshChat(false)},4000);
+    $('privateChatInput').focus();
+}
+function appendChatMessage(message){
+    const list=$('privateChatMessages');
+    const empty=list.querySelector('.private-chat-empty');if(empty)empty.remove();
+    const bubble=document.createElement('div');bubble.className='private-chat-bubble '+(message.mine?'mine':'theirs');
+    const body=document.createElement('div');body.className='private-chat-body';body.textContent=message.text;
+    const meta=document.createElement('small');meta.className='private-chat-meta';
+    const date=new Date(message.createdAt);meta.textContent=(Number.isNaN(date.getTime())?'':date.toLocaleString('ar',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))+(message.mine?(message.read?' · تمت القراءة':' · تم الإرسال'):'');
+    bubble.append(body,meta);list.appendChild(bubble);list.scrollTop=list.scrollHeight;
+}
+async function refreshChat(initial){
+    if(!activeChat||chatLoading)return;
+    chatLoading=true;const peer=activeChat;
+    try{
+        const data=await api('/auth/chat/'+encodeURIComponent(peer.publicId)+(chatLastId?'?after='+chatLastId:''),undefined,'GET');
+        if(!activeChat||activeChat.publicId!==peer.publicId)return;
+        (data.messages||[]).forEach(message=>{appendChatMessage(message);chatLastId=Math.max(chatLastId,Number(message.id)||0)});
+        if(initial&&!(data.messages||[]).length)$('privateChatMessages').innerHTML='<p class="private-chat-empty">لا توجد رسائل بعد. ابدأ المحادثة الآن.</p>';
+    }catch(e){
+        if(initial)$('privateChatMessages').innerHTML='<p class="private-chat-empty">'+escapeChatText(e.message)+'</p>';
+        else if(e.message.includes('الأصدقاء')){closeChat();msg(e.message,true)}
+    }finally{chatLoading=false}
+}
+function escapeChatText(value){const p=document.createElement('p');p.textContent=String(value||'تعذر تحميل المحادثة.');return p.innerHTML}
+async function sendChatMessage(event){
+    event.preventDefault();
+    if(!activeChat||chatSending)return;
+    const textValue=$('privateChatInput').value.trim();
+    if(!textValue)return;
+    chatSending=true;$('privateChatSend').disabled=true;
+    try{
+        const data=await api('/auth/chat/'+encodeURIComponent(activeChat.publicId),{text:textValue});
+        $('privateChatInput').value='';
+        if(data.message){appendChatMessage(data.message);chatLastId=Math.max(chatLastId,Number(data.message.id)||0)}
+    }catch(e){msg(e.message,true)}
+    finally{chatSending=false;$('privateChatSend').disabled=false;$('privateChatInput').focus()}
+}
+async function unfriend(publicId){
+    if(!confirm('متأكد إنك بدك تلغي الصداقة؟ رح تتوقف الدردشة بيناتكن، وسجل الرسائل بيبقى محفوظ.'))return;
+    try{
+        const result=await api('/auth/friends/'+encodeURIComponent(publicId),undefined,'DELETE');
+        if(activeChat?.publicId===publicId)closeChat();
+        msg(result.message||'تم إلغاء الصداقة.');
+        await loadFriendsPanel();
+        await openPublicProfile(publicId);
+    }catch(e){msg(e.message,true)}
+}
 async function loadFriendsPanel(){
     if(!token||!$('profileFriendsList'))return;
     try{
@@ -255,8 +331,11 @@ async function loadFriendsPanel(){
         (friends.friends||[]).forEach(item=>{
             const row=document.createElement('div');row.className='profile-friend-row';
             const name=document.createElement('span');name.textContent=item.displayName;
+            const actions=document.createElement('div');actions.className='profile-friend-actions';
+            const chatBtn=document.createElement('button');chatBtn.textContent='💬';chatBtn.title='مراسلة';chatBtn.onclick=()=>openChat(item.publicId,item.displayName);
             const openBtn=document.createElement('button');openBtn.textContent='عرض';openBtn.onclick=()=>openPublicProfile(item.publicId);
-            row.append(name,openBtn);list.appendChild(row);
+            const removeBtn=document.createElement('button');removeBtn.textContent='إلغاء';removeBtn.className='friend-remove-btn';removeBtn.onclick=()=>unfriend(item.publicId);
+            actions.append(chatBtn,openBtn,removeBtn);row.append(name,actions);list.appendChild(row);
         });
         if(!list.children.length)list.textContent='لا يوجد أصدقاء أو طلبات صداقة حالياً.';
     }catch(e){const list=$('profileFriendsList');if(list)list.textContent=e.message}
@@ -264,6 +343,7 @@ async function loadFriendsPanel(){
 const qrStyles=document.createElement('style');
 qrStyles.textContent="\n.profile-qr-tools{display:flex;gap:8px;padding:0 14px 12px;background:#102247}\n.profile-qr-tools button{flex:1;min-height:38px;border:1px solid rgba(244,196,48,.35)!important;border-radius:9px!important;background:rgba(244,196,48,.09)!important;color:#f4d66d!important;font-size:12px!important}\n.qr-action-overlay{position:fixed;inset:0;z-index:14000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.78);direction:rtl;font-family:Arial}\n.qr-action-card{position:relative;width:min(360px,100%);padding:22px 18px 18px;border:1px solid rgba(244,196,48,.4);border-radius:20px;background:#102247;color:#fff;text-align:center;box-shadow:0 18px 60px #0009}\n.qr-action-card h3{margin:6px 0 16px;color:#f4d66d;font-size:18px}\n.qr-action-close{position:absolute;left:12px;top:10px;width:32px;height:32px;border:0;border-radius:50%;background:#ffffff15;color:#fff;font-size:22px}\n.qr-code-canvas{display:flex;justify-content:center;align-items:center;min-height:230px;padding:10px;border-radius:14px;background:#fff}\n.qr-code-canvas img{max-width:100%;height:auto}\n.qr-action-card p{margin:12px 0;color:#cbd7e8;font-size:12px;line-height:1.7}\n.qr-action-main{width:100%;margin-top:8px;padding:12px;border:0;border-radius:10px;background:#f4c430;color:#102247;font-weight:bold}\n.qr-reader{width:100%;overflow:hidden;border-radius:12px;background:#08172e}\n.qr-reader video{border-radius:12px}\n.public-profile-wrap{padding:0 0 24px;text-align:center}\n.public-profile-cover{height:142px;margin:-2px -18px 0;padding:18px 20px;box-sizing:border-box;text-align:left;background:linear-gradient(120deg,#183c68,#b48b25);color:#fff;font-size:11px;font-weight:800;letter-spacing:1.5px}\n.public-profile-avatar{width:112px;height:112px;margin:-55px auto 10px;padding:5px;border:2px solid #f4c430;border-radius:50%;background:#102247;box-sizing:border-box}\n.public-profile-avatar img{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover}\n#publicName{margin:8px 0;color:#fff;font-size:21px}\n.public-profile-count{margin-bottom:15px;color:#cbd7e8;font-size:12px}\n.public-profile-bio,.public-profile-facts,.public-profile-contact{margin:10px 0;padding:14px;border:1px solid rgba(244,196,48,.17);border-radius:13px;background:rgba(255,255,255,.045);text-align:right}\n.public-profile-bio h4{margin:0 0 8px;color:#f4d66d;font-size:13px}\n.public-profile-bio p{margin:0;color:#e2e9f4;font-size:13px;line-height:1.8}\n.public-profile-facts{display:flex;gap:9px;flex-wrap:wrap}\n.public-profile-fact{display:flex;flex:1;min-width:90px;flex-direction:column;gap:6px;padding:8px;border-radius:9px;background:#091a38}\n.public-profile-fact small{color:#aebbd2;font-size:10px}\n.public-profile-fact strong{color:#fff;font-size:12px}\n.public-profile-contact:empty{display:none}\n.public-profile-actions{display:flex;gap:8px;margin-top:16px}\n.public-profile-actions button{flex:1;min-height:44px;padding:10px;border:0;border-radius:10px;background:#f4c430;color:#102247;font-weight:bold;font-size:13px}\n.public-profile-actions button:disabled{opacity:.7}\n.public-profile-actions .public-profile-secondary{background:#253b5e;color:#fff}\n.profile-friend-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid rgba(244,196,48,.15);color:#fff;font-size:12px}\n.profile-friend-row button{padding:7px 10px;background:#f4c430;color:#102247;font-size:11px}\n@media(min-width:700px){.public-profile-cover{margin-left:-24px;margin-right:-24px}}\n";
 document.head.appendChild(qrStyles);
+const chatStyles=document.createElement('style');chatStyles.textContent="\n.private-chat-overlay{position:fixed;inset:0;z-index:14500;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.78);direction:rtl;font-family:Arial}\n.private-chat-overlay[hidden]{display:none!important}\n.private-chat-card{display:flex;flex-direction:column;width:min(520px,100%);height:min(690px,88dvh);overflow:hidden;border:1px solid rgba(244,196,48,.35);border-radius:18px;background:#102247;color:#fff;box-shadow:0 18px 60px #0009}\n.private-chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #ffffff18;background:#0b1b38}\n.private-chat-head div{display:flex;flex-direction:column;gap:5px}\n.private-chat-head strong{color:#f4d66d;font-size:16px}\n.private-chat-head small{color:#b8c6dc;font-size:11px}\n.private-chat-head button{width:34px;height:34px;border:0;border-radius:50%;background:#ffffff15;color:#fff;font-size:23px}\n.private-chat-messages{display:flex;flex:1;flex-direction:column;gap:10px;overflow-y:auto;padding:15px;background:linear-gradient(180deg,#0c1c38,#102247)}\n.private-chat-empty{margin:auto;color:#aebbd2;font-size:13px;text-align:center}\n.private-chat-bubble{max-width:84%;padding:9px 12px;border-radius:13px;overflow-wrap:anywhere}\n.private-chat-bubble.mine{align-self:flex-start;border-bottom-right-radius:4px;background:#f4c430;color:#102247}\n.private-chat-bubble.theirs{align-self:flex-end;border-bottom-left-radius:4px;background:#263e63;color:#fff}\n.private-chat-body{white-space:pre-wrap;font-size:14px;line-height:1.65}\n.private-chat-meta{display:block;margin-top:4px;font-size:9px;opacity:.7;text-align:left}\n.private-chat-compose{display:flex;align-items:flex-end;gap:8px;padding:10px;border-top:1px solid #ffffff18;background:#0b1b38}\n.private-chat-compose textarea{flex:1;min-width:0;max-height:110px;resize:vertical;padding:10px;border:1px solid #ffffff25;border-radius:10px;background:#172e51;color:#fff;font:inherit;font-size:13px}\n.private-chat-compose button{min-width:68px;height:42px;border:0;border-radius:10px;background:#f4c430;color:#102247;font-weight:bold}\n.private-chat-compose button:disabled{opacity:.5}\n.private-chat-note{padding:0 12px 9px;background:#0b1b38;color:#94a7c4;font-size:10px;text-align:center}\n.profile-friend-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}\n.profile-friend-actions button{padding:7px 9px!important;min-width:32px}\n.profile-friend-actions .friend-remove-btn{background:#743d49!important;color:#fff!important}\n.profile-friend-row{flex-wrap:wrap}\n.public-profile-actions{flex-wrap:wrap}\n.public-profile-actions button{min-width:110px}\n";document.head.appendChild(chatStyles);
 
 updateEntry();if(token)load();
 const sharedProfileId=new URLSearchParams(location.search).get('profile');if(sharedProfileId){overlay.style.display='flex';openPublicProfile(sharedProfileId)}
