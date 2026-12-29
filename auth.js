@@ -63,7 +63,7 @@ async function initializeDatabase() {
 async function sendAuthPush(userId, notification) {
     if (!authPushConfigured || !pool) return;
     const result = await pool.query('SELECT endpoint,subscription FROM auth_push_subscriptions WHERE user_id=$1', [userId]);
-    const payload = JSON.stringify({title:String(notification.title||'لوحة التسعير - الاتحاد').slice(0,80),body:String(notification.body||'لديك إشعار جديد.').slice(0,180),icon:'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',badge:'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',tag:String(notification.tag||'al-ittihad-account-notice').slice(0,120),renotify:true,data:{url:notification.url||'https://alittihad1977.github.io/pricing-server/asd.html'}});
+    const payload = JSON.stringify({title:String(notification.title||'لوحة التسعير - الاتحاد').slice(0,80),body:String(notification.body||'لديك إشعار جديد.').slice(0,180),icon:'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',badge:'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',tag:String(notification.tag||'al-ittihad-account-notice').slice(0,120),renotify:notification.renotify!==false,type:notification.type||'account',data:{url:notification.url||'https://alittihad1977.github.io/pricing-server/asd.html'}});
     await Promise.all(result.rows.map(async row => {
         try { await webpush.sendNotification(row.subscription,payload); }
         catch (error) {
@@ -622,7 +622,9 @@ function installAuth(app) {
                 [viewer.id, peerId, body]);
             const sender=await pool.query('SELECT display_name,privacy FROM auth_users WHERE id=$1 LIMIT 1',[viewer.id]);
             const senderName=sender.rows[0]?.privacy?.displayName==='public'?(sender.rows[0]?.display_name||'صديقك'):'أحد أصدقائك';
-            sendAuthPush(peerId,{title:'رسالة جديدة 💬',body:'لديك رسالة جديدة من '+senderName+'.',tag:'al-ittihad-message-'+inserted.rows[0].id}).catch(error=>console.error('Chat push error:',error.message));
+            const unread=await pool.query('SELECT COUNT(*)::int AS count FROM auth_messages WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NULL',[viewer.id,peerId]);
+            const unreadCount=Math.max(1,Number(unread.rows[0]?.count||0));
+            sendAuthPush(peerId,{title:'رسائل جديدة 💬',body:'لديك '+unreadCount+' رسائل جديدة من '+senderName+'.',tag:'al-ittihad-chat-'+peerId+'-'+viewer.id,type:'chat',renotify:false}).catch(error=>console.error('Chat push error:',error.message));
             return res.json({ success: true, message: { id: Number(inserted.rows[0].id), text: body, mine: true, createdAt: inserted.rows[0].created_at } });
         } catch (error) {
             console.error('Auth chat send error:', error.message);
