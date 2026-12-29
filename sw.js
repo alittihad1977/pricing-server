@@ -111,19 +111,11 @@ self.addEventListener(
             }).then(function(clientList) {
 
 
-                for (
-                    const client
-                    of clientList
-                ) {
-
-                    if (
-                        "focus" in client
-                    ) {
-
+                for (const client of clientList) {
+                    if ("focus" in client) {
+                        if ("navigate" in client) return client.navigate(url).then(() => client.focus()).catch(() => client.focus());
                         return client.focus();
-
                     }
-
                 }
 
 
