@@ -1296,6 +1296,7 @@ body.company-image-fullscreen{
     text-decoration:none;font-size:13px;font-weight:bold;
   }
   .mobile-menu-link:active{background:rgba(244,196,48,.15);}
+  .mobile-menu-share{width:100%;border:0;background:transparent;text-align:right;cursor:pointer;font-family:inherit;}
   .mobile-menu-link span{width:24px;text-align:center;font-size:17px;}
   .mobile-menu-divider{height:1px;margin:5px 2px;background:rgba(244,196,48,.25);}
   #mobileMenuItems{display:block;}
@@ -1339,6 +1340,7 @@ body.company-image-fullscreen{
   <a class="mobile-menu-link" href="./weather.html"><span>🌤️</span>الطقس</a>
   <a class="mobile-menu-link" href="./calendar.html"><span>🗓️</span>التقويم الميلادي والهجري</a>
   <div class="mobile-menu-divider"></div>
+  <button class="mobile-menu-link mobile-menu-share" id="mobileShareAppButton" type="button"><span>📤</span>مشاركة التطبيق</button>
   <div id="mobileMenuItems"></div>
 </nav>
 
@@ -3133,6 +3135,33 @@ setTimeout(
   window.addEventListener('resize',function(){
     if(window.innerWidth>600)closeMenu();
   },{passive:true});
+})();
+</script>
+<script>
+(function(){
+  const button=document.getElementById('mobileShareAppButton');
+  const panel=document.getElementById('mobileMenuPanel');
+  const trigger=document.getElementById('mobileMenuTrigger');
+  if(!button)return;
+  const shareData={
+    title:'لوحة التسعير - الاتحاد',
+    text:'تابع أسعار الصرف والأخبار والخدمات من تطبيق شركة الاتحاد للصرافة والحوالات المالية.',
+    url:'https://alittihad1977.github.io/pricing-server/asd.html'
+  };
+  button.addEventListener('click',async function(){
+    if(panel){panel.hidden=true;}
+    if(trigger){trigger.setAttribute('aria-expanded','false');}
+    if(navigator.share){
+      try{await navigator.share(shareData);return;}
+      catch(error){if(error&&error.name==='AbortError')return;}
+    }
+    try{
+      await navigator.clipboard.writeText(shareData.url);
+      alert('تم نسخ رابط التطبيق، يمكنك إرساله لأصدقائك.');
+    }catch(error){
+      window.prompt('انسخ رابط التطبيق وشاركه:',shareData.url);
+    }
+  });
 })();
 </script>
 <script src="./auth-client.js?v=13"></script>
