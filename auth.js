@@ -28,6 +28,7 @@ async function initializeDatabase() {
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS cover_data TEXT;' +
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS public_id UUID;' +
         'UPDATE auth_users SET public_id=gen_random_uuid() WHERE public_id IS NULL;' +
+        'ALTER TABLE auth_users ALTER COLUMN public_id SET DEFAULT gen_random_uuid();' +
         'CREATE UNIQUE INDEX IF NOT EXISTS auth_users_public_id_uidx ON auth_users (public_id);' +
         'CREATE TABLE IF NOT EXISTS auth_friend_requests (id BIGSERIAL PRIMARY KEY, requester_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, recipient_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, status TEXT NOT NULL DEFAULT \'pending\' CHECK (status IN (\'pending\',\'accepted\',\'rejected\')), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), CONSTRAINT auth_friend_requests_no_self CHECK (requester_id <> recipient_id), CONSTRAINT auth_friend_requests_pair_unique UNIQUE (requester_id,recipient_id));' +
         'CREATE INDEX IF NOT EXISTS auth_friend_requests_recipient_idx ON auth_friend_requests (recipient_id,status,created_at DESC);' +
@@ -239,7 +240,7 @@ function installAuth(app) {
             const email = identifier.includes('@') ? normalizeEmail(identifier) : '';
             const phone = email ? '' : normalizePhone(identifier);
             if (!email && !phone) return res.status(400).json({ success: false, error: 'صيغة البريد أو الهاتف غير صحيحة.' });
-            const found = await pool.query('SELECT id,email,phone,password_hash,display_name,age,gender,bio,avatar_data,created_at FROM auth_users WHERE ' + (email ? 'email=$1' : 'phone=$1') + ' LIMIT 1', [email || phone]);
+            const found = await pool.query('SELECT id,public_id,email,phone,password_hash,display_name,age,gender,bio,avatar_data,created_at FROM auth_users WHERE ' + (email ? 'email=$1' : 'phone=$1') + ' LIMIT 1', [email || phone]);
             const user = found.rows[0];
             if (!user || !user.password_hash || !(await verifyPassword(password, user.password_hash)))
                 return res.status(401).json({ success: false, error: 'بيانات الدخول غير صحيحة.' });
@@ -343,7 +344,7 @@ function installAuth(app) {
             const result = await pool.query(
                 'UPDATE auth_users SET phone=$1,display_name=$2,age=$3,gender=$4,bio=$5,' +
                 'avatar_data=COALESCE($6,avatar_data),cover_data=COALESCE($7,cover_data),privacy=$8::jsonb,updated_at=NOW() WHERE id=$9 ' +
-                'RETURNING id,email,phone,display_name,age,gender,bio,avatar_data,cover_data,privacy,created_at',
+                'RETURNING id,public_id,email,phone,display_name,age,gender,bio,avatar_data,cover_data,privacy,created_at',
                 [phone, displayName || null, age, gender || null, bio || null, avatarData === undefined ? null : (avatarData || null), coverData === undefined ? null : (coverData || null), JSON.stringify(privacy), user.id]
             );
             return res.json({ success: true, user: publicUser(result.rows[0]) });
