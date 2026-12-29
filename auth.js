@@ -566,7 +566,7 @@ function installAuth(app) {
             if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
             const [messages, requests] = await Promise.all([
                 pool.query(
-                    'SELECT u.public_id,u.display_name,u.privacy,COUNT(*)::int AS count,MAX(m.created_at) AS latest_at FROM auth_messages m JOIN auth_users u ON u.id=m.sender_id WHERE m.recipient_id=$1 AND m.read_at IS NULL GROUP BY u.id,u.public_id,u.display_name,u.privacy ORDER BY MAX(m.created_at) DESC LIMIT 100',
+                    'SELECT u.public_id,u.display_name,u.privacy,COUNT(*)::int AS count,MAX(m.created_at) AS latest_at FROM auth_messages m JOIN auth_users u ON u.id=m.sender_id JOIN auth_friend_requests f ON f.status=\'accepted\' AND ((f.requester_id=m.sender_id AND f.recipient_id=m.recipient_id) OR (f.requester_id=m.recipient_id AND f.recipient_id=m.sender_id)) WHERE m.recipient_id=$1 AND m.read_at IS NULL GROUP BY u.id,u.public_id,u.display_name,u.privacy ORDER BY MAX(m.created_at) DESC LIMIT 100',
                     [viewer.id]),
                 pool.query(
                     'SELECT r.id,u.public_id,u.display_name,u.privacy,r.created_at AS latest_at FROM auth_friend_requests r JOIN auth_users u ON u.id=r.requester_id WHERE r.recipient_id=$1 AND r.status=\'pending\' ORDER BY r.created_at DESC LIMIT 100',
