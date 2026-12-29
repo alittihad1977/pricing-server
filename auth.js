@@ -219,7 +219,7 @@ function installAuth(app) {
             const result = await client.query(
                 'INSERT INTO auth_users (email,password_hash) VALUES ($1,$2) ' +
                 'ON CONFLICT (email) DO UPDATE SET password_hash=EXCLUDED.password_hash,updated_at=NOW() ' +
-                'WHERE auth_users.password_hash IS NULL RETURNING id,email,phone,display_name,age,gender,bio,avatar_data,created_at',
+                'WHERE auth_users.password_hash IS NULL RETURNING id,public_id,email,phone,display_name,age,gender,bio,avatar_data,created_at',
                 [verified.email, encoded]);
             if (!result.rows.length) { await client.query('ROLLBACK'); return res.status(409).json({ success: false, error: 'هذا البريد لديه حساب بالفعل. سجّل الدخول.' }); }
             const user = result.rows[0], token = await createSession(client, user.id);
@@ -270,7 +270,7 @@ function installAuth(app) {
             const verified = await consumeCode(client, challengeId, code, 'reset');
             if (verified.error) { await client.query('ROLLBACK'); return res.status(400).json({ success: false, error: verified.error }); }
             const result = await client.query(
-                'UPDATE auth_users SET password_hash=$1,updated_at=NOW() WHERE email=$2 RETURNING id,email,phone,display_name,age,gender,bio,avatar_data,created_at',
+                'UPDATE auth_users SET password_hash=$1,updated_at=NOW() WHERE email=$2 RETURNING id,public_id,email,phone,display_name,age,gender,bio,avatar_data,created_at',
                 [encoded, verified.email]);
             if (!result.rows.length) { await client.query('ROLLBACK'); return res.status(404).json({ success: false, error: 'الحساب غير موجود.' }); }
             const user = result.rows[0], token = await createSession(client, user.id);
