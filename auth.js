@@ -1,5 +1,13 @@
 const crypto = require('crypto');
 const { Pool } = require('pg');
+const webpush = require('web-push');
+const AUTH_PUSH_PUBLIC_KEY = String(process.env.VAPID_PUBLIC_KEY || '').trim().replace(/^[\"']|[\"']$/g, '').replace(/=+$/g, '');
+const AUTH_PUSH_PRIVATE_KEY = String(process.env.VAPID_PRIVATE_KEY || '').trim().replace(/^[\"']|[\"']$/g, '').replace(/=+$/g, '');
+let authPushConfigured = false;
+if (AUTH_PUSH_PUBLIC_KEY && AUTH_PUSH_PRIVATE_KEY) {
+    try { webpush.setVapidDetails('mailto:admin@pricing-server.com', AUTH_PUSH_PUBLIC_KEY, AUTH_PUSH_PRIVATE_KEY); authPushConfigured = true; }
+    catch (error) { console.error('Auth push VAPID setup failed:', error.message); }
+}
 
 const pool = process.env.DATABASE_URL ? new Pool({
     connectionString: process.env.DATABASE_URL,
@@ -47,8 +55,22 @@ async function initializeDatabase() {
         'CREATE INDEX IF NOT EXISTS auth_sessions_user_idx ON auth_sessions (user_id, expires_at DESC);' +
         'CREATE TABLE IF NOT EXISTS auth_messages (id BIGSERIAL PRIMARY KEY, sender_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, recipient_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, body TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), read_at TIMESTAMPTZ, CONSTRAINT auth_messages_no_self CHECK (sender_id <> recipient_id));' +
         'CREATE INDEX IF NOT EXISTS auth_messages_pair_idx ON auth_messages (sender_id,recipient_id,id DESC);' +
-        'CREATE INDEX IF NOT EXISTS auth_messages_recipient_idx ON auth_messages (recipient_id,sender_id,id DESC);'
+        'CREATE INDEX IF NOT EXISTS auth_messages_recipient_idx ON auth_messages (recipient_id,sender_id,id DESC);' +
+        'CREATE TABLE IF NOT EXISTS auth_push_subscriptions (id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, endpoint TEXT NOT NULL UNIQUE, subscription JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());' +
+        'CREATE INDEX IF NOT EXISTS auth_push_user_idx ON auth_push_subscriptions (user_id);'
     );
+}
+async function sendAuthPush(userId, notification) {
+    if (!authPushConfigured || !pool) return;
+    const result = await pool.query('SELECT endpoint,subscription FROM auth_push_subscriptions WHERE user_id=$1', [userId]);
+    const payload = JSON.stringify({title:String(notification.title||'لوحة التسعير - الاتحاد').slice(0,80),body:String(notification.body||'لديك إشعار جديد.').slice(0,180),icon:'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',badge:'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',tag:String(notification.tag||'al-ittihad-account-notice').slice(0,120),renotify:true,data:{url:notification.url||'https://alittihad1977.github.io/pricing-server/asd.html'}});
+    await Promise.all(result.rows.map(async row => {
+        try { await webpush.sendNotification(row.subscription,payload); }
+        catch (error) {
+            console.error('Account push delivery failed:',error.statusCode||'',error.message);
+            if(error.statusCode===404||error.statusCode===410) await pool.query('DELETE FROM auth_push_subscriptions WHERE endpoint=$1',[row.endpoint]).catch(()=>{});
+        }
+    }));
 }
 function ensureDatabase() {
     if (!dbReady) dbReady = initializeDatabase().catch(error => { dbReady = null; throw error; });
@@ -298,6 +320,28 @@ function installAuth(app) {
         }
     });
 
+    app.post('/auth/push/subscribe', async (req, res) => {
+        try {
+            await ensureDatabase(); const viewer=await findSession(req);
+            if(!viewer)return res.status(401).json({success:false,error:'سجّل الدخول أولاً.'});
+            const sub=req.body;
+            if(!sub||typeof sub.endpoint!=='string'||!sub.endpoint.startsWith('https://')||sub.endpoint.length>2048||!sub.keys||typeof sub.keys.p256dh!=='string'||typeof sub.keys.auth!=='string'||sub.keys.p256dh.length>512||sub.keys.auth.length>512)return res.status(400).json({success:false,error:'بيانات اشتراك الإشعارات غير صالحة.'});
+            await pool.query('INSERT INTO auth_push_subscriptions (user_id,endpoint,subscription) VALUES ($1,$2,$3::jsonb) ON CONFLICT (endpoint) DO UPDATE SET user_id=EXCLUDED.user_id,subscription=EXCLUDED.subscription,updated_at=NOW()',[viewer.id,sub.endpoint,JSON.stringify(sub)]);
+            return res.json({success:true,message:'تم تفعيل إشعارات الحساب على هذا الجهاز.'});
+        } catch(error) { console.error('Auth push subscribe error:',error.message); return res.status(503).json({success:false,error:'تعذر تفعيل إشعارات الحساب حالياً.'}); }
+    });
+
+    app.delete('/auth/push/subscribe', async (req, res) => {
+        try {
+            await ensureDatabase(); const viewer=await findSession(req);
+            if(!viewer)return res.status(401).json({success:false,error:'سجّل الدخول أولاً.'});
+            const endpoint=String(req.body?.endpoint||'');
+            if(!endpoint.startsWith('https://')||endpoint.length>2048)return res.status(400).json({success:false,error:'عنوان الاشتراك غير صالح.'});
+            await pool.query('DELETE FROM auth_push_subscriptions WHERE user_id=$1 AND endpoint=$2',[viewer.id,endpoint]);
+            return res.json({success:true});
+        } catch(error) { console.error('Auth push unsubscribe error:',error.message); return res.status(503).json({success:false,error:'تعذر إيقاف إشعارات الحساب حالياً.'}); }
+    });
+
     app.post('/auth/profile', async (req, res) => {
         try {
             await ensureDatabase();
@@ -430,6 +474,9 @@ function installAuth(app) {
                 'INSERT INTO auth_friend_requests (requester_id,recipient_id,status) VALUES ($1,$2,\'pending\') ON CONFLICT (requester_id,recipient_id) DO UPDATE SET status=\'pending\',updated_at=NOW() WHERE auth_friend_requests.status=\'rejected\' RETURNING id',
                 [viewer.id, targetId]);
             if (!inserted.rows.length) return res.status(409).json({ success: false, error: 'يوجد طلب صداقة سابق.' });
+            const sender=await pool.query('SELECT display_name,privacy FROM auth_users WHERE id=$1 LIMIT 1',[viewer.id]);
+            const senderName=sender.rows[0]?.privacy?.displayName==='public'?(sender.rows[0]?.display_name||'مستخدم جديد'):'أحد المستخدمين';
+            sendAuthPush(targetId,{title:'طلب صداقة جديد 👥',body:senderName+' أرسل لك طلب صداقة.',tag:'al-ittihad-friend-'+inserted.rows[0].id}).catch(error=>console.error('Friend request push error:',error.message));
             return res.json({ success: true, relationship: 'request_sent', message: 'تم إرسال طلب الصداقة.' });
         } catch (error) {
             console.error('Auth friend request error:', error.message);
@@ -573,6 +620,9 @@ function installAuth(app) {
             const inserted = await pool.query(
                 'INSERT INTO auth_messages (sender_id,recipient_id,body) VALUES ($1,$2,$3) RETURNING id,created_at',
                 [viewer.id, peerId, body]);
+            const sender=await pool.query('SELECT display_name,privacy FROM auth_users WHERE id=$1 LIMIT 1',[viewer.id]);
+            const senderName=sender.rows[0]?.privacy?.displayName==='public'?(sender.rows[0]?.display_name||'صديقك'):'أحد أصدقائك';
+            sendAuthPush(peerId,{title:'رسالة جديدة 💬',body:'لديك رسالة جديدة من '+senderName+'.',tag:'al-ittihad-message-'+inserted.rows[0].id}).catch(error=>console.error('Chat push error:',error.message));
             return res.json({ success: true, message: { id: Number(inserted.rows[0].id), text: body, mine: true, createdAt: inserted.rows[0].created_at } });
         } catch (error) {
             console.error('Auth chat send error:', error.message);
