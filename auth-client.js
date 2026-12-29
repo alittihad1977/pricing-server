@@ -148,7 +148,35 @@ function ensureQrTools(){
     const tools=document.createElement('div');tools.id='profileQrTools';tools.className='profile-qr-tools';
     const show=document.createElement('button');show.type='button';show.textContent='▦ رمز QR';show.onclick=showMyQr;
     const scan=document.createElement('button');scan.type='button';scan.textContent='⌗ مسح رمز';scan.onclick=startQrScan;
-    tools.append(show,scan);head.insertAdjacentElement('afterend',tools);
+    const push=document.createElement('button');push.type='button';push.id='authPushButton';push.textContent='🔔 تفعيل إشعارات الرسائل';push.onclick=enableAuthPush;
+    tools.append(show,scan,push);head.insertAdjacentElement('afterend',tools);refreshAuthPushStatus();
+}
+function authPushKeyBytes(value){const padding='='.repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+async function saveAuthPushSubscription(subscription){const data=subscription.toJSON?subscription.toJSON():subscription;await api('/auth/push/subscribe',data);}
+async function refreshAuthPushStatus(){
+    const button=$('authPushButton');if(!button)return;
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){button.textContent='الإشعارات غير مدعومة على هذا المتصفح';button.disabled=true;return;}
+    if(Notification.permission==='denied'){button.textContent='الإشعارات محظورة من إعدادات الهاتف';button.disabled=true;return;}
+    if(Notification.permission==='granted'){
+        try{const registration=await navigator.serviceWorker.getRegistration('./');const subscription=registration&&await registration.pushManager.getSubscription();if(subscription&&token){await saveAuthPushSubscription(subscription);button.textContent='🔔 إشعارات الرسائل مفعّلة';button.disabled=false;button.onclick=enableAuthPush;return;}}
+        catch(error){console.warn('Auth push sync:',error.message)}
+    }
+    button.textContent='🔔 تفعيل إشعارات الرسائل';button.disabled=false;
+}
+async function enableAuthPush(){
+    const button=$('authPushButton');if(!token)return msg('سجّل الدخول أولاً لتفعيل إشعارات حسابك.',true);
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return msg('هذا المتصفح لا يدعم الإشعارات.',true);
+    if(button)button.disabled=true;
+    try{
+        const registration=await navigator.serviceWorker.register('./sw.js',{scope:'./'});await navigator.serviceWorker.ready;
+        const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('لم تسمح بإرسال الإشعارات. فعّلها من إعدادات المتصفح.');
+        const keyResponse=await fetch(API+'/vapidPublicKey',{cache:'no-store'});if(!keyResponse.ok)throw new Error('تعذر جلب مفتاح الإشعارات.');
+        const keyData=await keyResponse.json();if(!keyData.publicKey)throw new Error('مفتاح الإشعارات غير متوفر على الخادم.');
+        let subscription=await registration.pushManager.getSubscription();
+        if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:authPushKeyBytes(keyData.publicKey)});
+        await saveAuthPushSubscription(subscription);
+        if(button){button.textContent='🔔 إشعارات الرسائل مفعّلة';button.disabled=false;}msg('تم تفعيل إشعارات الرسائل وطلبات الصداقة على هذا الجهاز.');
+    }catch(error){if(button)button.disabled=false;msg(error.message||'تعذر تفعيل الإشعارات.',true)}
 }
 async function showMyQr(){
     if(!user?.publicId)return msg('تعذر قراءة رمز الحساب. أعد فتح الملف الشخصي.',true);
