@@ -558,6 +558,37 @@ function installAuth(app) {
         }
     });
 
+
+    app.get('/auth/notifications', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const viewer = await findSession(req);
+            if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
+            const [messages, requests] = await Promise.all([
+                pool.query(
+                    'SELECT u.public_id,u.display_name,u.privacy,COUNT(*)::int AS count,MAX(m.created_at) AS latest_at FROM auth_messages m JOIN auth_users u ON u.id=m.sender_id WHERE m.recipient_id=$1 AND m.read_at IS NULL GROUP BY u.id,u.public_id,u.display_name,u.privacy ORDER BY MAX(m.created_at) DESC LIMIT 100',
+                    [viewer.id]),
+                pool.query(
+                    'SELECT r.id,u.public_id,u.display_name,u.privacy,r.created_at AS latest_at FROM auth_friend_requests r JOIN auth_users u ON u.id=r.requester_id WHERE r.recipient_id=$1 AND r.status=\'pending\' ORDER BY r.created_at DESC LIMIT 100',
+                    [viewer.id])
+            ]);
+            const items = messages.rows.map(row => ({
+                type: 'chat', publicId: row.public_id,
+                displayName: row.privacy?.displayName === 'private' ? 'أحد أصدقائك' : (row.display_name || 'صديق'),
+                count: Number(row.count || 0), latestAt: row.latest_at
+            })).concat(requests.rows.map(row => ({
+                type: 'friend', requestId: Number(row.id), publicId: row.public_id,
+                displayName: row.privacy?.displayName === 'private' ? 'مستخدم لوحة التسعير' : (row.display_name || 'مستخدم جديد'),
+                count: 1, latestAt: row.latest_at
+            }))).sort((a,b) => new Date(b.latestAt).getTime() - new Date(a.latestAt).getTime());
+            const unreadCount = items.reduce((sum,item) => sum + (item.type === 'chat' ? item.count : 1), 0);
+            return res.json({ success: true, unreadCount, items });
+        } catch (error) {
+            console.error('Auth notifications summary error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر تحميل الإشعارات حالياً.' });
+        }
+    });
+
     app.get('/auth/chat/:publicId', async (req, res) => {
         try {
             await ensureDatabase();
@@ -620,11 +651,11 @@ function installAuth(app) {
             const inserted = await pool.query(
                 'INSERT INTO auth_messages (sender_id,recipient_id,body) VALUES ($1,$2,$3) RETURNING id,created_at',
                 [viewer.id, peerId, body]);
-            const sender=await pool.query('SELECT display_name,privacy FROM auth_users WHERE id=$1 LIMIT 1',[viewer.id]);
+            const sender=await pool.query('SELECT public_id,display_name,privacy FROM auth_users WHERE id=$1 LIMIT 1',[viewer.id]);
             const senderName=sender.rows[0]?.privacy?.displayName==='public'?(sender.rows[0]?.display_name||'صديقك'):'أحد أصدقائك';
             const unread=await pool.query('SELECT COUNT(*)::int AS count FROM auth_messages WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NULL',[viewer.id,peerId]);
             const unreadCount=Math.max(1,Number(unread.rows[0]?.count||0));
-            sendAuthPush(peerId,{title:'رسائل جديدة 💬',body:'لديك '+unreadCount+' رسائل جديدة من '+senderName+'.',tag:'al-ittihad-chat-'+peerId+'-'+viewer.id,type:'chat',renotify:false}).catch(error=>console.error('Chat push error:',error.message));
+            sendAuthPush(peerId,{title:'رسائل جديدة 💬',body:'لديك '+unreadCount+' رسائل جديدة من '+senderName+'.',tag:'al-ittihad-chat-'+peerId+'-'+viewer.id,type:'chat',renotify:false,url:'https://alittihad1977.github.io/pricing-server/asd.html?chat='+encodeURIComponent(sender.rows[0]?.public_id||'')}).catch(error=>console.error('Chat push error:',error.message));
             return res.json({ success: true, message: { id: Number(inserted.rows[0].id), text: body, mine: true, createdAt: inserted.rows[0].created_at } });
         } catch (error) {
             console.error('Auth chat send error:', error.message);
