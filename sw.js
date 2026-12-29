@@ -50,15 +50,11 @@ self.addEventListener("push", function(event) {
             data.tag ||
             "al-ittihad-prices",
 
-        renotify: true,
+        renotify: data.renotify === false ? false : true,
 
         requireInteraction: false,
 
-        vibrate: [
-            200,
-            100,
-            200
-        ],
+        vibrate: data.type === 'chat' ? [] : [200, 100, 200],
 
         data: {
 
