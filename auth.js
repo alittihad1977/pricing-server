@@ -320,6 +320,11 @@ function installAuth(app) {
         }
     });
 
+    app.get('/auth/push/public-key', (req, res) => {
+        if (!authPushConfigured || !AUTH_PUSH_PUBLIC_KEY) return res.status(503).json({ success: false, error: 'خدمة الإشعارات غير متاحة حالياً.' });
+        return res.json({ publicKey: AUTH_PUSH_PUBLIC_KEY });
+    });
+
     app.post('/auth/push/subscribe', async (req, res) => {
         try {
             await ensureDatabase(); const viewer=await findSession(req);
