@@ -1262,7 +1262,7 @@ body.company-image-fullscreen{
 @media screen and (max-width:600px){
   .header{
     position:relative !important;
-    grid-template-columns:34px 38px minmax(0,1fr) auto !important;
+    grid-template-columns:34px 34px 38px minmax(0,1fr) auto !important;
     grid-template-rows:auto !important;
     gap:5px !important;
     align-items:center !important;
@@ -1277,9 +1277,13 @@ body.company-image-fullscreen{
   .mobile-menu-trigger span{
     display:block;width:18px;height:2px;border-radius:2px;background:#f4c430;
   }
-  .header img{grid-column:2 !important;grid-row:1 !important;height:35px !important;}
-  .header h1{grid-column:3 !important;grid-row:1 !important;font-size:clamp(1rem,4.5vw,1.3rem) !important;}
-  .header .date-time{grid-column:4 !important;grid-row:1 !important;}
+  .mobile-notification-trigger{grid-column:2;grid-row:1;position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid rgba(244,196,48,.5);border-radius:8px;background:rgba(244,196,48,.10);color:#f4c430;font-size:17px;cursor:pointer}
+  .mobile-notification-trigger[hidden]{display:none!important}
+  .mobile-notification-trigger i{position:absolute;top:-7px;right:-7px;min-width:16px;height:16px;padding:0 3px;border:1px solid #08152f;border-radius:12px;background:#e5394b;color:#fff;font:10px/16px Arial;text-align:center;font-style:normal}
+  .mobile-notification-trigger i[hidden]{display:none}
+  .header img{grid-column:3 !important;grid-row:1 !important;height:35px !important;}
+  .header h1{grid-column:4 !important;grid-row:1 !important;font-size:clamp(1rem,4.5vw,1.3rem) !important;}
+  .header .date-time{grid-column:5 !important;grid-row:1 !important;}
   .header .prayer-countdown{display:none !important;}
   .mobile-menu-panel{
     position:absolute;display:flex;flex-direction:column;gap:2px;
@@ -1329,6 +1333,8 @@ body.company-image-fullscreen{
 <button class="mobile-menu-trigger" id="mobileMenuTrigger" type="button" aria-label="فتح القائمة" aria-expanded="false" aria-controls="mobileMenuPanel">
   <span></span><span></span><span></span>
 </button>
+<button class="mobile-notification-trigger" id="mobileNotificationTrigger" type="button" aria-label="الإشعارات">🔔<i id="mobileNotificationBadge" hidden>0</i></button>
+<div class="mobile-notification-panel" id="mobileNotificationPanel" hidden><div class="mobile-notification-title">الإشعارات</div><div id="mobileNotificationList"><p class="mobile-notification-empty">جارٍ تحميل الإشعارات...</p></div></div>
 <nav class="mobile-menu-panel" id="mobileMenuPanel" aria-label="القائمة الرئيسية" hidden>
   <a class="mobile-menu-link" href="./market-info.html"><span>📈</span>الأسواق</a>
   <a class="mobile-menu-link" href="./news.html"><span>📰</span>الأخبار</a>
@@ -2927,7 +2933,7 @@ async function enableNotifications(){
 
         const registration =
             await navigator.serviceWorker.register(
-                "./sw.js",
+                "./sw.js?v=2",
                 {
                     scope:"./"
                 }
@@ -3164,7 +3170,7 @@ setTimeout(
   });
 })();
 </script>
-<script src="./auth-client.js?v=18"></script>
+<script src="./auth-client.js?v=19"></script>
 <script src="./company-news.js?v=9"></script>
 <script src="./pwa-install.js?v=2"></script>
 </body>
