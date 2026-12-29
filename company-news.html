@@ -314,16 +314,39 @@ function renderImages(items){
     items.forEach(item=>{
         const card=document.createElement('div');card.className='image-card';
         let preview;
-        if(item.type==='video'||String(item.mime||'').startsWith('video/')){
-            preview=document.createElement('video');preview.src=item.url;preview.controls=true;preview.preload='metadata';preview.playsInline=true;
+        const isVideo=item.type==='video'||String(item.mime||'').startsWith('video/');
+        const originalUrl=String(item.url||'').trim();
+        if(isVideo){
+            preview=document.createElement('video');
+            preview.controls=true;preview.preload='metadata';preview.playsInline=true;
             preview.style.width='100%';preview.style.height='180px';preview.style.objectFit='contain';preview.style.background='#07132b';preview.style.borderRadius='8px';
         }else{
-            preview=document.createElement('img');preview.src=item.url;preview.alt=item.name||'صورة الشركة';preview.loading='lazy';
+            preview=document.createElement('img');
+            preview.alt=item.name||'صورة الشركة';
+            preview.decoding='async';
+            preview.loading='eager';
+            preview.style.width='100%';preview.style.height='180px';preview.style.objectFit='contain';preview.style.background='#07132b';preview.style.borderRadius='8px';
         }
-        const name=document.createElement('div');name.className='image-name';name.textContent=(item.type==='video'?'🎬 ':'🖼️ ')+(item.name||'ملف');
+        const name=document.createElement('div');name.className='image-name';name.textContent=(isVideo?'🎬 ':'🖼️ ')+(item.name||'ملف');
         const row=document.createElement('div');row.className='row';
         const del=document.createElement('button');del.className='danger';del.textContent='حذف الملف';del.onclick=()=>deleteImage(item.id);
         row.appendChild(del);card.append(preview,name,row);list.appendChild(card);
+
+        let fallbackTried=false;
+        preview.onerror=()=>{
+            if(!fallbackTried&&item.path){
+                fallbackTried=true;
+                const safePath=String(item.path).split('/').map(encodeURIComponent).join('/');
+                preview.src='https://github.com/alittihad1977/pricing-server/raw/refs/heads/company-media/'+safePath;
+                return;
+            }
+            const error=document.createElement('div');
+            error.className='meta';
+            error.textContent='تعذر تحميل معاينة هذا الملف. تحقق من رابط الملف أو أعد رفعه.';
+            if(!card.contains(error)) card.insertBefore(error,name);
+        };
+        if(originalUrl) preview.src=originalUrl;
+        else preview.dispatchEvent(new Event('error'));
     });
 }
 
