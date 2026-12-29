@@ -57,7 +57,7 @@ async function initializeDatabase() {
         'CREATE INDEX IF NOT EXISTS auth_messages_pair_idx ON auth_messages (sender_id,recipient_id,id DESC);' +
         'CREATE INDEX IF NOT EXISTS auth_messages_recipient_idx ON auth_messages (recipient_id,sender_id,id DESC);' +
         'CREATE TABLE IF NOT EXISTS auth_push_subscriptions (id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, endpoint TEXT NOT NULL UNIQUE, subscription JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());' +
-        'CREATE INDEX IF NOT EXISTS auth_push_user_idx ON auth_push_subscriptions (user_id); +
+        'CREATE INDEX IF NOT EXISTS auth_push_user_idx ON auth_push_subscriptions (user_id);' +
         'CREATE TABLE IF NOT EXISTS auth_friend_location_shares (user_id BIGINT PRIMARY KEY REFERENCES auth_users(id) ON DELETE CASCADE, enabled BOOLEAN NOT NULL DEFAULT FALSE, expires_at TIMESTAMPTZ, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());' +
         'CREATE TABLE IF NOT EXISTS auth_friend_locations (user_id BIGINT PRIMARY KEY REFERENCES auth_users(id) ON DELETE CASCADE, lat DOUBLE PRECISION NOT NULL, lng DOUBLE PRECISION NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());'
     );
