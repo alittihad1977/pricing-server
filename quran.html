@@ -90,6 +90,27 @@ select,.control-btn,.search{min-width:0;border:1px solid rgba(245,217,141,.42);b
   #reader .page-content{margin-top:12px !important;}
   #reader .page-footer{bottom:10px;}
 }
+
+/* Mobile: make the whole Quran paper smaller so the green page background is visible around it. */
+@media(max-width:520px){
+  #reader .mushaf-page{
+    flex:0 0 auto !important;
+    width:calc(100% - 28px) !important;
+    height:calc(100% - 24px) !important;
+    min-height:0 !important;
+    margin:12px auto !important;
+    padding:0 8px 30px !important;
+    border:4px double #b58a3b !important;
+    border-radius:6px !important;
+    box-shadow:0 8px 22px rgba(0,0,0,.28) !important;
+    background:linear-gradient(135deg,rgba(255,255,255,.55),transparent 38%),repeating-linear-gradient(0deg,rgba(163,128,63,.025) 0,rgba(163,128,63,.025) 1px,transparent 1px,transparent 5px),#fbf5e6 !important;
+  }
+  #reader .mushaf-frame{
+    flex:1 0 auto;
+    min-height:calc(100% - 34px);
+  }
+}
+
 </style>
 </head>
 <body>
