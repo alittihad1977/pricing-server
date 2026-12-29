@@ -1258,7 +1258,7 @@ body.company-image-fullscreen{
 
 
 /* Compact mobile menu: mobile only; desktop layout remains untouched. */
-.mobile-menu-trigger,.mobile-menu-panel{display:none;}
+.mobile-menu-trigger,.mobile-menu-panel,.mobile-notification-trigger,.mobile-notification-panel{display:none;}
 @media screen and (max-width:600px){
   .header{
     position:relative !important;
@@ -1277,7 +1277,7 @@ body.company-image-fullscreen{
   .mobile-menu-trigger span{
     display:block;width:18px;height:2px;border-radius:2px;background:#f4c430;
   }
-  .mobile-notification-trigger{grid-column:2;grid-row:1;position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid rgba(244,196,48,.5);border-radius:8px;background:rgba(244,196,48,.10);color:#f4c430;font-size:17px;cursor:pointer}
+  .mobile-notification-panel{display:block;}\n  .mobile-notification-trigger{grid-column:2;grid-row:1;position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid rgba(244,196,48,.5);border-radius:8px;background:rgba(244,196,48,.10);color:#f4c430;font-size:17px;cursor:pointer}
   .mobile-notification-trigger[hidden]{display:none!important}
   .mobile-notification-trigger i{position:absolute;top:-7px;right:-7px;min-width:16px;height:16px;padding:0 3px;border:1px solid #08152f;border-radius:12px;background:#e5394b;color:#fff;font:10px/16px Arial;text-align:center;font-style:normal}
   .mobile-notification-trigger i[hidden]{display:none}
