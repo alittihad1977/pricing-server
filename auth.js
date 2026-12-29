@@ -26,6 +26,11 @@ async function initializeDatabase() {
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS bio TEXT;' +
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS avatar_data TEXT;' +
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS cover_data TEXT;' +
+        'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS public_id UUID;' +
+        'UPDATE auth_users SET public_id=gen_random_uuid() WHERE public_id IS NULL;' +
+        'CREATE UNIQUE INDEX IF NOT EXISTS auth_users_public_id_uidx ON auth_users (public_id);' +
+        'CREATE TABLE IF NOT EXISTS auth_friend_requests (id BIGSERIAL PRIMARY KEY, requester_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, recipient_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, status TEXT NOT NULL DEFAULT \'pending\' CHECK (status IN (\'pending\',\'accepted\',\'rejected\')), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), CONSTRAINT auth_friend_requests_no_self CHECK (requester_id <> recipient_id), CONSTRAINT auth_friend_requests_pair_unique UNIQUE (requester_id,recipient_id));' +
+        'CREATE INDEX IF NOT EXISTS auth_friend_requests_recipient_idx ON auth_friend_requests (recipient_id,status,created_at DESC);' +
         'ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS privacy JSONB NOT NULL DEFAULT \'{"displayName":"public","avatar":"public","age":"private","gender":"private","bio":"public","email":"private","phone":"private"}\'::jsonb;' +
         'CREATE TABLE IF NOT EXISTS auth_otp_challenges (' +
         'id UUID PRIMARY KEY, email TEXT, target_hash TEXT NOT NULL, code_hash TEXT NOT NULL, ' +
@@ -111,14 +116,14 @@ async function findSession(req) {
     const token = getBearer(req);
     if (!token) return null;
     const result = await pool.query(
-        'SELECT u.id, u.email, u.phone, u.display_name, u.age, u.gender, u.bio, u.avatar_data, u.cover_data, u.privacy, u.created_at FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id ' +
+        'SELECT u.id, u.public_id, u.email, u.phone, u.display_name, u.age, u.gender, u.bio, u.avatar_data, u.cover_data, u.privacy, u.created_at FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id ' +
         'WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() LIMIT 1', [hash(token)]);
     if (!result.rows.length) return null;
     pool.query('UPDATE auth_sessions SET last_used_at=NOW() WHERE token_hash=$1', [hash(token)]).catch(() => {});
     return result.rows[0];
 }
 function publicUser(user) {
-    return { id: user.id, email: user.email, phone: user.phone || '', displayName: user.display_name || '', age: user.age == null ? '' : user.age, gender: user.gender || '', bio: user.bio || '', avatarData: user.avatar_data || '', coverData: user.cover_data || '', privacy: user.privacy && typeof user.privacy === 'object' ? user.privacy : { ...DEFAULT_PROFILE_PRIVACY }, createdAt: user.created_at };
+    return { id: user.id, publicId: user.public_id || '', email: user.email, phone: user.phone || '', displayName: user.display_name || '', age: user.age == null ? '' : user.age, gender: user.gender || '', bio: user.bio || '', avatarData: user.avatar_data || '', coverData: user.cover_data || '', privacy: user.privacy && typeof user.privacy === 'object' ? user.privacy : { ...DEFAULT_PROFILE_PRIVACY }, createdAt: user.created_at };
 }
 async function createSession(client, userId) {
     const token = crypto.randomBytes(32).toString('hex');
@@ -346,6 +351,135 @@ function installAuth(app) {
             if (error.code === '23505') return res.status(409).json({ success: false, error: 'رقم الهاتف مرتبط بحساب آخر.' });
             console.error('Auth profile error:', error.message);
             return res.status(503).json({ success: false, error: 'تعذر حفظ الملف الشخصي.' });
+        }
+    });
+
+    app.get('/auth/public-profile/:publicId', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const publicId = String(req.params.publicId || '').trim();
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(publicId))
+                return res.status(400).json({ success: false, error: 'رابط الملف الشخصي غير صالح.' });
+            const found = await pool.query(
+                'SELECT id,public_id,email,phone,display_name,age,gender,bio,avatar_data,privacy,created_at FROM auth_users WHERE public_id=$1 LIMIT 1',
+                [publicId]);
+            const target = found.rows[0];
+            if (!target) return res.status(404).json({ success: false, error: 'هذا الحساب غير موجود.' });
+            const viewer = await findSession(req);
+            const isSelf = !!viewer && String(viewer.id) === String(target.id);
+            let relationship = isSelf ? 'self' : 'none';
+            let isFriend = false;
+            if (viewer && !isSelf) {
+                const rel = await pool.query(
+                    'SELECT requester_id,recipient_id,status FROM auth_friend_requests WHERE (requester_id=$1 AND recipient_id=$2) OR (requester_id=$2 AND recipient_id=$1) ORDER BY CASE WHEN status=\'accepted\' THEN 0 WHEN status=\'pending\' THEN 1 ELSE 2 END LIMIT 1',
+                    [viewer.id, target.id]);
+                if (rel.rows[0]) {
+                    const row = rel.rows[0];
+                    if (row.status === 'accepted') { relationship = 'friends'; isFriend = true; }
+                    else if (row.status === 'pending') relationship = String(row.requester_id) === String(viewer.id) ? 'request_sent' : 'request_received';
+                }
+            }
+            const privacy = target.privacy && typeof target.privacy === 'object' ? target.privacy : DEFAULT_PROFILE_PRIVACY;
+            const visible = field => isSelf || privacy[field] === 'public' || (privacy[field] === 'friends' && isFriend);
+            const count = await pool.query(
+                'SELECT COUNT(*)::int AS count FROM auth_friend_requests WHERE status=\'accepted\' AND (requester_id=$1 OR recipient_id=$1)', [target.id]);
+            return res.json({ success: true, profile: {
+                publicId: target.public_id,
+                displayName: visible('displayName') ? (target.display_name || 'مستخدم لوحة التسعير') : 'مستخدم لوحة التسعير',
+                age: visible('age') && target.age != null ? target.age : '',
+                gender: visible('gender') ? (target.gender || '') : '',
+                bio: visible('bio') ? (target.bio || '') : '',
+                avatarData: visible('avatar') ? (target.avatar_data || '') : '',
+                email: visible('email') ? target.email : '',
+                phone: visible('phone') ? (target.phone || '') : '',
+                friendsCount: Number(count.rows[0]?.count || 0),
+                relationship,
+                isSelf
+            }});
+        } catch (error) {
+            console.error('Auth public-profile error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر تحميل الملف الشخصي.' });
+        }
+    });
+
+    app.post('/auth/friend-requests/:publicId', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const viewer = await findSession(req);
+            if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً لإضافة صديق.' });
+            const publicId = String(req.params.publicId || '').trim();
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(publicId))
+                return res.status(400).json({ success: false, error: 'رمز الحساب غير صالح.' });
+            const target = await pool.query('SELECT id FROM auth_users WHERE public_id=$1 LIMIT 1', [publicId]);
+            if (!target.rows[0]) return res.status(404).json({ success: false, error: 'هذا الحساب غير موجود.' });
+            const targetId = target.rows[0].id;
+            if (String(targetId) === String(viewer.id)) return res.status(400).json({ success: false, error: 'لا يمكنك إضافة حسابك كصديق.' });
+            const existing = await pool.query(
+                'SELECT id,requester_id,recipient_id,status FROM auth_friend_requests WHERE (requester_id=$1 AND recipient_id=$2) OR (requester_id=$2 AND recipient_id=$1) ORDER BY CASE WHEN status=\'accepted\' THEN 0 WHEN status=\'pending\' THEN 1 ELSE 2 END LIMIT 1',
+                [viewer.id, targetId]);
+            if (existing.rows[0]) {
+                const row = existing.rows[0];
+                if (row.status === 'accepted') return res.json({ success: true, relationship: 'friends', message: 'أنتما صديقان بالفعل.' });
+                if (row.status === 'pending') return res.json({ success: true, relationship: String(row.requester_id) === String(viewer.id) ? 'request_sent' : 'request_received', message: String(row.requester_id) === String(viewer.id) ? 'طلب الصداقة مرسل مسبقاً.' : 'هذا الشخص أرسل لك طلب صداقة بالفعل.' });
+            }
+            const inserted = await pool.query(
+                'INSERT INTO auth_friend_requests (requester_id,recipient_id,status) VALUES ($1,$2,\'pending\') ON CONFLICT (requester_id,recipient_id) DO UPDATE SET status=\'pending\',updated_at=NOW() WHERE auth_friend_requests.status=\'rejected\' RETURNING id',
+                [viewer.id, targetId]);
+            if (!inserted.rows.length) return res.status(409).json({ success: false, error: 'يوجد طلب صداقة سابق.' });
+            return res.json({ success: true, relationship: 'request_sent', message: 'تم إرسال طلب الصداقة.' });
+        } catch (error) {
+            console.error('Auth friend request error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر إرسال طلب الصداقة حالياً.' });
+        }
+    });
+
+    app.get('/auth/friend-requests', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const viewer = await findSession(req);
+            if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
+            const result = await pool.query(
+                'SELECT r.id,r.created_at,u.public_id,u.display_name,u.avatar_data FROM auth_friend_requests r JOIN auth_users u ON u.id=r.requester_id WHERE r.recipient_id=$1 AND r.status=\'pending\' ORDER BY r.created_at DESC LIMIT 100',
+                [viewer.id]);
+            return res.json({ success: true, requests: result.rows.map(row => ({ id: row.id, publicId: row.public_id, displayName: row.display_name || 'مستخدم لوحة التسعير', avatarData: row.avatar_data || '', createdAt: row.created_at })) });
+        } catch (error) {
+            console.error('Auth friend requests list error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر تحميل طلبات الصداقة.' });
+        }
+    });
+
+    app.post('/auth/friend-requests/:requestId/respond', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const viewer = await findSession(req);
+            if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
+            const requestId = Number(req.params.requestId), action = String(req.body?.action || '');
+            if (!Number.isSafeInteger(requestId) || requestId <= 0 || !['accept', 'reject'].includes(action))
+                return res.status(400).json({ success: false, error: 'طلب غير صالح.' });
+            const status = action === 'accept' ? 'accepted' : 'rejected';
+            const result = await pool.query(
+                'UPDATE auth_friend_requests SET status=$1,updated_at=NOW() WHERE id=$2 AND recipient_id=$3 AND status=\'pending\' RETURNING id',
+                [status, requestId, viewer.id]);
+            if (!result.rows.length) return res.status(404).json({ success: false, error: 'طلب الصداقة غير موجود أو تمت معالجته.' });
+            return res.json({ success: true, relationship: status === 'accepted' ? 'friends' : 'none', message: status === 'accepted' ? 'تم قبول طلب الصداقة.' : 'تم رفض طلب الصداقة.' });
+        } catch (error) {
+            console.error('Auth friend request response error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر تحديث طلب الصداقة.' });
+        }
+    });
+
+    app.get('/auth/friends', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const viewer = await findSession(req);
+            if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
+            const result = await pool.query(
+                'SELECT u.public_id,u.display_name,u.avatar_data FROM auth_friend_requests r JOIN auth_users u ON u.id=CASE WHEN r.requester_id=$1 THEN r.recipient_id ELSE r.requester_id END WHERE r.status=\'accepted\' AND (r.requester_id=$1 OR r.recipient_id=$1) ORDER BY u.display_name NULLS LAST LIMIT 200',
+                [viewer.id]);
+            return res.json({ success: true, friends: result.rows.map(row => ({ publicId: row.public_id, displayName: row.display_name || 'مستخدم لوحة التسعير', avatarData: row.avatar_data || '' })) });
+        } catch (error) {
+            console.error('Auth friends list error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر تحميل قائمة الأصدقاء.' });
         }
     });
 
