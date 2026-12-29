@@ -44,6 +44,9 @@ select,.control-btn,.search{min-width:0;border:1px solid rgba(245,217,141,.42);b
  /* Prevent the hidden fixed toolbar from leaving a visible collapsed strip. */
  .reader-toolbar:not(.is-visible){display:none !important}
  .reader-toolbar.is-visible{display:block !important}
+ .font-controls{position:fixed;z-index:21;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 10px);display:none;justify-content:center;gap:8px;pointer-events:none}
+ .reader-toolbar.is-visible + .font-controls{display:flex}
+ .font-controls button{min-width:48px;border:1px solid rgba(245,217,141,.55);border-radius:10px;background:rgba(9,42,29,.97);color:#f5d98d;padding:9px 13px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:auto}
  .reader-toolbar .controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;margin:0}
  .reader-toolbar .controls select,.reader-toolbar .controls .search{width:100%;min-width:0;padding:8px 7px;font-size:11px;border-radius:8px;margin:0}
  .reader-toolbar .tools{gap:5px;margin:5px 0 0;justify-content:flex-end}
@@ -122,8 +125,9 @@ select,.control-btn,.search{min-width:0;border:1px solid rgba(245,217,141,.42);b
 <select id="surahSelect" aria-label="اختيار السورة" disabled><option>جاري تحميل القرآن...</option></select>
 <input class="search" id="searchInput" type="search" placeholder="ابحث في آيات القرآن..." aria-label="البحث في الآيات">
 </div>
-<div class="tools"><div class="tools-group"><button id="fontDown" type="button" aria-label="تصغير الخط">A−</button><button id="fontUp" type="button" aria-label="تكبير الخط">A+</button></div></div>
+
 </div>
+<div class="font-controls" aria-label="التحكم بحجم الخط"><button id="fontDown" type="button" aria-label="تصغير الخط">A−</button><button id="fontUp" type="button" aria-label="تكبير الخط">A+</button></div>
 <div id="searchResults" class="search-results" hidden></div>
 <div id="reader"><div class="status">جاري تحميل المصحف الشريف لأول مرة...</div></div>
 <div id="readerStatus" class="status" role="status">يتم حفظ المصحف على جهازك بعد التحميل الأول لتتمكن من فتحه لاحقاً دون اتصال.</div>
@@ -268,6 +272,7 @@ reader.addEventListener("touchend",event=>{
  renderPage(pages[next].number);
 },{passive:true});
 toolbar.addEventListener("click",event=>event.stopPropagation());
+document.querySelector(".font-controls").addEventListener("click",event=>event.stopPropagation());
 toolbar.addEventListener("input",()=>showToolbar());
 select.addEventListener("change",()=>{goSurah(select.value);toolbar.classList.remove("is-visible")});
 search.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();showToolbar()}});
