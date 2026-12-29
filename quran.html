@@ -243,12 +243,9 @@ search.addEventListener("input",()=>{
  },350);
 });
 const toolbar=document.getElementById("readerToolbar");
-let toolbarTimer,swipeStartX=0,swipeStartY=0,ignoreNextReaderClick=false;
-function showToolbar(){
- toolbar.classList.add("is-visible");clearTimeout(toolbarTimer);
- toolbarTimer=setTimeout(()=>toolbar.classList.remove("is-visible"),5000);
-}
-function toggleToolbar(){if(toolbar.classList.contains("is-visible")){toolbar.classList.remove("is-visible");clearTimeout(toolbarTimer)}else showToolbar()}
+let swipeStartX=0,swipeStartY=0,ignoreNextReaderClick=false;
+function showToolbar(){toolbar.classList.add("is-visible")}
+function toggleToolbar(){toolbar.classList.toggle("is-visible")}
 reader.addEventListener("click",event=>{
  if(ignoreNextReaderClick){ignoreNextReaderClick=false;return}
  const target=event.target.closest(".ayah");
