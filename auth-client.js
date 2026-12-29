@@ -469,7 +469,7 @@ async function toggleAppPush(){
   const reg=await navigator.serviceWorker.register('./sw.js?v=3');
   let sub=await reg.pushManager.getSubscription();
   if(sub&&Notification.permission==='granted'){
-   await api('/auth/push/subscribe',undefined,'DELETE');await sub.unsubscribe();
+   await api('/auth/push/subscribe',{endpoint:sub.endpoint},'DELETE');await sub.unsubscribe();
    status.textContent='تم إيقاف الإشعارات على هذا الجهاز.';
   }else{
    const permission=await Notification.requestPermission();
