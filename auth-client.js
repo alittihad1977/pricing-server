@@ -407,6 +407,87 @@ async function loadFriendsPanel(){
         if(!list.children.length)list.textContent='لا يوجد أصدقاء أو طلبات صداقة حالياً.';
     }catch(e){const list=$('profileFriendsList');if(list)list.textContent=e.message}
 }
+
+/* Mobile settings: notification permission and app language. */
+const appSettingsStyle=document.createElement('style');
+appSettingsStyle.textContent='.app-settings-overlay{position:fixed;inset:0;z-index:16000;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.78);direction:rtl;font-family:Arial}.app-settings-overlay.open{display:flex}.app-settings-card{width:min(440px,100%);max-height:88dvh;overflow:auto;padding:18px;border:1px solid rgba(244,196,48,.4);border-radius:19px;background:linear-gradient(160deg,#142b52,#091a35);color:#fff;box-shadow:0 18px 60px #0009}.app-settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.app-settings-head h3{margin:0;color:#f4d66d;font-size:19px}.app-settings-close{width:34px;height:34px;border:0;border-radius:50%;background:#ffffff16;color:#fff;font-size:22px}.app-settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;border-bottom:1px solid #ffffff16}.app-settings-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}.app-settings-copy strong{font-size:14px}.app-settings-copy small{color:#b8c6dc;font-size:11px;line-height:1.5}.app-settings-row select{min-width:120px;padding:10px;border:1px solid #657493;border-radius:9px;background:#091a38;color:#fff;font:13px Arial}.app-settings-action{min-width:105px;padding:10px 12px;border:0;border-radius:9px;background:#f4c430;color:#102247;font-weight:bold}.app-settings-action.off{background:#344866;color:#fff}.app-settings-note{margin:14px 0 0;color:#aebbd2;font-size:11px;line-height:1.7}';
+document.head.appendChild(appSettingsStyle);
+const appLanguageLabels={ar:'العربية',en:'English',tr:'Türkçe',ru:'Русский'};
+const appTranslations={
+ en:{'لوحة التسعير - الاتحاد':'Al-Ittihad Pricing Board','الأسواق':'Markets','الأخبار':'News','أوقات الصلاة':'Prayer Times','القرآن الكريم':'Holy Quran','معلومات':'Information','حاسبة العملات':'Currency Calculator','موقع الفروع':'Branches','الطقس':'Weather','التقويم الميلادي والهجري':'Calendar','مشاركة التطبيق':'Share App','الإعدادات':'Settings','الإشعارات':'Notifications','شركة الاتحاد للصرافة':'Al-Ittihad Exchange','باقي لأذان':'Time until','جاري التحميل':'Loading','سعر الشراء':'Buy Price','سعر المبيع':'Sell Price','آخر تحديث للأسعار':'Last price update'},
+ tr:{'لوحة التسعير - الاتحاد':'Al-İttihad Fiyat Panosu','الأسواق':'Piyasalar','الأخبار':'Haberler','أوقات الصلاة':'Namaz Vakitleri','القرآن الكريم':'Kur’an-ı Kerim','معلومات':'Bilgi','حاسبة العملات':'Döviz Hesaplayıcı','موقع الفروع':'Şubeler','الطقس':'Hava Durumu','التقويم الميلادي والهجري':'Takvim','مشاركة التطبيق':'Uygulamayı Paylaş','الإعدادات':'Ayarlar','شركة الاتحاد للصرافة':'Al-İttihad Döviz','باقي لأذان':'Ezan için kalan','جاري التحميل':'Yükleniyor','سعر الشراء':'Alış','سعر المبيع':'Satış'},
+ ru:{'لوحة التسعير - الاتحاد':'Курсы валют — Аль-Иттихад','الأسواق':'Рынки','الأخبار':'Новости','أوقات الصلاة':'Время молитв','القرآن الكريم':'Священный Коран','معلومات':'Информация','حاسبة العملات':'Конвертер валют','موقع الفروع':'Филиалы','الطقس':'Погода','التقويم الميلادي والهجري':'Календарь','مشاركة التطبيق':'Поделиться приложением','الإعدادات':'Настройки','شركة الاتحاد للصرافة':'Обмен валют Аль-Иттихад','باقي لأذان':'До молитвы','جاري التحميل':'Загрузка','سعر الشراء':'Покупка','سعر المبيع':'Продажа'}
+};
+function applyAppLanguage(lang){
+ const chosen=['ar','en','tr','ru'].includes(lang)?lang:'ar';
+ localStorage.setItem('alIttihadAppLanguage',chosen);
+ document.documentElement.lang=chosen;
+ document.documentElement.dir=chosen==='ar'?'rtl':'ltr';
+ const dictionary=appTranslations[chosen]||{};
+ const reverse={};Object.entries(appTranslations).forEach(([code,dict])=>Object.entries(dict).forEach(([ar,value])=>{reverse[value]=ar}));
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let node;while((node=walker.nextNode())){const raw=node.nodeValue.trim();if(!raw)continue;const arabic=reverse[raw]||raw;if(dictionary[arabic])node.nodeValue=node.nodeValue.replace(raw,dictionary[arabic]);else if(chosen==='ar'&&reverse[raw])node.nodeValue=node.nodeValue.replace(raw,reverse[raw]);}
+ document.querySelectorAll('[placeholder]').forEach(el=>{const original=reverse[el.getAttribute('placeholder')]||el.getAttribute('placeholder');if(dictionary[original])el.setAttribute('placeholder',dictionary[original]);});
+ document.title=chosen==='ar'?'لوحة التسعير - الاتحاد':(dictionary['لوحة التسعير - الاتحاد']||'Al-Ittihad');
+ const langSelect=document.getElementById('appLanguageSelect');if(langSelect)langSelect.value=chosen;
+}
+function appVapidBytes(base64){const padding='='.repeat((4-base64.length%4)%4);const raw=atob((base64+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+function ensureSettingsPanel(){
+ let overlay=document.getElementById('appSettingsOverlay');if(overlay)return overlay;
+ overlay=document.createElement('div');overlay.id='appSettingsOverlay';overlay.className='app-settings-overlay';
+ overlay.innerHTML='<section class="app-settings-card" role="dialog" aria-modal="true" aria-labelledby="appSettingsTitle"><header class="app-settings-head"><h3 id="appSettingsTitle">⚙️ الإعدادات</h3><button type="button" class="app-settings-close" id="appSettingsClose" aria-label="إغلاق">×</button></header><div class="app-settings-row"><div class="app-settings-copy"><strong>🔔 الإشعارات</strong><small id="appPushStatus">إدارة إشعارات الرسائل وطلبات الصداقة</small></div><button type="button" class="app-settings-action" id="appPushToggle">تفعيل</button></div><div class="app-settings-row"><div class="app-settings-copy"><strong>🌐 اللغة</strong><small>تغيير لغة واجهة التطبيق</small></div><select id="appLanguageSelect" aria-label="لغة التطبيق"><option value="ar">العربية</option><option value="en">English</option><option value="tr">Türkçe</option><option value="ru">Русский</option></select></div><p class="app-settings-note">يتم حفظ اختيار اللغة على هذا الجهاز. بعض الصفحات والأقسام قد تحتاج إلى استكمال الترجمة.</p></section>';
+ document.body.appendChild(overlay);
+ const close=()=>overlay.classList.remove('open');
+ overlay.querySelector('#appSettingsClose').onclick=close;
+ overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
+ overlay.querySelector('#appLanguageSelect').addEventListener('change',e=>applyAppLanguage(e.target.value));
+ overlay.querySelector('#appPushToggle').addEventListener('click',toggleAppPush);
+ return overlay;
+}
+function openAppSettings(){
+ const panel=ensureSettingsPanel();panel.classList.add('open');
+ const lang=localStorage.getItem('alIttihadAppLanguage')||'ar';
+ panel.querySelector('#appLanguageSelect').value=lang;
+ refreshAppPushStatus();
+}
+async function refreshAppPushStatus(){
+ const panel=document.getElementById('appSettingsOverlay');if(!panel)return;
+ const status=panel.querySelector('#appPushStatus'),button=panel.querySelector('#appPushToggle');
+ const permission=('Notification' in window)?Notification.permission:'unsupported';
+ let subscription=null;
+ try{const reg=await navigator.serviceWorker?.getRegistration();subscription=reg&&await reg.pushManager.getSubscription()}catch(_){}
+ const active=permission==='granted'&&!!subscription;
+ status.textContent=permission==='unsupported'?'المتصفح لا يدعم الإشعارات':active?'الإشعارات مفعّلة على هذا الجهاز':permission==='denied'?'الإشعارات محظورة من إعدادات المتصفح':'إشعارات الرسائل وطلبات الصداقة';
+ button.textContent=active?'إيقاف':'تفعيل';button.classList.toggle('off',active);
+}
+async function toggleAppPush(){
+ const panel=document.getElementById('appSettingsOverlay'),button=panel.querySelector('#appPushToggle'),status=panel.querySelector('#appPushStatus');
+ if(!token){status.textContent='سجّل الدخول أولاً لتفعيل إشعارات الحساب.';return}
+ button.disabled=true;
+ try{
+  if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))throw Error('هذا المتصفح لا يدعم إشعارات التطبيق.');
+  const reg=await navigator.serviceWorker.register('./sw.js?v=3');
+  let sub=await reg.pushManager.getSubscription();
+  if(sub&&Notification.permission==='granted'){
+   await api('/auth/push/subscribe',undefined,'DELETE');await sub.unsubscribe();
+   status.textContent='تم إيقاف الإشعارات على هذا الجهاز.';
+  }else{
+   const permission=await Notification.requestPermission();
+   if(permission!=='granted')throw Error(permission==='denied'?'الإشعارات محظورة. فعّلها من إعدادات المتصفح.':'لم يتم السماح بالإشعارات.');
+   const keyResponse=await fetch(API+'/auth/push/public-key');const keyData=await keyResponse.json();
+   if(!keyResponse.ok||!keyData.publicKey)throw Error(keyData.error||'تعذر تجهيز خدمة الإشعارات.');
+   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:appVapidBytes(keyData.publicKey)});
+   await saveAuthPushSubscription(sub);
+   status.textContent='تم تفعيل إشعارات الرسائل وطلبات الصداقة.';
+  }
+  await refreshAppPushStatus();
+ }catch(error){status.textContent=error.message||'تعذر تحديث إعداد الإشعارات.'}
+ finally{button.disabled=false}
+}
+const mobileSettingsButton=document.getElementById('mobileSettingsButton');
+if(mobileSettingsButton)mobileSettingsButton.addEventListener('click',()=>{const menu=document.getElementById('mobileMenuPanel'),trigger=document.getElementById('mobileMenuTrigger');if(menu)menu.hidden=true;if(trigger)trigger.setAttribute('aria-expanded','false');openAppSettings()});
+applyAppLanguage(localStorage.getItem('alIttihadAppLanguage')||'ar');
+
 const qrStyles=document.createElement('style');
 qrStyles.textContent="\n.profile-qr-tools{display:flex;gap:8px;padding:0 14px 12px;background:#102247}\n.profile-qr-tools button{flex:1;min-height:38px;border:1px solid rgba(244,196,48,.35)!important;border-radius:9px!important;background:rgba(244,196,48,.09)!important;color:#f4d66d!important;font-size:12px!important}\n.qr-action-overlay{position:fixed;inset:0;z-index:14000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.78);direction:rtl;font-family:Arial}\n.qr-action-card{position:relative;width:min(360px,100%);padding:22px 18px 18px;border:1px solid rgba(244,196,48,.4);border-radius:20px;background:#102247;color:#fff;text-align:center;box-shadow:0 18px 60px #0009}\n.qr-action-card h3{margin:6px 0 16px;color:#f4d66d;font-size:18px}\n.qr-action-close{position:absolute;left:12px;top:10px;width:32px;height:32px;border:0;border-radius:50%;background:#ffffff15;color:#fff;font-size:22px}\n.qr-code-canvas{display:flex;justify-content:center;align-items:center;min-height:230px;padding:10px;border-radius:14px;background:#fff}\n.qr-code-canvas img{max-width:100%;height:auto}\n.qr-action-card p{margin:12px 0;color:#cbd7e8;font-size:12px;line-height:1.7}\n.qr-action-main{width:100%;margin-top:8px;padding:12px;border:0;border-radius:10px;background:#f4c430;color:#102247;font-weight:bold}\n.qr-reader{width:100%;overflow:hidden;border-radius:12px;background:#08172e}\n.qr-reader video{border-radius:12px}\n.public-profile-wrap{padding:0 0 24px;text-align:center}\n.public-profile-cover{height:142px;margin:-2px -18px 0;padding:18px 20px;box-sizing:border-box;text-align:left;background:linear-gradient(120deg,#183c68,#b48b25);color:#fff;font-size:11px;font-weight:800;letter-spacing:1.5px}\n.public-profile-avatar{width:112px;height:112px;margin:-55px auto 10px;padding:5px;border:2px solid #f4c430;border-radius:50%;background:#102247;box-sizing:border-box}\n.public-profile-avatar img{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover}\n#publicName{margin:8px 0;color:#fff;font-size:21px}\n.public-profile-count{margin-bottom:15px;color:#cbd7e8;font-size:12px}\n.public-profile-bio,.public-profile-facts,.public-profile-contact{margin:10px 0;padding:14px;border:1px solid rgba(244,196,48,.17);border-radius:13px;background:rgba(255,255,255,.045);text-align:right}\n.public-profile-bio h4{margin:0 0 8px;color:#f4d66d;font-size:13px}\n.public-profile-bio p{margin:0;color:#e2e9f4;font-size:13px;line-height:1.8}\n.public-profile-facts{display:flex;gap:9px;flex-wrap:wrap}\n.public-profile-fact{display:flex;flex:1;min-width:90px;flex-direction:column;gap:6px;padding:8px;border-radius:9px;background:#091a38}\n.public-profile-fact small{color:#aebbd2;font-size:10px}\n.public-profile-fact strong{color:#fff;font-size:12px}\n.public-profile-contact:empty{display:none}\n.public-profile-actions{display:flex;gap:8px;margin-top:16px}\n.public-profile-actions button{flex:1;min-height:44px;padding:10px;border:0;border-radius:10px;background:#f4c430;color:#102247;font-weight:bold;font-size:13px}\n.public-profile-actions button:disabled{opacity:.7}\n.public-profile-actions .public-profile-secondary{background:#253b5e;color:#fff}\n.profile-friend-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid rgba(244,196,48,.15);color:#fff;font-size:12px}\n.profile-friend-row button{padding:7px 10px;background:#f4c430;color:#102247;font-size:11px}\n@media(min-width:700px){.public-profile-cover{margin-left:-24px;margin-right:-24px}}\n";
 document.head.appendChild(qrStyles);
