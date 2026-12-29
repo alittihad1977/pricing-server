@@ -578,7 +578,7 @@ function installAuth(app) {
                 count: Number(row.count || 0), latestAt: row.latest_at
             })).concat(requests.rows.map(row => ({
                 type: 'friend', requestId: Number(row.id), publicId: row.public_id,
-                displayName: row.privacy?.displayName === 'private' ? 'مستخدم لوحة التسعير' : (row.display_name || 'مستخدم جديد'),
+                displayName: row.privacy?.displayName === 'public' ? (row.display_name || 'مستخدم جديد') : 'مستخدم لوحة التسعير',
                 count: 1, latestAt: row.latest_at
             }))).sort((a,b) => new Date(b.latestAt).getTime() - new Date(a.latestAt).getTime());
             const unreadCount = items.reduce((sum,item) => sum + (item.type === 'chat' ? item.count : 1), 0);
