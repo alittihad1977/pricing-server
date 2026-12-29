@@ -57,7 +57,9 @@ async function initializeDatabase() {
         'CREATE INDEX IF NOT EXISTS auth_messages_pair_idx ON auth_messages (sender_id,recipient_id,id DESC);' +
         'CREATE INDEX IF NOT EXISTS auth_messages_recipient_idx ON auth_messages (recipient_id,sender_id,id DESC);' +
         'CREATE TABLE IF NOT EXISTS auth_push_subscriptions (id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, endpoint TEXT NOT NULL UNIQUE, subscription JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());' +
-        'CREATE INDEX IF NOT EXISTS auth_push_user_idx ON auth_push_subscriptions (user_id);'
+        'CREATE INDEX IF NOT EXISTS auth_push_user_idx ON auth_push_subscriptions (user_id); +
+        'CREATE TABLE IF NOT EXISTS auth_friend_location_shares (user_id BIGINT PRIMARY KEY REFERENCES auth_users(id) ON DELETE CASCADE, enabled BOOLEAN NOT NULL DEFAULT FALSE, expires_at TIMESTAMPTZ, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());' +
+        'CREATE TABLE IF NOT EXISTS auth_friend_locations (user_id BIGINT PRIMARY KEY REFERENCES auth_users(id) ON DELETE CASCADE, lat DOUBLE PRECISION NOT NULL, lng DOUBLE PRECISION NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());'
     );
 }
 async function sendAuthPush(userId, notification) {
@@ -704,5 +706,78 @@ function installAuth(app) {
 
     ensureDatabase().then(() => console.log('Auth database is ready'))
         .catch(error => console.error('Auth database initialization failed:', error.message));
+
+    // Friends map: explicit opt-in; only accepted friends can read the latest shared point.
+    app.get('/auth/map/friends', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const viewer = await findSession(req);
+            if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول لعرض خريطة الأصدقاء.' });
+            const own = await pool.query('SELECT enabled,expires_at FROM auth_friend_location_shares WHERE user_id=$1 LIMIT 1', [viewer.id]);
+            const ownRow = own.rows[0];
+            const ownActive = !!(ownRow && ownRow.enabled && (!ownRow.expires_at || new Date(ownRow.expires_at).getTime() > Date.now()));
+            if (ownRow?.enabled && !ownActive) {
+                await pool.query('UPDATE auth_friend_location_shares SET enabled=FALSE,updated_at=NOW() WHERE user_id=$1', [viewer.id]);
+                await pool.query('DELETE FROM auth_friend_locations WHERE user_id=$1', [viewer.id]);
+            }
+            const result = await pool.query(
+                'SELECT u.public_id,u.display_name,u.avatar_data,u.privacy,l.lat,l.lng,l.updated_at ' +
+                'FROM auth_friend_requests f JOIN auth_users u ON u.id=CASE WHEN f.requester_id=$1 THEN f.recipient_id ELSE f.requester_id END ' +
+                'JOIN auth_friend_location_shares s ON s.user_id=u.id AND s.enabled=TRUE AND (s.expires_at IS NULL OR s.expires_at>NOW()) ' +
+                'JOIN auth_friend_locations l ON l.user_id=u.id ' +
+                'WHERE f.status=\'accepted\' AND (f.requester_id=$1 OR f.recipient_id=$1) ORDER BY l.updated_at DESC LIMIT 200', [viewer.id]);
+            return res.json({ success: true, sharing: ownActive, expiresAt: ownActive ? ownRow.expires_at : null,
+                friends: result.rows.map(row => ({ publicId: row.public_id,
+                    displayName: row.privacy?.displayName === 'private' ? 'صديق' : (row.display_name || 'صديق'),
+                    avatarData: ['public','friends'].includes(row.privacy?.avatar) ? (row.avatar_data || '') : '',
+                    lat: Number(row.lat), lng: Number(row.lng), updatedAt: row.updated_at })) });
+        } catch (error) {
+            console.error('Friends map GET error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر تحميل خريطة الأصدقاء حالياً.' });
+        }
+    });
+
+    app.post('/auth/map/share', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const viewer = await findSession(req);
+            if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
+            if (req.body?.enabled !== true) {
+                await pool.query('DELETE FROM auth_friend_locations WHERE user_id=$1', [viewer.id]);
+                await pool.query('DELETE FROM auth_friend_location_shares WHERE user_id=$1', [viewer.id]);
+                return res.json({ success: true, sharing: false, message: 'تم إيقاف مشاركة موقعك وحذف آخر موقع محفوظ.' });
+            }
+            const duration = Number(req.body?.durationMinutes);
+            if (![15,60,0].includes(duration)) return res.status(400).json({ success: false, error: 'مدة المشاركة غير صالحة.' });
+            const saved = await pool.query(
+                'INSERT INTO auth_friend_location_shares (user_id,enabled,expires_at,updated_at) VALUES ($1,TRUE,$2,NOW()) ' +
+                'ON CONFLICT (user_id) DO UPDATE SET enabled=TRUE,expires_at=EXCLUDED.expires_at,updated_at=NOW() RETURNING expires_at',
+                [viewer.id, duration ? new Date(Date.now()+duration*60000) : null]);
+            await pool.query('DELETE FROM auth_friend_locations WHERE user_id=$1', [viewer.id]);
+            return res.json({ success: true, sharing: true, expiresAt: saved.rows[0].expires_at, message: 'تم تفعيل مشاركة الموقع مع أصدقائك المقبولين.' });
+        } catch (error) {
+            console.error('Friends map share error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر تغيير إعداد مشاركة الموقع.' });
+        }
+    });
+
+    app.post('/auth/map/location', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const viewer = await findSession(req);
+            if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
+            const lat = Number(req.body?.lat), lng = Number(req.body?.lng);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180)
+                return res.status(400).json({ success: false, error: 'إحداثيات الموقع غير صالحة.' });
+            const allowed = await pool.query('SELECT 1 FROM auth_friend_location_shares WHERE user_id=$1 AND enabled=TRUE AND (expires_at IS NULL OR expires_at>NOW()) LIMIT 1', [viewer.id]);
+            if (!allowed.rows.length) return res.status(403).json({ success: false, error: 'فعّل مشاركة موقعك أولاً.' });
+            await pool.query('INSERT INTO auth_friend_locations (user_id,lat,lng,updated_at) VALUES ($1,$2,$3,NOW()) ON CONFLICT (user_id) DO UPDATE SET lat=EXCLUDED.lat,lng=EXCLUDED.lng,updated_at=NOW()', [viewer.id,lat,lng]);
+            return res.json({ success: true, updatedAt: new Date().toISOString() });
+        } catch (error) {
+            console.error('Friends map location error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر تحديث موقعك.' });
+        }
+    });
+
 }
 module.exports = installAuth;
