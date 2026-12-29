@@ -528,9 +528,13 @@ function installAuth(app) {
                 [viewer.id, peer.id]);
             if (!friendship.rows.length) return res.status(403).json({ success: false, error: 'الدردشة متاحة للأصدقاء فقط.' });
             const after = Math.max(0, Math.min(Number.parseInt(req.query.after || '0', 10) || 0, Number.MAX_SAFE_INTEGER));
-            const result = await pool.query(
-                'SELECT m.id,m.sender_id,m.body,m.created_at,m.read_at,s.public_id AS sender_public_id FROM auth_messages m JOIN auth_users s ON s.id=m.sender_id WHERE ((m.sender_id=$1 AND m.recipient_id=$2) OR (m.sender_id=$2 AND m.recipient_id=$1)) AND m.id>$3 ORDER BY m.id ASC LIMIT 100',
-                [viewer.id, peer.id, after]);
+            const result = after
+                ? await pool.query(
+                    'SELECT m.id,m.sender_id,m.body,m.created_at,m.read_at,s.public_id AS sender_public_id FROM auth_messages m JOIN auth_users s ON s.id=m.sender_id WHERE ((m.sender_id=$1 AND m.recipient_id=$2) OR (m.sender_id=$2 AND m.recipient_id=$1)) AND m.id>$3 ORDER BY m.id ASC LIMIT 100',
+                    [viewer.id, peer.id, after])
+                : await pool.query(
+                    'SELECT * FROM (SELECT m.id,m.sender_id,m.body,m.created_at,m.read_at,s.public_id AS sender_public_id FROM auth_messages m JOIN auth_users s ON s.id=m.sender_id WHERE (m.sender_id=$1 AND m.recipient_id=$2) OR (m.sender_id=$2 AND m.recipient_id=$1) ORDER BY m.id DESC LIMIT 100) recent ORDER BY id ASC',
+                    [viewer.id, peer.id]);
             await pool.query(
                 'UPDATE auth_messages SET read_at=NOW() WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NULL',
                 [peer.id, viewer.id]);
