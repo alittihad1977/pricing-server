@@ -440,9 +440,9 @@ function installAuth(app) {
             const viewer = await findSession(req);
             if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
             const result = await pool.query(
-                'SELECT r.id,r.created_at,u.public_id,u.display_name,u.avatar_data FROM auth_friend_requests r JOIN auth_users u ON u.id=r.requester_id WHERE r.recipient_id=$1 AND r.status=\'pending\' ORDER BY r.created_at DESC LIMIT 100',
+                'SELECT r.id,r.created_at,u.public_id,u.display_name,u.privacy FROM auth_friend_requests r JOIN auth_users u ON u.id=r.requester_id WHERE r.recipient_id=$1 AND r.status=\'pending\' ORDER BY r.created_at DESC LIMIT 100',
                 [viewer.id]);
-            return res.json({ success: true, requests: result.rows.map(row => ({ id: row.id, publicId: row.public_id, displayName: row.display_name || 'مستخدم لوحة التسعير', avatarData: row.avatar_data || '', createdAt: row.created_at })) });
+            return res.json({ success: true, requests: result.rows.map(row => ({ id: row.id, publicId: row.public_id, displayName: row.privacy?.displayName === 'public' ? (row.display_name || 'مستخدم لوحة التسعير') : 'مستخدم لوحة التسعير', createdAt: row.created_at })) });
         } catch (error) {
             console.error('Auth friend requests list error:', error.message);
             return res.status(503).json({ success: false, error: 'تعذر تحميل طلبات الصداقة.' });
@@ -475,9 +475,9 @@ function installAuth(app) {
             const viewer = await findSession(req);
             if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
             const result = await pool.query(
-                'SELECT u.public_id,u.display_name,u.avatar_data FROM auth_friend_requests r JOIN auth_users u ON u.id=CASE WHEN r.requester_id=$1 THEN r.recipient_id ELSE r.requester_id END WHERE r.status=\'accepted\' AND (r.requester_id=$1 OR r.recipient_id=$1) ORDER BY u.display_name NULLS LAST LIMIT 200',
+                'SELECT u.public_id,u.display_name,u.privacy FROM auth_friend_requests r JOIN auth_users u ON u.id=CASE WHEN r.requester_id=$1 THEN r.recipient_id ELSE r.requester_id END WHERE r.status=\'accepted\' AND (r.requester_id=$1 OR r.recipient_id=$1) ORDER BY u.display_name NULLS LAST LIMIT 200',
                 [viewer.id]);
-            return res.json({ success: true, friends: result.rows.map(row => ({ publicId: row.public_id, displayName: row.display_name || 'مستخدم لوحة التسعير', avatarData: row.avatar_data || '' })) });
+            return res.json({ success: true, friends: result.rows.map(row => ({ publicId: row.public_id, displayName: row.privacy?.displayName === 'private' ? 'مستخدم لوحة التسعير' : (row.display_name || 'مستخدم لوحة التسعير') })) });
         } catch (error) {
             console.error('Auth friends list error:', error.message);
             return res.status(503).json({ success: false, error: 'تعذر تحميل قائمة الأصدقاء.' });
