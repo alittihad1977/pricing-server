@@ -325,6 +325,7 @@ function renderImages(items){
             preview.alt=item.name||'صورة الشركة';
             preview.decoding='async';
             preview.loading='eager';
+            preview.referrerPolicy='no-referrer';
             preview.style.width='100%';preview.style.height='180px';preview.style.objectFit='contain';preview.style.background='#07132b';preview.style.borderRadius='8px';
         }
         const name=document.createElement('div');name.className='image-name';name.textContent=(isVideo?'🎬 ':'🖼️ ')+(item.name||'ملف');
@@ -337,7 +338,7 @@ function renderImages(items){
             if(!fallbackTried&&item.path){
                 fallbackTried=true;
                 const safePath=String(item.path).split('/').map(encodeURIComponent).join('/');
-                preview.src='https://github.com/alittihad1977/pricing-server/raw/refs/heads/company-media/'+safePath;
+                preview.src='https://raw.githubusercontent.com/alittihad1977/pricing-server/company-media/'+safePath+'?preview='+encodeURIComponent(item.id||Date.now());
                 return;
             }
             const error=document.createElement('div');
@@ -345,8 +346,10 @@ function renderImages(items){
             error.textContent='تعذر تحميل معاينة هذا الملف. تحقق من رابط الملف أو أعد رفعه.';
             if(!card.contains(error)) card.insertBefore(error,name);
         };
-        if(originalUrl) preview.src=originalUrl;
-        else preview.dispatchEvent(new Event('error'));
+        if(originalUrl){
+            const separator=originalUrl.includes('?')?'&':'?';
+            preview.src=originalUrl+separator+'preview='+encodeURIComponent(item.id||Date.now());
+        }else preview.dispatchEvent(new Event('error'));
     });
 }
 
