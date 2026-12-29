@@ -111,18 +111,77 @@ function open(){overlay.style.display='flex';if(token&&user)profile();else view(
 function close(){overlay.style.display='none';msg('')}
 function updateEntry(){entry.textContent=token&&user?'حسابي':'تسجيل الدخول'}
 async function api(path,body,method){const opt={method:method||'POST',headers:{'Content-Type':'application/json'}};if(body!==undefined)opt.body=JSON.stringify(body);if(token)opt.headers.Authorization='Bearer '+token;const r=await fetch(API+path,opt);let d={};try{d=await r.json()}catch(_){}if(!r.ok){if(r.status===401&&path!=='/auth/login'){token='';user=null;localStorage.removeItem(KEY);updateEntry()}throw Error(d.error||'تعذر إكمال الطلب.')}return d}
-async function load(){if(!token)return false;try{const d=await api('/auth/me',undefined,'GET');user=d.user;updateEntry();syncExistingAuthPush();return true}catch(_){token='';user=null;localStorage.removeItem(KEY);updateEntry();return false}}
+const notificationBell=$('mobileNotificationTrigger'),notificationPanel=$('mobileNotificationPanel'),notificationList=$('mobileNotificationList'),notificationBadge=$('mobileNotificationBadge');
+function renderNotificationSummary(data){
+    if(!notificationBell||!notificationList||!notificationBadge)return;
+    const count=Math.max(0,Number(data?.unreadCount||0));
+    notificationBadge.textContent=count>99?'99+':String(count);
+    notificationBadge.hidden=count===0;
+    notificationBell.setAttribute('aria-label',count?'إشعارات جديدة: '+count:'الإشعارات');
+    notificationList.innerHTML='';
+    const items=Array.isArray(data?.items)?data.items:[];
+    if(!items.length){const empty=document.createElement('p');empty.className='mobile-notification-empty';empty.textContent='ما عندك رسائل أو طلبات جديدة.';notificationList.appendChild(empty);return}
+    items.forEach(item=>{
+        const button=document.createElement('button');button.type='button';button.className='mobile-notification-item';
+        const icon=document.createElement('span');icon.className='mobile-notification-icon';icon.textContent=item.type==='chat'?'💬':'👥';
+        const copy=document.createElement('span');copy.className='mobile-notification-copy';
+        const name=document.createElement('strong');name.textContent=item.displayName||'إشعار جديد';
+        const detail=document.createElement('small');detail.textContent=item.type==='chat'?'لديك '+Number(item.count||0)+' رسائل غير مقروءة':'أرسل طلب صداقة';
+        copy.append(name,detail);
+        const amount=document.createElement('b');amount.className='mobile-notification-count';amount.textContent=item.type==='chat'?(item.count>99?'99+':String(item.count)):'جديد';
+        button.append(icon,copy,amount);
+        button.addEventListener('click',async()=>{
+            notificationPanel.hidden=true;
+            if(item.type==='chat'){await openChat(item.publicId,item.displayName);return}
+            if(!token){overlay.style.display='flex';view('Login');msg('سجّل الدخول لعرض طلب الصداقة.');return}
+            overlay.style.display='flex';await openPublicProfile(item.publicId);
+        });
+        notificationList.appendChild(button);
+    });
+}
+async function refreshNotificationSummary(){
+    if(!token||!notificationBell)return;
+    try{const data=await api('/auth/notifications',undefined,'GET');renderNotificationSummary(data)}
+    catch(error){if(error.message.includes('سجّل الدخول'))renderNotificationSummary({unreadCount:0,items:[]})}
+}
+function startNotificationPolling(){
+    if(notificationPollTimer)clearInterval(notificationPollTimer);
+    if(!token){renderNotificationSummary({unreadCount:0,items:[]});return}
+    refreshNotificationSummary();
+    notificationPollTimer=setInterval(()=>{if(!document.hidden)refreshNotificationSummary()},12000);
+}
+if(notificationBell){
+    notificationBell.addEventListener('click',async()=>{
+        const opening=notificationPanel.hidden;
+        notificationPanel.hidden=!opening;
+        if(opening)await refreshNotificationSummary();
+    });
+    document.addEventListener('click',event=>{
+        if(notificationPanel&&!notificationPanel.hidden&&!notificationPanel.contains(event.target)&&!notificationBell.contains(event.target))notificationPanel.hidden=true;
+    });
+}
+async function resumePendingChat(){
+    if(!pendingChatPublicId)return;
+    if(!token){overlay.style.display='flex';view('Login');msg('سجّل الدخول لفتح المحادثة التي وصلتك.');return}
+    if(!user&&!(await load())){overlay.style.display='flex';view('Login');msg('سجّل الدخول لفتح المحادثة التي وصلتك.');return}
+    const publicId=pendingChatPublicId;pendingChatPublicId='';
+    const url=new URL(location.href);url.searchParams.delete('chat');history.replaceState({},'',url.pathname+url.search+url.hash);
+    try{const data=await api('/auth/public-profile/'+encodeURIComponent(publicId),undefined,'GET');await openChat(publicId,data.profile?.displayName||'صديق')}
+    catch(error){overlay.style.display='flex';view('Profile');msg(error.message,true)}
+}
+
+async function load(){if(!token)return false;try{const d=await api('/auth/me',undefined,'GET');user=d.user;updateEntry();syncExistingAuthPush();startNotificationPolling();return true}catch(_){token='';user=null;localStorage.removeItem(KEY);updateEntry();startNotificationPolling();return false}}
 const DEFAULT_PRIVACY={displayName:'public',avatar:'public',age:'private',gender:'private',bio:'public',email:'private',phone:'private'};
 function readPrivacy(){const result={};document.querySelectorAll('[data-privacy]').forEach(el=>{result[el.dataset.privacy]=el.value});return result}
 function applyPrivacy(value){const privacy={...DEFAULT_PRIVACY,...(value||{})};document.querySelectorAll('[data-privacy]').forEach(el=>{el.value=['public','friends','private'].includes(privacy[el.dataset.privacy])?privacy[el.dataset.privacy]:'private'})}
 function setProfileMode(edit){$('displayPanel').hidden=!!edit;$('editPanel').hidden=!edit;msg('')}
 function profile(){const cover=user.coverData||'';const avatar=user.avatarData||'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#d5ad3c"/><text x="50" y="62" text-anchor="middle" font-size="43" fill="#102247">م</text></svg>');$('authUserEmail').textContent=user.email||'';$('authUserEmailEdit').textContent=user.email||'';$('phone').value=user.phone||'';$('displayName').value=user.displayName||'';$('age').value=user.age||'';$('gender').value=user.gender||'';$('bio').value=user.bio||'';$('profileTitle').textContent=user.displayName||'تعديل الملف الشخصي';$('profileTitleView').textContent=user.displayName||'ملفي الشخصي';$('profileAvatar').src=avatar;$('profileAvatarView').src=avatar;$('profileCoverEdit').src=cover||'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180"><defs><linearGradient id="g"><stop stop-color="#244d77"/><stop offset="1" stop-color="#b48b25"/></linearGradient></defs><rect width="600" height="180" fill="url(#g)"/></svg>');$('profileCoverView').style.backgroundImage=cover?'linear-gradient(180deg,rgba(7,20,43,.05),rgba(7,20,43,.72)),url("'+cover+'")':'';$('profileCoverView').classList.toggle('has-cover',!!cover);$('viewAge').textContent=user.age?user.age+' سنة':'غير محدد';$('viewGender').textContent=({male:'ذكر',female:'أنثى',prefer_not_say:'أفضل عدم التحديد'})[user.gender]||'غير محدد';$('viewBio').textContent=user.bio||'لم تضف نبذة بعد';$('aboutAge').textContent=$('viewAge').textContent;$('aboutGender').textContent=$('viewGender').textContent;$('aboutBio').textContent=user.bio||'لم تضف نبذة بعد';$('viewPhone').textContent=user.phone||'غير مضاف';applyPrivacy(user.privacy);setProfileMode(false);ensureQrTools();loadFriendsPanel();view('Profile')}
 async function send(identifier,purpose,button,next){if(!identifier.trim())return msg('أدخل البريد أو رقم الهاتف أولاً.',true);$(button).disabled=true;msg('جارٍ إرسال الرمز...');try{const d=await api('/auth/request-code',{identifier:identifier.trim(),purpose});challengeId=d.challengeId;view(next);msg(d.message||'تحقق من بريدك الإلكتروني.')}catch(e){msg(e.message,true)}finally{$(button).disabled=false}}
-async function finish(kind){const reg=kind==='register',code=$(reg?'regCode':'resetCode').value.trim(),pass=$(reg?'regPass':'resetPass').value,confirm=$(reg?'regConfirm':'resetConfirm').value;if(!/^\d{6}$/.test(code))return msg('أدخل رمز التحقق المؤلف من 6 أرقام.',true);if(pass.length<8||pass.length>128)return msg('كلمة المرور يجب ألا تقل عن 8 أحرف.',true);if(pass!==confirm)return msg('كلمتا المرور غير متطابقتين.',true);const id=reg?'finishReg':'finishReset';$(id).disabled=true;msg('جارٍ تأكيد البيانات...');try{const d=await api(reg?'/auth/register':'/auth/reset-password',{challengeId,code,password:pass});token=d.token;user=d.user;localStorage.setItem(KEY,token);updateEntry();syncExistingAuthPush();profile();if(pendingFriendPublicId){const targetId=pendingFriendPublicId;pendingFriendPublicId='';openPublicProfile(targetId)}msg(reg?'تم إنشاء حسابك بنجاح.':'تم تغيير كلمة المرور بنجاح.')}catch(e){msg(e.message,true)}finally{$(id).disabled=false}}
-async function login(){const identifier=$('loginId').value.trim(),password=$('loginPass').value;if(!identifier||!password)return msg('أدخل البريد أو الهاتف وكلمة المرور.',true);$('doLogin').disabled=true;msg('جارٍ تسجيل الدخول...');try{const d=await api('/auth/login',{identifier,password});token=d.token;user=d.user;localStorage.setItem(KEY,token);updateEntry();syncExistingAuthPush();profile();if(pendingFriendPublicId){const targetId=pendingFriendPublicId;pendingFriendPublicId='';openPublicProfile(targetId)}}catch(e){msg(e.message,true)}finally{$('doLogin').disabled=false}}
+async function finish(kind){const reg=kind==='register',code=$(reg?'regCode':'resetCode').value.trim(),pass=$(reg?'regPass':'resetPass').value,confirm=$(reg?'regConfirm':'resetConfirm').value;if(!/^\d{6}$/.test(code))return msg('أدخل رمز التحقق المؤلف من 6 أرقام.',true);if(pass.length<8||pass.length>128)return msg('كلمة المرور يجب ألا تقل عن 8 أحرف.',true);if(pass!==confirm)return msg('كلمتا المرور غير متطابقتين.',true);const id=reg?'finishReg':'finishReset';$(id).disabled=true;msg('جارٍ تأكيد البيانات...');try{const d=await api(reg?'/auth/register':'/auth/reset-password',{challengeId,code,password:pass});token=d.token;user=d.user;localStorage.setItem(KEY,token);updateEntry();syncExistingAuthPush();profile();startNotificationPolling();if(pendingFriendPublicId){const targetId=pendingFriendPublicId;pendingFriendPublicId='';openPublicProfile(targetId)}if(pendingChatPublicId)resumePendingChat();msg(reg?'تم إنشاء حسابك بنجاح.':'تم تغيير كلمة المرور بنجاح.')}catch(e){msg(e.message,true)}finally{$(id).disabled=false}}
+async function login(){const identifier=$('loginId').value.trim(),password=$('loginPass').value;if(!identifier||!password)return msg('أدخل البريد أو الهاتف وكلمة المرور.',true);$('doLogin').disabled=true;msg('جارٍ تسجيل الدخول...');try{const d=await api('/auth/login',{identifier,password});token=d.token;user=d.user;localStorage.setItem(KEY,token);updateEntry();syncExistingAuthPush();profile();startNotificationPolling();if(pendingFriendPublicId){const targetId=pendingFriendPublicId;pendingFriendPublicId='';openPublicProfile(targetId)}if(pendingChatPublicId)resumePendingChat()}catch(e){msg(e.message,true)}finally{$('doLogin').disabled=false}}
 async function save(){ $('saveProfile').disabled=true;msg('جارٍ حفظ ملفك الشخصي...');try{const d=await api('/auth/profile',{phone:$('phone').value.trim(),displayName:$('displayName').value.trim(),age:$('age').value,gender:$('gender').value,bio:$('bio').value.trim(),avatarData:pendingAvatar,coverData:pendingCover,privacy:readPrivacy()});user=d.user;pendingAvatar=undefined;pendingCover=undefined;profile();msg('تم حفظ ملفك الشخصي بنجاح.')}catch(e){msg(e.message,true)}finally{$('saveProfile').disabled=false}}
 async function change(){const oldPassword=$('oldPass').value,newPassword=$('newPass').value;if(newPassword.length<8)return msg('كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.',true);if(newPassword!==$('confirmChange').value)return msg('كلمتا المرور غير متطابقتين.',true);$('changePass').disabled=true;try{await api('/auth/change-password',{oldPassword,newPassword});view('Profile');msg('تم تغيير كلمة المرور بنجاح.');$('oldPass').value=$('newPass').value=$('confirmChange').value=''}catch(e){msg(e.message,true)}finally{$('changePass').disabled=false}}
-async function logout(){try{await api('/auth/logout',{})}catch(_){}token='';user=null;localStorage.removeItem(KEY);updateEntry();view('Home');msg('تم تسجيل الخروج من هذا الجهاز.')}
+async function logout(){try{await api('/auth/logout',{})}catch(_){}token='';user=null;localStorage.removeItem(KEY);if(notificationPollTimer)clearInterval(notificationPollTimer);notificationPollTimer=null;renderNotificationSummary({unreadCount:0,items:[]});updateEntry();view('Home');msg('تم تسجيل الخروج من هذا الجهاز.')}
 entry.addEventListener('click',async()=>{const m=$('mobileMenuPanel'),t=$('mobileMenuTrigger');if(m)m.hidden=true;if(t)t.setAttribute('aria-expanded','false');if(token&&!user)await load();open()});
 $('authClose').onclick=close;overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
 $('goReg').onclick=()=>view('Reg');$('goLogin').onclick=()=>view('Login');$('home1').onclick=$('home2').onclick=()=>view('Home');
@@ -249,7 +308,9 @@ async function openPublicProfile(publicId){
     }catch(e){overlay.style.display='flex';view(token?'Profile':'Home');msg(e.message||'تعذر فتح الملف الشخصي.',true)}
 }
 
+let pendingChatPublicId=new URLSearchParams(location.search).get('chat')||'';
 let activeChat=null,chatPollTimer=null,chatLastId=0,chatLoading=false,chatSending=false;
+let notificationPollTimer=null;
 function ensureChatDialog(){
     if($('privateChatOverlay'))return;
     const modal=document.createElement('div');modal.id='privateChatOverlay';modal.className='private-chat-overlay';modal.hidden=true;
@@ -297,7 +358,7 @@ async function refreshChat(initial){
     }catch(e){
         if(initial)$('privateChatMessages').innerHTML='<p class="private-chat-empty">'+escapeChatText(e.message)+'</p>';
         else if(e.message.includes('الأصدقاء')){closeChat();msg(e.message,true)}
-    }finally{chatLoading=false}
+    }finally{chatLoading=false;if(activeChat&&activeChat.publicId===peer.publicId)refreshNotificationSummary()}
 }
 function escapeChatText(value){const p=document.createElement('p');p.textContent=String(value||'تعذر تحميل المحادثة.');return p.innerHTML}
 async function sendChatMessage(event){
@@ -350,7 +411,13 @@ const qrStyles=document.createElement('style');
 qrStyles.textContent="\n.profile-qr-tools{display:flex;gap:8px;padding:0 14px 12px;background:#102247}\n.profile-qr-tools button{flex:1;min-height:38px;border:1px solid rgba(244,196,48,.35)!important;border-radius:9px!important;background:rgba(244,196,48,.09)!important;color:#f4d66d!important;font-size:12px!important}\n.qr-action-overlay{position:fixed;inset:0;z-index:14000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.78);direction:rtl;font-family:Arial}\n.qr-action-card{position:relative;width:min(360px,100%);padding:22px 18px 18px;border:1px solid rgba(244,196,48,.4);border-radius:20px;background:#102247;color:#fff;text-align:center;box-shadow:0 18px 60px #0009}\n.qr-action-card h3{margin:6px 0 16px;color:#f4d66d;font-size:18px}\n.qr-action-close{position:absolute;left:12px;top:10px;width:32px;height:32px;border:0;border-radius:50%;background:#ffffff15;color:#fff;font-size:22px}\n.qr-code-canvas{display:flex;justify-content:center;align-items:center;min-height:230px;padding:10px;border-radius:14px;background:#fff}\n.qr-code-canvas img{max-width:100%;height:auto}\n.qr-action-card p{margin:12px 0;color:#cbd7e8;font-size:12px;line-height:1.7}\n.qr-action-main{width:100%;margin-top:8px;padding:12px;border:0;border-radius:10px;background:#f4c430;color:#102247;font-weight:bold}\n.qr-reader{width:100%;overflow:hidden;border-radius:12px;background:#08172e}\n.qr-reader video{border-radius:12px}\n.public-profile-wrap{padding:0 0 24px;text-align:center}\n.public-profile-cover{height:142px;margin:-2px -18px 0;padding:18px 20px;box-sizing:border-box;text-align:left;background:linear-gradient(120deg,#183c68,#b48b25);color:#fff;font-size:11px;font-weight:800;letter-spacing:1.5px}\n.public-profile-avatar{width:112px;height:112px;margin:-55px auto 10px;padding:5px;border:2px solid #f4c430;border-radius:50%;background:#102247;box-sizing:border-box}\n.public-profile-avatar img{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover}\n#publicName{margin:8px 0;color:#fff;font-size:21px}\n.public-profile-count{margin-bottom:15px;color:#cbd7e8;font-size:12px}\n.public-profile-bio,.public-profile-facts,.public-profile-contact{margin:10px 0;padding:14px;border:1px solid rgba(244,196,48,.17);border-radius:13px;background:rgba(255,255,255,.045);text-align:right}\n.public-profile-bio h4{margin:0 0 8px;color:#f4d66d;font-size:13px}\n.public-profile-bio p{margin:0;color:#e2e9f4;font-size:13px;line-height:1.8}\n.public-profile-facts{display:flex;gap:9px;flex-wrap:wrap}\n.public-profile-fact{display:flex;flex:1;min-width:90px;flex-direction:column;gap:6px;padding:8px;border-radius:9px;background:#091a38}\n.public-profile-fact small{color:#aebbd2;font-size:10px}\n.public-profile-fact strong{color:#fff;font-size:12px}\n.public-profile-contact:empty{display:none}\n.public-profile-actions{display:flex;gap:8px;margin-top:16px}\n.public-profile-actions button{flex:1;min-height:44px;padding:10px;border:0;border-radius:10px;background:#f4c430;color:#102247;font-weight:bold;font-size:13px}\n.public-profile-actions button:disabled{opacity:.7}\n.public-profile-actions .public-profile-secondary{background:#253b5e;color:#fff}\n.profile-friend-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid rgba(244,196,48,.15);color:#fff;font-size:12px}\n.profile-friend-row button{padding:7px 10px;background:#f4c430;color:#102247;font-size:11px}\n@media(min-width:700px){.public-profile-cover{margin-left:-24px;margin-right:-24px}}\n";
 document.head.appendChild(qrStyles);
 const chatStyles=document.createElement('style');chatStyles.textContent="\n.private-chat-overlay{position:fixed;inset:0;z-index:14500;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.78);direction:rtl;font-family:Arial}\n.private-chat-overlay[hidden]{display:none!important}\n.private-chat-card{display:flex;flex-direction:column;width:min(520px,100%);height:min(690px,88dvh);overflow:hidden;border:1px solid rgba(244,196,48,.35);border-radius:18px;background:#102247;color:#fff;box-shadow:0 18px 60px #0009}\n.private-chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #ffffff18;background:#0b1b38}\n.private-chat-head div{display:flex;flex-direction:column;gap:5px}\n.private-chat-head strong{color:#f4d66d;font-size:16px}\n.private-chat-head small{color:#b8c6dc;font-size:11px}\n.private-chat-head button{width:34px;height:34px;border:0;border-radius:50%;background:#ffffff15;color:#fff;font-size:23px}\n.private-chat-messages{display:flex;flex:1;flex-direction:column;gap:10px;overflow-y:auto;padding:15px;background:linear-gradient(180deg,#0c1c38,#102247)}\n.private-chat-empty{margin:auto;color:#aebbd2;font-size:13px;text-align:center}\n.private-chat-bubble{max-width:84%;padding:9px 12px;border-radius:13px;overflow-wrap:anywhere}\n.private-chat-bubble.mine{align-self:flex-start;border-bottom-right-radius:4px;background:#f4c430;color:#102247}\n.private-chat-bubble.theirs{align-self:flex-end;border-bottom-left-radius:4px;background:#263e63;color:#fff}\n.private-chat-body{white-space:pre-wrap;font-size:14px;line-height:1.65}\n.private-chat-meta{display:block;margin-top:4px;font-size:9px;opacity:.7;text-align:left}\n.private-chat-compose{display:flex;align-items:flex-end;gap:8px;padding:10px;border-top:1px solid #ffffff18;background:#0b1b38}\n.private-chat-compose textarea{flex:1;min-width:0;max-height:110px;resize:vertical;padding:10px;border:1px solid #ffffff25;border-radius:10px;background:#172e51;color:#fff;font:inherit;font-size:13px}\n.private-chat-compose button{min-width:68px;height:42px;border:0;border-radius:10px;background:#f4c430;color:#102247;font-weight:bold}\n.private-chat-compose button:disabled{opacity:.5}\n.private-chat-note{padding:0 12px 9px;background:#0b1b38;color:#94a7c4;font-size:10px;text-align:center}\n.profile-friend-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}\n.profile-friend-actions button{padding:7px 9px!important;min-width:32px}\n.profile-friend-actions .friend-remove-btn{background:#743d49!important;color:#fff!important}\n.profile-friend-row{flex-wrap:wrap}\n.public-profile-actions{flex-wrap:wrap}\n.public-profile-actions button{min-width:110px}\n";document.head.appendChild(chatStyles);
+const notificationCenterStyle=document.createElement('style');
+notificationCenterStyle.textContent='.mobile-notification-panel{position:absolute;top:calc(100% + 7px);left:0;z-index:6100;width:min(310px,calc(100vw - 24px));max-height:min(65vh,480px);overflow-y:auto;padding:10px;border:1px solid rgba(244,196,48,.42);border-radius:13px;background:rgba(8,21,47,.99);box-shadow:0 10px 28px #0007;direction:rtl}.mobile-notification-panel[hidden]{display:none!important}.mobile-notification-title{padding:4px 5px 10px;color:#f4d66d;font-size:13px;font-weight:bold;border-bottom:1px solid rgba(244,196,48,.18)}.mobile-notification-item{display:flex;align-items:center;gap:9px;width:100%;padding:10px 5px;border:0;border-bottom:1px solid rgba(255,255,255,.08);background:transparent;color:#fff;text-align:right;cursor:pointer}.mobile-notification-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:rgba(244,196,48,.13);font-size:17px}.mobile-notification-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.mobile-notification-copy strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mobile-notification-copy small{color:#b8c6dc;font-size:10px}.mobile-notification-count{padding:4px 7px;border-radius:20px;background:#d93645;color:#fff;font-size:10px}.mobile-notification-empty{margin:0;padding:18px 8px;color:#c4d1e5;font-size:12px;text-align:center}';
+document.head.appendChild(notificationCenterStyle);
 
-updateEntry();if(token)load();
+
+updateEntry();if(token)load().then(()=>{if(pendingChatPublicId)resumePendingChat()});
 const sharedProfileId=new URLSearchParams(location.search).get('profile');if(sharedProfileId){overlay.style.display='flex';openPublicProfile(sharedProfileId)}
+if(pendingChatPublicId&&!token){overlay.style.display='flex';view('Login');msg('سجّل الدخول لفتح المحادثة التي وصلتك.');}
+startNotificationPolling();
 })();
