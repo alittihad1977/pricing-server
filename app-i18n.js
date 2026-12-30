@@ -136,6 +136,7 @@ D.en["تعديل بيانات الحساب"]="Edit Account Details";D.tr["تعد
 const textSources=new WeakMap(),textRendered=new WeakMap(),attrSources=new WeakMap(),attrRendered=new WeakMap();
 let current=SUPPORTED.includes(localStorage.getItem(KEY))?localStorage.getItem(KEY):'ar';
 const isHome=/\/asd\.html?$/.test(location.pathname);
+if(isHome)document.documentElement.dataset.appHome='true';
 function translate(source,lang=current){
  if(lang==='ar'||!source)return source;
  const d=D[lang]||{};
