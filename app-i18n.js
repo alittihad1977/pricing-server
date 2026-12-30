@@ -145,6 +145,10 @@ const isHome=/\/asd\.html?$/.test(location.pathname);
 if(isHome)document.documentElement.dataset.appHome='true';
 function translate(source,lang=current){
  if(lang==='ar'||!source)return source;
+ const leading=(source.match(/^\\s*/)||[''])[0],trailing=(source.match(/\\s*$/)||[''])[0];
+ return leading+translateCore(source.trim(),lang)+trailing;
+}
+function translateCore(source,lang){
  const d=D[lang]||{};
  if(Object.prototype.hasOwnProperty.call(d,source))return d[source];
  let m=source.match(/^مشاركة موقعك مفعّلة — تنتهي:\\s*(.+)$/);if(m)return (d['مشاركة موقعك مفعّلة — تنتهي:']||'Location sharing is on — ends:')+' '+m[1];
