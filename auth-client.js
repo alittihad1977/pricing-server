@@ -358,7 +358,7 @@ function chatUiText(key){
  const lang=window.AlIttihadI18n?.getLanguage?.()||'ar';
  const words={
   title:{ar:'المحادثات',en:'Chats',tr:'Sohbetler',ru:'Чаты'},
-  openAll:{ar:'فتح كل المحادثات',en:'Open all chats',tr:'Tüm sohbetleri aç',ru:'Открыть все чаты'},
+  openAll:{ar:'دردشات',en:'Chats',tr:'Sohbetler',ru:'Чаты'},
   subtitle:{ar:'الاتحاد · رسائلك الخاصة',en:'Al-Ittihad · Your private messages',tr:'Al-Ittihad · Özel mesajlarınız',ru:'Аль-Иттихад · Ваши личные сообщения'},
   search:{ar:'ابحث عن محادثة أو صديق...',en:'Search chats or friends...',tr:'Sohbet veya arkadaş ara...',ru:'Поиск чатов и друзей...'},
   empty:{ar:'ما عندك أصدقاء للمراسلة حالياً.',en:'No friends to message yet.',tr:'Henüz mesajlaşacak arkadaşınız yok.',ru:'Пока нет друзей для переписки.'},
