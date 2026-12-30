@@ -341,7 +341,9 @@ function chatUiText(key){
   search:{ar:'ابحث عن محادثة أو صديق...',en:'Search chats or friends...',tr:'Sohbet veya arkadaş ara...',ru:'Поиск чатов и друзей...'},
   empty:{ar:'ما عندك أصدقاء للمراسلة حالياً.',en:'No friends to message yet.',tr:'Henüz mesajlaşacak arkadaşınız yok.',ru:'Пока нет друзей для переписки.'},
   noMessage:{ar:'ابدأ محادثة جديدة',en:'Start a new conversation',tr:'Yeni bir sohbet başlat',ru:'Начать новый разговор'},
-  loading:{ar:'جارٍ تحميل المحادثات...',en:'Loading conversations...',tr:'Sohbetler yükleniyor...',ru:'Загрузка чатов...'}
+  loading:{ar:'جارٍ تحميل المحادثات...',en:'Loading conversations...',tr:'Sohbetler yükleniyor...',ru:'Загрузка чатов...'},
+  sent:{ar:'تم الإرسال',en:'Sent',tr:'Gönderildi',ru:'Отправлено'},
+  read:{ar:'تمت القراءة',en:'Read',tr:'Okundu',ru:'Прочитано'}
  };
  return words[key]?.[lang]||words[key]?.ar||key;
 }
@@ -412,7 +414,7 @@ function appendChatMessage(message){
     const bubble=document.createElement('div');bubble.className='private-chat-bubble '+(message.mine?'mine':'theirs');bubble.dataset.messageId=String(message.id||'');
     const body=document.createElement('div');body.className='private-chat-body';body.textContent=message.text;
     const meta=document.createElement('small');meta.className='private-chat-meta';
-    const date=new Date(message.createdAt);meta.textContent=(Number.isNaN(date.getTime())?'':date.toLocaleString(({ar:'ar',en:'en-US',tr:'tr-TR',ru:'ru-RU'}[window.AlIttihadI18n?.getLanguage()||'ar']),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))+(message.mine?(message.read?' · تمت القراءة':' · تم الإرسال'):'');
+    const date=new Date(message.createdAt);meta.textContent=(Number.isNaN(date.getTime())?'':date.toLocaleString(({ar:'ar',en:'en-US',tr:'tr-TR',ru:'ru-RU'}[window.AlIttihadI18n?.getLanguage()||'ar']),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))+(message.mine?' · '+chatUiText(message.read?'read':'sent'):'');
     bubble.append(body,meta);list.appendChild(bubble);list.scrollTop=list.scrollHeight;
 }
 async function refreshChat(initial){
@@ -423,7 +425,7 @@ async function refreshChat(initial){
         if(!activeChat||activeChat.publicId!==peer.publicId)return;
         (data.messages||[]).forEach(message=>{appendChatMessage(message);chatLastId=Math.max(chatLastId,Number(message.id)||0)});
         if(initial&&!(data.messages||[]).length)$('privateChatMessages').innerHTML='<p class="private-chat-empty">لا توجد رسائل بعد. ابدأ المحادثة الآن.</p>';
-        (data.readMessageIds||[]).forEach(id=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(id)+'"]');if(bubble){const meta=bubble.querySelector('.private-chat-meta');if(meta)meta.textContent=meta.textContent.replace(' · تم الإرسال',' · تمت القراءة')}});
+        (data.readMessageIds||[]).forEach(id=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(id)+'"]');if(bubble){const meta=bubble.querySelector('.private-chat-meta');if(meta)meta.textContent=meta.textContent.replace(' · '+chatUiText('sent'),' · '+chatUiText('read'))}});
     }catch(e){
         if(initial)$('privateChatMessages').innerHTML='<p class="private-chat-empty">'+escapeChatText(e.message)+'</p>';
         else if(e.message.includes('الأصدقاء')){closeChat();msg(e.message,true)}
