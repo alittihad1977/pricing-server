@@ -1,4 +1,16 @@
 {
   "version": 1,
-  "items": []
+  "items": [
+    {
+      "id": "1798612402408-gk23v6",
+      "name": "WhatsApp Image 2026-12-29 at 10.48.07 AM.jpeg",
+      "path": "company-images/1798612400206-WhatsApp-Image-2026-12-29-at-10-48-07-AM.jpg",
+      "url": "https://raw.githubusercontent.com/alittihad1977/pricing-server/company-media/company-images/1798612400206-WhatsApp-Image-2026-12-29-at-10-48-07-AM.jpg",
+      "mime": "image/jpeg",
+      "type": "image",
+      "enabled": true,
+      "order": 1,
+      "createdAt": "2026-12-30T06:33:22.408Z"
+    }
+  ]
 }
