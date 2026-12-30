@@ -206,6 +206,13 @@ D.en["📖 القرآن الكريم"]="📖 Holy Quran";D.tr["📖 القرآن
 D.en["← الرئيسية"]="← Home";D.tr["← الرئيسية"]="← Ana Sayfa";D.ru["← الرئيسية"]="← Главная";
 D.en["📍 مواقع فروع شركة الاتحاد"]="📍 Al-Ittihad Branch Locations";D.tr["📍 مواقع فروع شركة الاتحاد"]="📍 Al-İttihad Şube Konumları";D.ru["📍 مواقع فروع شركة الاتحاد"]="📍 Филиалы Аль-Иттихад";
 D.en["🗺️ خرائط الأصدقاء"]="🗺️ Friends Map";D.tr["🗺️ خرائط الأصدقاء"]="🗺️ Arkadaş Haritası";D.ru["🗺️ خرائط الأصدقاء"]="🗺️ Карта друзей";
+D.en["سماء صافية"]="Clear Sky";D.tr["سماء صافية"]="Açık Gökyüzü";D.ru["سماء صافية"]="Ясное небо";
+D.en["مطر خفيف"]="Light Rain";D.tr["مطر خفيف"]="Hafif Yağmur";D.ru["مطر خفيف"]="Небольшой дождь";
+D.en["مطر غزير"]="Heavy Rain";D.tr["مطر غزير"]="Şiddetli Yağmur";D.ru["مطر غزير"]="Сильный дождь";
+D.en["مطر"]="Rain";D.tr["مطر"]="Yağmur";D.ru["مطر"]="Дождь";
+D.en["ثلوج"]="Snow";D.tr["ثلوج"]="Kar";D.ru["ثلوج"]="Снег";
+D.en["عاصفة رعدية"]="Thunderstorm";D.tr["عاصفة رعدية"]="Gök Gürültülü Fırtına";D.ru["عاصفة رعدية"]="Гроза";
+D.en["غير محدد"]="Not specified";D.tr["غير محدد"]="Belirtilmedi";D.ru["غير محدد"]="Не указано";
 const textSources=new WeakMap(),textRendered=new WeakMap(),attrSources=new WeakMap(),attrRendered=new WeakMap();
 let current=SUPPORTED.includes(localStorage.getItem(KEY))?localStorage.getItem(KEY):'ar';
 const isHome=/\/asd\.html?$/.test(location.pathname);
