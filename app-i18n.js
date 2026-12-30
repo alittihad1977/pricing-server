@@ -147,9 +147,9 @@ function translate(source,lang=current){
  if(lang==='ar'||!source)return source;
  const d=D[lang]||{};
  if(Object.prototype.hasOwnProperty.call(d,source))return d[source];
- m=source.match(/^مشاركة موقعك مفعّلة — تنتهي:\\s*(.+)$/);if(m)return (d['مشاركة موقعك مفعّلة — تنتهي:']||'Location sharing is on — ends:')+' '+m[1];
+ let m=source.match(/^مشاركة موقعك مفعّلة — تنتهي:\\s*(.+)$/);if(m)return (d['مشاركة موقعك مفعّلة — تنتهي:']||'Location sharing is on — ends:')+' '+m[1];
  m=source.match(/^(\\d+)\\s*سنة$/);if(m)return lang==='en'?m[1]+' years':lang==='tr'?m[1]+' yaş':m[1]+' лет';
- let m=source.match(/^الأصدقاء:\s*(.+)$/);if(m)return (d['الأصدقاء:']||'Friends:')+' '+m[1];
+ m=source.match(/^الأصدقاء:\s*(.+)$/);if(m)return (d['الأصدقاء:']||'Friends:')+' '+m[1];
  m=source.match(/^آخر تحديث منذ\s+(\d+)\s+دقيقة/);if(m)return lang==='en'?'Last updated '+m[1]+' minutes ago':lang==='tr'?'Son güncelleme '+m[1]+' dakika önce':'Обновлено '+m[1]+' мин. назад';
  m=source.match(/^آخر تحديث منذ\s+(\d+)\s+ساعة/);if(m)return lang==='en'?'Last updated '+m[1]+' hours ago':lang==='tr'?'Son güncelleme '+m[1]+' saat önce':'Обновлено '+m[1]+' ч. назад';
  return source;
