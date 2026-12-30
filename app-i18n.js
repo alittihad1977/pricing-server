@@ -192,6 +192,7 @@ function setLanguage(lang){
  document.documentElement.lang=current;document.documentElement.dir=current==='ar'?'rtl':'ltr';
  if(!isHome||(window.matchMedia&&window.matchMedia('(max-width: 699px)').matches))document.body&&document.body.setAttribute('dir',current==='ar'?'rtl':'ltr');
  document.title=translate(titleSource);walk(document.body);
+ if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(reg=>reg.active&&reg.active.postMessage({type:'SET_APP_LANGUAGE',language:current})).catch(()=>{});
  document.dispatchEvent(new CustomEvent('alIttihadLanguageChange',{detail:{language:current}}));
 }
 const css=document.createElement('style');
