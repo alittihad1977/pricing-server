@@ -133,6 +133,12 @@ D.en["حساب لوحة التسعير"]="Pricing Board Account";D.tr["حساب 
 D.en["مساحة ملفك الشخصي"]="Your Profile Space";D.tr["مساحة ملفك الشخصي"]="Profil Alanınız";D.ru["مساحة ملفك الشخصي"]="Ваш профиль";
 D.en["📷 تغيير صورة الغلاف"]="📷 Change Cover Photo";D.tr["📷 تغيير صورة الغلاف"]="📷 Kapak Fotoğrafını Değiştir";D.ru["📷 تغيير صورة الغلاف"]="📷 Изменить обложку";
 D.en["تعديل بيانات الحساب"]="Edit Account Details";D.tr["تعديل بيانات الحساب"]="Hesap Bilgilerini Düzenle";D.ru["تعديل بيانات الحساب"]="Изменить данные аккаунта";
+D.en["سجّل الدخول أولاً لتفعيل مشاركة الموقع."]="Sign in first to enable location sharing.";D.tr["سجّل الدخول أولاً لتفعيل مشاركة الموقع."]="Konum paylaşımını açmak için önce giriş yapın.";D.ru["سجّل الدخول أولاً لتفعيل مشاركة الموقع."]="Сначала войдите, чтобы включить передачу геопозиции.";
+D.en["لغة التطبيق"]="App Language";D.tr["لغة التطبيق"]="Uygulama Dili";D.ru["لغة التطبيق"]="Язык приложения";
+D.en["تم نسخ رابط ملفك."]="Your profile link was copied.";D.tr["تم نسخ رابط ملفك."]="Profil bağlantınız kopyalandı.";D.ru["تم نسخ رابط ملفك."]="Ссылка на профиль скопирована.";
+D.en["تعذر تحميل أداة QR. تحقق من اتصال الإنترنت."]="Could not load the QR tool. Check your internet connection.";D.tr["تعذر تحميل أداة QR. تحقق من اتصال الإنترنت."]="QR aracı yüklenemedi. İnternet bağlantınızı kontrol edin.";D.ru["تعذر تحميل أداة QR. تحقق من اتصال الإنترنت."]="Не удалось загрузить QR-инструмент. Проверьте подключение к интернету.";
+D.en["إعادة المحاولة"]="Try Again";D.tr["إعادة المحاولة"]="Tekrar Dene";D.ru["إعادة المحاولة"]="Повторить";
+D.en["إغلاق"]="Close";D.tr["إغلاق"]="Kapat";D.ru["إغلاق"]="Закрыть";
 const textSources=new WeakMap(),textRendered=new WeakMap(),attrSources=new WeakMap(),attrRendered=new WeakMap();
 let current=SUPPORTED.includes(localStorage.getItem(KEY))?localStorage.getItem(KEY):'ar';
 const isHome=/\/asd\.html?$/.test(location.pathname);
@@ -141,6 +147,8 @@ function translate(source,lang=current){
  if(lang==='ar'||!source)return source;
  const d=D[lang]||{};
  if(Object.prototype.hasOwnProperty.call(d,source))return d[source];
+ m=source.match(/^مشاركة موقعك مفعّلة — تنتهي:\\s*(.+)$/);if(m)return (d['مشاركة موقعك مفعّلة — تنتهي:']||'Location sharing is on — ends:')+' '+m[1];
+ m=source.match(/^(\\d+)\\s*سنة$/);if(m)return lang==='en'?m[1]+' years':lang==='tr'?m[1]+' yaş':m[1]+' лет';
  let m=source.match(/^الأصدقاء:\s*(.+)$/);if(m)return (d['الأصدقاء:']||'Friends:')+' '+m[1];
  m=source.match(/^آخر تحديث منذ\s+(\d+)\s+دقيقة/);if(m)return lang==='en'?'Last updated '+m[1]+' minutes ago':lang==='tr'?'Son güncelleme '+m[1]+' dakika önce':'Обновлено '+m[1]+' мин. назад';
  m=source.match(/^آخر تحديث منذ\s+(\d+)\s+ساعة/);if(m)return lang==='en'?'Last updated '+m[1]+' hours ago':lang==='tr'?'Son güncelleme '+m[1]+' saat önce':'Обновлено '+m[1]+' ч. назад';
