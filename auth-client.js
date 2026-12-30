@@ -389,6 +389,19 @@ async function openChatInbox(){
  catch(error){panel.querySelector('#chatInboxList').textContent=error.message||'تعذر تحميل المحادثات.'}
 }
 
+function addChatInboxMenuEntry(){
+ const menu=$('mobileMenuPanel');
+ if(!menu||menu.querySelector('#mobileChatInboxEntry'))return;
+ const button=document.createElement('button');button.type='button';button.id='mobileChatInboxEntry';button.className='mobile-menu-link mobile-menu-share';
+ const icon=document.createElement('span');icon.textContent='💬';
+ const label=document.createTextNode(chatUiText('openAll'));
+ button.append(icon,label);
+ button.addEventListener('click',()=>{menu.hidden=true;openChatInbox()});
+ const mapLink=menu.querySelector('a[href="./friends-map.html"]');
+ if(mapLink)mapLink.insertAdjacentElement('afterend',button);else menu.appendChild(button);
+}
+addChatInboxMenuEntry();
+
 function closeChat(){
     if(chatPollTimer){clearInterval(chatPollTimer);chatPollTimer=null}
     activeChat=null;chatLastId=0;chatLoading=false;
@@ -488,6 +501,7 @@ function applyAppLanguage(lang){
  if(window.AlIttihadI18n)window.AlIttihadI18n.setLanguage(chosen);
  else{localStorage.setItem('alIttihadAppLanguage',chosen);document.documentElement.lang=chosen;document.documentElement.dir=chosen==='ar'?'rtl':'ltr';}
  const chatLauncher=document.querySelector('.mobile-chat-inbox-trigger');if(chatLauncher)chatLauncher.textContent='💬 '+chatUiText('openAll');
+ const chatMenuEntry=document.getElementById('mobileChatInboxEntry');if(chatMenuEntry&&chatMenuEntry.lastChild)chatMenuEntry.lastChild.textContent=chatUiText('openAll');
  const langSelect=document.getElementById('appLanguageSelect');if(langSelect)langSelect.value=chosen;
  if(token)syncExistingAuthPush();
 }
