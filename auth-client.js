@@ -501,6 +501,7 @@ function applyAppLanguage(lang){
  if(window.AlIttihadI18n)window.AlIttihadI18n.setLanguage(chosen);
  else{localStorage.setItem('alIttihadAppLanguage',chosen);document.documentElement.lang=chosen;document.documentElement.dir=chosen==='ar'?'rtl':'ltr';}
  const chatLauncher=document.querySelector('.mobile-chat-inbox-trigger');if(chatLauncher)chatLauncher.textContent='💬 '+chatUiText('openAll');
+ const chatMenuEntry=document.getElementById('mobileChatInboxEntry');if(chatMenuEntry&&chatMenuEntry.lastChild)chatMenuEntry.lastChild.textContent=chatUiText('openAll');
  const langSelect=document.getElementById('appLanguageSelect');if(langSelect)langSelect.value=chosen;
  if(token)syncExistingAuthPush();
 }
