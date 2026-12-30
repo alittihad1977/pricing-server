@@ -115,7 +115,7 @@ const notificationBell=$('mobileNotificationTrigger'),notificationPanel=$('mobil
 function addChatInboxLauncher(){
  if(!notificationPanel||!notificationList||notificationPanel.querySelector('.mobile-chat-inbox-trigger'))return;
  const button=document.createElement('button');
- button.type='button';button.className='mobile-chat-inbox-trigger';button.textContent='💬 فتح كل المحادثات';
+ button.type='button';button.className='mobile-chat-inbox-trigger';button.textContent='💬 '+chatUiText('openAll');
  button.addEventListener('click',()=>{notificationPanel.hidden=true;openChatInbox()});
  notificationPanel.insertBefore(button,notificationList);
 }
@@ -336,6 +336,8 @@ function chatUiText(key){
  const lang=window.AlIttihadI18n?.getLanguage?.()||'ar';
  const words={
   title:{ar:'المحادثات',en:'Chats',tr:'Sohbetler',ru:'Чаты'},
+  openAll:{ar:'فتح كل المحادثات',en:'Open all chats',tr:'Tüm sohbetleri aç',ru:'Открыть все чаты'},
+  subtitle:{ar:'الاتحاد · رسائلك الخاصة',en:'Al-Ittihad · Your private messages',tr:'Al-Ittihad · Özel mesajlarınız',ru:'Аль-Иттихад · Ваши личные сообщения'},
   search:{ar:'ابحث عن محادثة أو صديق...',en:'Search chats or friends...',tr:'Sohbet veya arkadaş ara...',ru:'Поиск чатов и друзей...'},
   empty:{ar:'ما عندك أصدقاء للمراسلة حالياً.',en:'No friends to message yet.',tr:'Henüz mesajlaşacak arkadaşınız yok.',ru:'Пока нет друзей для переписки.'},
   noMessage:{ar:'ابدأ محادثة جديدة',en:'Start a new conversation',tr:'Yeni bir sohbet başlat',ru:'Начать новый разговор'},
@@ -347,7 +349,7 @@ function ensureChatInbox(){
  if(chatInboxOverlay)return chatInboxOverlay;
  chatInboxOverlay=document.createElement('div');
  chatInboxOverlay.id='chatInboxOverlay';chatInboxOverlay.className='chat-inbox-overlay';chatInboxOverlay.hidden=true;
- chatInboxOverlay.innerHTML='<section class="chat-inbox-card" role="dialog" aria-modal="true" aria-label="المحادثات"><header class="chat-inbox-head"><button type="button" id="chatInboxBack" aria-label="رجوع">‹</button><div><strong id="chatInboxTitle">المحادثات</strong><small>الاتحاد · رسائلك الخاصة</small></div><span class="chat-inbox-head-icon">💬</span></header><div class="chat-inbox-search"><input id="chatInboxSearch" type="search" placeholder="ابحث عن محادثة أو صديق..." autocomplete="off"></div><div id="chatInboxList" class="chat-inbox-list"><p class="chat-inbox-empty">جارٍ تحميل المحادثات...</p></div></section>';
+ chatInboxOverlay.innerHTML='<section class="chat-inbox-card" role="dialog" aria-modal="true" aria-label="المحادثات"><header class="chat-inbox-head"><button type="button" id="chatInboxBack" aria-label="رجوع">‹</button><div><strong id="chatInboxTitle">المحادثات</strong><small id="chatInboxSubtitle">الاتحاد · رسائلك الخاصة</small></div><span class="chat-inbox-head-icon">💬</span></header><div class="chat-inbox-search"><input id="chatInboxSearch" type="search" placeholder="ابحث عن محادثة أو صديق..." autocomplete="off"></div><div id="chatInboxList" class="chat-inbox-list"><p class="chat-inbox-empty">جارٍ تحميل المحادثات...</p></div></section>';
  document.body.appendChild(chatInboxOverlay);
  chatInboxOverlay.querySelector('#chatInboxBack').onclick=()=>{chatInboxOverlay.hidden=true};
  chatInboxOverlay.querySelector('#chatInboxSearch').addEventListener('input',renderChatInbox);
@@ -378,6 +380,7 @@ async function openChatInbox(){
  if(!token){overlay.style.display='flex';view('Login');msg('سجّل الدخول أولاً لاستخدام الدردشة.',true);return}
  const panel=ensureChatInbox();panel.hidden=false;
  panel.querySelector('#chatInboxTitle').textContent=chatUiText('title');
+ panel.querySelector('#chatInboxSubtitle').textContent=chatUiText('subtitle');
  panel.querySelector('#chatInboxSearch').placeholder=chatUiText('search');
  panel.querySelector('#chatInboxList').innerHTML='<p class="chat-inbox-empty">'+chatUiText('loading')+'</p>';
  try{const data=await api('/auth/conversations',undefined,'GET');chatInboxItems=data.conversations||[];renderChatInbox()}
@@ -406,7 +409,7 @@ async function openChat(publicId,displayName,fromInbox){
 function appendChatMessage(message){
     const list=$('privateChatMessages');
     const empty=list.querySelector('.private-chat-empty');if(empty)empty.remove();
-    const bubble=document.createElement('div');bubble.className='private-chat-bubble '+(message.mine?'mine':'theirs');
+    const bubble=document.createElement('div');bubble.className='private-chat-bubble '+(message.mine?'mine':'theirs');bubble.dataset.messageId=String(message.id||'');
     const body=document.createElement('div');body.className='private-chat-body';body.textContent=message.text;
     const meta=document.createElement('small');meta.className='private-chat-meta';
     const date=new Date(message.createdAt);meta.textContent=(Number.isNaN(date.getTime())?'':date.toLocaleString(({ar:'ar',en:'en-US',tr:'tr-TR',ru:'ru-RU'}[window.AlIttihadI18n?.getLanguage()||'ar']),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))+(message.mine?(message.read?' · تمت القراءة':' · تم الإرسال'):'');
@@ -420,6 +423,7 @@ async function refreshChat(initial){
         if(!activeChat||activeChat.publicId!==peer.publicId)return;
         (data.messages||[]).forEach(message=>{appendChatMessage(message);chatLastId=Math.max(chatLastId,Number(message.id)||0)});
         if(initial&&!(data.messages||[]).length)$('privateChatMessages').innerHTML='<p class="private-chat-empty">لا توجد رسائل بعد. ابدأ المحادثة الآن.</p>';
+        (data.readMessageIds||[]).forEach(id=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(id)+'"]');if(bubble){const meta=bubble.querySelector('.private-chat-meta');if(meta)meta.textContent=meta.textContent.replace(' · تم الإرسال',' · تمت القراءة')}});
     }catch(e){
         if(initial)$('privateChatMessages').innerHTML='<p class="private-chat-empty">'+escapeChatText(e.message)+'</p>';
         else if(e.message.includes('الأصدقاء')){closeChat();msg(e.message,true)}
