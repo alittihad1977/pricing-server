@@ -139,6 +139,13 @@ D.en["تم نسخ رابط ملفك."]="Your profile link was copied.";D.tr["ت�
 D.en["تعذر تحميل أداة QR. تحقق من اتصال الإنترنت."]="Could not load the QR tool. Check your internet connection.";D.tr["تعذر تحميل أداة QR. تحقق من اتصال الإنترنت."]="QR aracı yüklenemedi. İnternet bağlantınızı kontrol edin.";D.ru["تعذر تحميل أداة QR. تحقق من اتصال الإنترنت."]="Не удалось загрузить QR-инструмент. Проверьте подключение к интернету.";
 D.en["إعادة المحاولة"]="Try Again";D.tr["إعادة المحاولة"]="Tekrar Dene";D.ru["إعادة المحاولة"]="Повторить";
 D.en["إغلاق"]="Close";D.tr["إغلاق"]="Kapat";D.ru["إغلاق"]="Закрыть";
+D.en["فعّل إشعارات تحديث الأسعار"]="Enable price update notifications";D.tr["فعّل إشعارات تحديث الأسعار"]="Fiyat güncelleme bildirimlerini açın";D.ru["فعّل إشعارات تحديث الأسعار"]="Включите уведомления об обновлении курсов";
+D.en["سيصلك إشعار فور تحديث أسعار الصرف حتى لو كان تطبيق اللوحة مغلقاً."]="You will be notified as soon as exchange rates are updated, even when the app is closed.";D.tr["سيصلك إشعار فور تحديث أسعار الصرف حتى لو كان تطبيق اللوحة مغلقاً."]="Döviz kurları güncellendiğinde uygulama kapalı olsa bile anında bildirim alırsınız.";D.ru["سيصلك إشعار فور تحديث أسعار الصرف حتى لو كان تطبيق اللوحة مغلقاً."]="Вы получите уведомление сразу после обновления курсов, даже если приложение закрыто.";
+D.en["تفعيل الإشعارات"]="Enable Notifications";D.tr["تفعيل الإشعارات"]="Bildirimleri Etkinleştir";D.ru["تفعيل الإشعارات"]="Включить уведомления";
+D.en["لاحقاً"]="Later";D.tr["لاحقاً"]="Daha Sonra";D.ru["لاحقاً"]="Позже";
+D.en["تم نسخ رابط التطبيق، يمكنك إرساله لأصدقائك."]="The app link was copied. You can share it with your friends.";D.tr["تم نسخ رابط التطبيق، يمكنك إرساله لأصدقائك."]="Uygulama bağlantısı kopyalandı. Arkadaşlarınızla paylaşabilirsiniz.";D.ru["تم نسخ رابط التطبيق، يمكنك إرساله لأصدقائك."]="Ссылка на приложение скопирована. Вы можете отправить её друзьям.";
+D.en["تم تفعيل الإشعارات 🔔"]="Notifications enabled 🔔";D.tr["تم تفعيل الإشعارات 🔔"]="Bildirimler etkinleştirildi 🔔";D.ru["تم تفعيل الإشعارات 🔔"]="Уведомления включены 🔔";
+D.en["تعذر تفعيل الإشعارات:"]="Could not enable notifications:";D.tr["تعذر تفعيل الإشعارات:"]="Bildirimler etkinleştirilemedi:";D.ru["تعذر تفعيل الإشعارات:"]="Не удалось включить уведомления:";
 const textSources=new WeakMap(),textRendered=new WeakMap(),attrSources=new WeakMap(),attrRendered=new WeakMap();
 let current=SUPPORTED.includes(localStorage.getItem(KEY))?localStorage.getItem(KEY):'ar';
 const isHome=/\/asd\.html?$/.test(location.pathname);
