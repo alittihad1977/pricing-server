@@ -126,6 +126,13 @@ D.en["تركي / ليرة سورية"]="Turkish Lira / Syrian Pound";D.tr["تر�
 D.en["يورو / ليرة سورية"]="Euro / Syrian Pound";D.tr["يورو / ليرة سورية"]="Euro / Suriye Lirası";D.ru["يورو / ليرة سورية"]="Евро / Сирийская лира";
 D.en["دولار / ليرة تركية"]="USD / Turkish Lira";D.tr["دولار / ليرة تركية"]="USD / Türk Lirası";D.ru["دولار / ليرة تركية"]="USD / Турецкая лира";
 D.en["يورو / دولار"]="Euro / USD";D.tr["يورو / دولار"]="Euro / USD";D.ru["يورو / دولار"]="Евро / USD";
+D.en["لوحة التسعير - الاتحاد"]="Al-Ittihad Pricing Board";D.tr["لوحة التسعير - الاتحاد"]="Al-İttihad Fiyat Panosu";D.ru["لوحة التسعير - الاتحاد"]="Курсы валют — Аль-Иттихад";
+D.en["يتم حفظ اختيار اللغة على هذا الجهاز وتطبيقها على صفحات التطبيق."]="Your language choice is saved on this device and applied across app pages.";D.tr["يتم حفظ اختيار اللغة على هذا الجهاز وتطبيقها على صفحات التطبيق."]="Dil seçiminiz bu cihaza kaydedilir ve uygulama sayfalarına uygulanır.";D.ru["يتم حفظ اختيار اللغة على هذا الجهاز وتطبيقها على صفحات التطبيق."]="Выбранный язык сохраняется на этом устройстве и применяется на страницах приложения.";
+D.en["🌐 اللغة"]="🌐 Language";D.tr["🌐 اللغة"]="🌐 Dil";D.ru["🌐 اللغة"]="🌐 Язык";
+D.en["حساب لوحة التسعير"]="Pricing Board Account";D.tr["حساب لوحة التسعير"]="Fiyat Panosu Hesabı";D.ru["حساب لوحة التسعير"]="Аккаунт панели курсов";
+D.en["مساحة ملفك الشخصي"]="Your Profile Space";D.tr["مساحة ملفك الشخصي"]="Profil Alanınız";D.ru["مساحة ملفك الشخصي"]="Ваш профиль";
+D.en["📷 تغيير صورة الغلاف"]="📷 Change Cover Photo";D.tr["📷 تغيير صورة الغلاف"]="📷 Kapak Fotoğrafını Değiştir";D.ru["📷 تغيير صورة الغلاف"]="📷 Изменить обложку";
+D.en["تعديل بيانات الحساب"]="Edit Account Details";D.tr["تعديل بيانات الحساب"]="Hesap Bilgilerini Düzenle";D.ru["تعديل بيانات الحساب"]="Изменить данные аккаунта";
 const textSources=new WeakMap(),textRendered=new WeakMap(),attrSources=new WeakMap(),attrRendered=new WeakMap();
 let current=SUPPORTED.includes(localStorage.getItem(KEY))?localStorage.getItem(KEY):'ar';
 const isHome=/\/asd\.html?$/.test(location.pathname);
@@ -175,7 +182,7 @@ function setLanguage(lang){
  document.dispatchEvent(new CustomEvent('alIttihadLanguageChange',{detail:{language:current}}));
 }
 const css=document.createElement('style');
-css.textContent='html[dir="ltr"] body{direction:ltr}html[dir="ltr"] .app-settings-overlay,html[dir="ltr"] #authOverlay,html[dir="ltr"] .private-chat-overlay,html[dir="ltr"] .qr-action-overlay,html[dir="ltr"] .mobile-notification-panel,html[dir="ltr"] .mobile-menu-panel{direction:ltr!important}html[dir="ltr"] .private-chat-bubble.mine{align-self:flex-end;border-bottom-left-radius:4px;border-bottom-right-radius:13px}html[dir="ltr"] .private-chat-bubble.theirs{align-self:flex-start;border-bottom-right-radius:4px;border-bottom-left-radius:13px}html[dir="ltr"] .private-chat-meta{text-align:right}';
+css.textContent='html:not([data-app-home])[dir="ltr"] body{direction:ltr}@media(max-width:699px){html[data-app-home][dir="ltr"] body[dir="ltr"]{direction:ltr!important}}html[dir="ltr"] .app-settings-overlay,html[dir="ltr"] #authOverlay,html[dir="ltr"] .private-chat-overlay,html[dir="ltr"] .qr-action-overlay,html[dir="ltr"] .mobile-notification-panel,html[dir="ltr"] .mobile-menu-panel{direction:ltr!important}html[dir="ltr"] .private-chat-bubble.mine{align-self:flex-end;border-bottom-left-radius:4px;border-bottom-right-radius:13px}html[dir="ltr"] .private-chat-bubble.theirs{align-self:flex-start;border-bottom-right-radius:4px;border-bottom-left-radius:13px}html[dir="ltr"] .private-chat-meta{text-align:right}';
 document.head.appendChild(css);
 window.AlIttihadI18n={getLanguage:()=>current,setLanguage,translate:s=>translate(String(s)),t:s=>translate(String(s))};
 window.applyAppLanguage=setLanguage;
