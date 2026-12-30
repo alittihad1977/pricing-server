@@ -209,7 +209,7 @@ function ensureQrTools(){
     const scan=document.createElement('button');scan.type='button';scan.textContent='⌗ مسح رمز';scan.onclick=startQrScan;
     tools.append(show,scan);head.insertAdjacentElement('afterend',tools);
 }
-async function saveAuthPushSubscription(subscription){const data=subscription.toJSON?subscription.toJSON():subscription;await api('/auth/push/subscribe',data);}
+async function saveAuthPushSubscription(subscription){const data=subscription.toJSON?subscription.toJSON():subscription;data.language=window.AlIttihadI18n?.getLanguage()||localStorage.getItem('alIttihadAppLanguage')||'ar';await api('/auth/push/subscribe',data);}
 async function syncExistingAuthPush(){
     if(!token||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)||Notification.permission!=='granted')return;
     try{const registration=await navigator.serviceWorker.getRegistration();const subscription=registration&&await registration.pushManager.getSubscription();if(subscription)await saveAuthPushSubscription(subscription);}
@@ -417,6 +417,7 @@ function applyAppLanguage(lang){
  if(window.AlIttihadI18n)window.AlIttihadI18n.setLanguage(chosen);
  else{localStorage.setItem('alIttihadAppLanguage',chosen);document.documentElement.lang=chosen;document.documentElement.dir=chosen==='ar'?'rtl':'ltr';}
  const langSelect=document.getElementById('appLanguageSelect');if(langSelect)langSelect.value=chosen;
+ if(token)syncExistingAuthPush();
 }
 function appVapidBytes(base64){const padding='='.repeat((4-base64.length%4)%4);const raw=atob((base64+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 function ensureSettingsPanel(){
