@@ -389,6 +389,19 @@ async function openChatInbox(){
  catch(error){panel.querySelector('#chatInboxList').textContent=error.message||'تعذر تحميل المحادثات.'}
 }
 
+function addChatInboxMenuEntry(){
+ const menu=$('mobileMenuPanel');
+ if(!menu||menu.querySelector('#mobileChatInboxEntry'))return;
+ const button=document.createElement('button');button.type='button';button.id='mobileChatInboxEntry';button.className='mobile-menu-link mobile-menu-share';
+ const icon=document.createElement('span');icon.textContent='💬';
+ const label=document.createTextNode(chatUiText('openAll'));
+ button.append(icon,label);
+ button.addEventListener('click',()=>{menu.hidden=true;openChatInbox()});
+ const mapLink=menu.querySelector('a[href="./friends-map.html"]');
+ if(mapLink)mapLink.insertAdjacentElement('afterend',button);else menu.appendChild(button);
+}
+addChatInboxMenuEntry();
+
 function closeChat(){
     if(chatPollTimer){clearInterval(chatPollTimer);chatPollTimer=null}
     activeChat=null;chatLastId=0;chatLoading=false;
