@@ -589,6 +589,27 @@ function installAuth(app) {
     });
 
 
+    app.get('/auth/conversations', async (req, res) => {
+        try {
+            await ensureDatabase();
+            const viewer = await findSession(req);
+            if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
+            const result = await pool.query(
+                'SELECT u.public_id,u.display_name,u.privacy,last.body AS last_message,last.created_at AS latest_at,COALESCE(unread.count,0)::int AS unread_count ' +
+                'FROM auth_friend_requests f ' +
+                'JOIN auth_users u ON u.id=CASE WHEN f.requester_id=$1 THEN f.recipient_id ELSE f.requester_id END ' +
+                'LEFT JOIN LATERAL (SELECT m.body,m.created_at FROM auth_messages m WHERE (m.sender_id=$1 AND m.recipient_id=u.id) OR (m.sender_id=u.id AND m.recipient_id=$1) ORDER BY m.id DESC LIMIT 1) last ON TRUE ' +
+                'LEFT JOIN LATERAL (SELECT COUNT(*)::int AS count FROM auth_messages m WHERE m.sender_id=u.id AND m.recipient_id=$1 AND m.read_at IS NULL) unread ON TRUE ' +
+                'WHERE f.status=\'accepted\' AND (f.requester_id=$1 OR f.recipient_id=$1) ' +
+                'ORDER BY last.created_at DESC NULLS LAST,u.display_name NULLS LAST LIMIT 200',
+                [viewer.id]);
+            return res.json({ success: true, conversations: result.rows.map(row => ({ publicId: row.public_id, displayName: row.privacy?.displayName === 'private' ? 'مستخدم لوحة التسعير' : (row.display_name || 'مستخدم لوحة التسعير'), lastMessage: row.last_message || '', latestAt: row.latest_at, unreadCount: Number(row.unread_count || 0) })) });
+        } catch (error) {
+            console.error('Auth conversations list error:', error.message);
+            return res.status(503).json({ success: false, error: 'تعذر تحميل المحادثات حالياً.' });
+        }
+    });
+
     app.get('/auth/notifications', async (req, res) => {
         try {
             await ensureDatabase();
@@ -646,9 +667,13 @@ function installAuth(app) {
             await pool.query(
                 'UPDATE auth_messages SET read_at=NOW() WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NULL',
                 [peer.id, viewer.id]);
+            const readResult = await pool.query(
+                'SELECT id FROM auth_messages WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NOT NULL ORDER BY id DESC LIMIT 100',
+                [viewer.id, peer.id]);
             return res.json({
                 success: true,
                 peer: { publicId: peer.public_id, displayName: peer.privacy?.displayName === 'private' ? 'مستخدم لوحة التسعير' : (peer.display_name || 'مستخدم لوحة التسعير') },
+                readMessageIds: readResult.rows.map(row => Number(row.id)),
                 messages: result.rows.map(row => ({ id: Number(row.id), text: row.body, senderPublicId: row.sender_public_id, mine: String(row.sender_id) === String(viewer.id), createdAt: row.created_at, read: !!row.read_at }))
             });
         } catch (error) {
