@@ -44,12 +44,19 @@ h1{font-size:1.35rem;color:#f4c430;margin:0}
 const monthTitle=document.getElementById("monthTitle"),daysBox=document.getElementById("days"),todayLabel=document.getElementById("todayLabel");
 const gregMode=document.getElementById("gregMode"),hijriMode=document.getElementById("hijriMode");
 const today=new Date();today.setHours(12,0,0,0);let mode="greg";let shown=new Date(today.getFullYear(),today.getMonth(),1,12);
-const gregMonth=new Intl.DateTimeFormat("ar-SY",{month:"long",year:"numeric",timeZone:"Asia/Damascus"});
-const gregDay=new Intl.DateTimeFormat("ar-SY",{day:"numeric",timeZone:"Asia/Damascus"});
-const hijriMonth=new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{month:"long",year:"numeric",timeZone:"Asia/Damascus"});
+let gregMonth,gregDay,hijriMonth,hijriDay,hijriFull;
 const hijriParts=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura",{day:"numeric",month:"numeric",year:"numeric",timeZone:"Asia/Damascus"});
-const hijriDay=new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{day:"numeric",timeZone:"Asia/Damascus"});
-const hijriFull=new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Damascus"});
+function setCalendarLocale(lang){
+ const locale={ar:"ar-SY",en:"en-US",tr:"tr-TR",ru:"ru-RU"}[lang]||"ar-SY";
+ const hijriLocale={ar:"ar-SA-u-ca-islamic-umalqura",en:"en-US-u-ca-islamic-umalqura",tr:"tr-TR-u-ca-islamic-umalqura",ru:"ru-RU-u-ca-islamic-umalqura"}[lang]||"ar-SA-u-ca-islamic-umalqura";
+ gregMonth=new Intl.DateTimeFormat(locale,{month:"long",year:"numeric",timeZone:"Asia/Damascus"});
+ gregDay=new Intl.DateTimeFormat(locale,{day:"numeric",timeZone:"Asia/Damascus"});
+ hijriMonth=new Intl.DateTimeFormat(hijriLocale,{month:"long",year:"numeric",timeZone:"Asia/Damascus"});
+ hijriDay=new Intl.DateTimeFormat(hijriLocale,{day:"numeric",timeZone:"Asia/Damascus"});
+ hijriFull=new Intl.DateTimeFormat(hijriLocale,{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Damascus"});
+}
+setCalendarLocale(localStorage.getItem("alIttihadAppLanguage")||"ar");
+document.addEventListener("alIttihadLanguageChange",event=>{setCalendarLocale(event.detail.language);render()});
 function parts(d){const p={};hijriParts.formatToParts(d).forEach(x=>{if(x.type!=="literal")p[x.type]=Number(x.value)});return p}
 function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
 function hijriKey(d){const p=parts(d);return p.year+"-"+p.month}
