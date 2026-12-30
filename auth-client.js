@@ -344,7 +344,7 @@ function appendChatMessage(message){
     const bubble=document.createElement('div');bubble.className='private-chat-bubble '+(message.mine?'mine':'theirs');
     const body=document.createElement('div');body.className='private-chat-body';body.textContent=message.text;
     const meta=document.createElement('small');meta.className='private-chat-meta';
-    const date=new Date(message.createdAt);meta.textContent=(Number.isNaN(date.getTime())?'':date.toLocaleString('ar',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))+(message.mine?(message.read?' · تمت القراءة':' · تم الإرسال'):'');
+    const date=new Date(message.createdAt);meta.textContent=(Number.isNaN(date.getTime())?'':date.toLocaleString(({ar:'ar',en:'en-US',tr:'tr-TR',ru:'ru-RU'}[window.AlIttihadI18n?.getLanguage()||'ar']),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))+(message.mine?(message.read?' · تمت القراءة':' · تم الإرسال'):'');
     bubble.append(body,meta);list.appendChild(bubble);list.scrollTop=list.scrollHeight;
 }
 async function refreshChat(initial){
