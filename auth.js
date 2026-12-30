@@ -58,21 +58,43 @@ async function initializeDatabase() {
         'CREATE INDEX IF NOT EXISTS auth_messages_recipient_idx ON auth_messages (recipient_id,sender_id,id DESC);' +
         'CREATE TABLE IF NOT EXISTS auth_push_subscriptions (id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, endpoint TEXT NOT NULL UNIQUE, subscription JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());' +
         'CREATE INDEX IF NOT EXISTS auth_push_user_idx ON auth_push_subscriptions (user_id);' +
+        'ALTER TABLE auth_push_subscriptions ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT \'ar\';' +
         'CREATE TABLE IF NOT EXISTS auth_friend_location_shares (user_id BIGINT PRIMARY KEY REFERENCES auth_users(id) ON DELETE CASCADE, enabled BOOLEAN NOT NULL DEFAULT FALSE, expires_at TIMESTAMPTZ, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());' +
         'CREATE TABLE IF NOT EXISTS auth_friend_locations (user_id BIGINT PRIMARY KEY REFERENCES auth_users(id) ON DELETE CASCADE, lat DOUBLE PRECISION NOT NULL, lng DOUBLE PRECISION NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());'
     );
 }
 async function sendAuthPush(userId, notification) {
     if (!authPushConfigured || !pool) return;
-    const result = await pool.query('SELECT endpoint,subscription FROM auth_push_subscriptions WHERE user_id=$1', [userId]);
-    const payload = JSON.stringify({title:String(notification.title||'لوحة التسعير - الاتحاد').slice(0,80),body:String(notification.body||'لديك إشعار جديد.').slice(0,180),icon:'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',badge:'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',tag:String(notification.tag||'al-ittihad-account-notice').slice(0,120),renotify:notification.renotify!==false,type:notification.type||'account',data:{url:notification.url||'https://alittihad1977.github.io/pricing-server/asd.html'}});
+    const result = await pool.query('SELECT endpoint,subscription,language FROM auth_push_subscriptions WHERE user_id=$1', [userId]);
     await Promise.all(result.rows.map(async row => {
+        const lang = ['ar','en','tr','ru'].includes(row.language) ? row.language : 'ar';
+        const localized = localizeAuthPush(notification, lang);
+        const payload = JSON.stringify({title:String(localized.title).slice(0,80),body:String(localized.body).slice(0,180),icon:'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',badge:'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',tag:String(notification.tag||'al-ittihad-account-notice').slice(0,120),renotify:notification.renotify!==false,type:notification.type||'account',data:{url:notification.url||'https://alittihad1977.github.io/pricing-server/asd.html'}});
         try { await webpush.sendNotification(row.subscription,payload); }
         catch (error) {
             console.error('Account push delivery failed:',error.statusCode||'',error.message);
             if(error.statusCode===404||error.statusCode===410) await pool.query('DELETE FROM auth_push_subscriptions WHERE endpoint=$1',[row.endpoint]).catch(()=>{});
         }
     }));
+}
+function localizeAuthPush(notification, language) {
+    let title = String(notification.title || 'لوحة التسعير - الاتحاد');
+    let body = String(notification.body || 'لديك إشعار جديد.');
+    if (language === 'ar') return { title, body };
+    const common = {
+        en: { board: 'Al-Ittihad Pricing Board', generic: 'You have a new notification.', friendTitle: 'New Friend Request 👥', friendTail: ' sent you a friend request.' },
+        tr: { board: 'Al-İttihad Fiyat Panosu', generic: 'Yeni bir bildiriminiz var.', friendTitle: 'Yeni Arkadaşlık İsteği 👥', friendTail: ' size arkadaşlık isteği gönderdi.' },
+        ru: { board: 'Курсы валют — Аль-Иттихад', generic: 'У вас новое уведомление.', friendTitle: 'Новый запрос в друзья 👥', friendTail: ' отправил(а) вам запрос в друзья.' }
+    }[language];
+    if (!common) return { title, body };
+    if (title === 'لوحة التسعير - الاتحاد') title = common.board;
+    if (body === 'لديك إشعار جديد.') body = common.generic;
+    if (title === 'طلب صداقة جديد 👥') {
+        title = common.friendTitle;
+        const suffix = ' أرسل لك طلب صداقة.';
+        if (body.endsWith(suffix)) body = body.slice(0, -suffix.length) + common.friendTail;
+    }
+    return { title, body };
 }
 function ensureDatabase() {
     if (!dbReady) dbReady = initializeDatabase().catch(error => { dbReady = null; throw error; });
@@ -333,7 +355,8 @@ function installAuth(app) {
             if(!viewer)return res.status(401).json({success:false,error:'سجّل الدخول أولاً.'});
             const sub=req.body;
             if(!sub||typeof sub.endpoint!=='string'||!sub.endpoint.startsWith('https://')||sub.endpoint.length>2048||!sub.keys||typeof sub.keys.p256dh!=='string'||typeof sub.keys.auth!=='string'||sub.keys.p256dh.length>512||sub.keys.auth.length>512)return res.status(400).json({success:false,error:'بيانات اشتراك الإشعارات غير صالحة.'});
-            await pool.query('INSERT INTO auth_push_subscriptions (user_id,endpoint,subscription) VALUES ($1,$2,$3::jsonb) ON CONFLICT (endpoint) DO UPDATE SET user_id=EXCLUDED.user_id,subscription=EXCLUDED.subscription,updated_at=NOW()',[viewer.id,sub.endpoint,JSON.stringify(sub)]);
+            const language=['ar','en','tr','ru'].includes(sub.language)?sub.language:'ar';
+            await pool.query('INSERT INTO auth_push_subscriptions (user_id,endpoint,subscription,language) VALUES ($1,$2,$3::jsonb,$4) ON CONFLICT (endpoint) DO UPDATE SET user_id=EXCLUDED.user_id,subscription=EXCLUDED.subscription,language=EXCLUDED.language,updated_at=NOW()',[viewer.id,sub.endpoint,JSON.stringify(sub),language]);
             return res.json({success:true,message:'تم تفعيل إشعارات الحساب على هذا الجهاز.'});
         } catch(error) { console.error('Auth push subscribe error:',error.message); return res.status(503).json({success:false,error:'تعذر تفعيل إشعارات الحساب حالياً.'}); }
     });
