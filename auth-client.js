@@ -136,6 +136,7 @@ function renderNotificationSummary(data){
         }
         inboxBadge.textContent=chatUnread>99?'99+':String(chatUnread);
         inboxBadge.hidden=chatUnread===0;
+        inboxBadge.style.display=chatUnread===0?'none':'inline-flex';
     }
     notificationBadge.textContent=count>99?'99+':String(count);
     notificationBadge.hidden=count===0;
