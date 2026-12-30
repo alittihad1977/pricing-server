@@ -124,6 +124,19 @@ addChatInboxLauncher();
 function renderNotificationSummary(data){
     if(!notificationBell||!notificationList||!notificationBadge)return;
     const count=Math.max(0,Number(data?.unreadCount||0));
+    const chatUnread=(Array.isArray(data?.items)?data.items:[]).reduce((sum,item)=>sum+(item.type==='chat'?Math.max(0,Number(item.count||0)):0),0);
+    const inboxEntry=document.getElementById('mobileChatInboxEntry');
+    if(inboxEntry){
+        let inboxBadge=inboxEntry.querySelector('.chat-inbox-menu-badge');
+        if(!inboxBadge){
+            inboxBadge=document.createElement('b');
+            inboxBadge.className='chat-inbox-menu-badge';
+            inboxBadge.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin-inline-start:auto;border-radius:12px;background:#d93636;color:#fff;font:bold 11px Arial;box-sizing:border-box';
+            inboxEntry.appendChild(inboxBadge);
+        }
+        inboxBadge.textContent=chatUnread>99?'99+':String(chatUnread);
+        inboxBadge.hidden=chatUnread===0;
+    }
     notificationBadge.textContent=count>99?'99+':String(count);
     notificationBadge.hidden=count===0;
     notificationBell.setAttribute('aria-label',count?'إشعارات جديدة: '+count:'الإشعارات');
@@ -150,7 +163,15 @@ function renderNotificationSummary(data){
 }
 async function refreshNotificationSummary(){
     if(!token||!notificationBell)return;
-    try{const data=await api('/auth/notifications',undefined,'GET');renderNotificationSummary(data)}
+    try{
+        const data=await api('/auth/notifications',undefined,'GET');
+        renderNotificationSummary(data);
+        if(chatInboxOverlay&&!chatInboxOverlay.hidden){
+            const conversations=await api('/auth/conversations',undefined,'GET');
+            chatInboxItems=conversations.conversations||[];
+            renderChatInbox();
+        }
+    }
     catch(error){if(error.message.includes('سجّل الدخول'))renderNotificationSummary({unreadCount:0,items:[]})}
 }
 function startNotificationPolling(){
