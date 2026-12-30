@@ -61,7 +61,7 @@
 
             if(permission !== 'granted') return false;
 
-            const registration = await navigator.serviceWorker.register('./sw.js');
+            const registration = await navigator.serviceWorker.register('./sw.js?v=4');
             await navigator.serviceWorker.ready;
 
             const subscription = await getActivePriceSubscription(registration);
