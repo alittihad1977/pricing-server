@@ -223,7 +223,7 @@ function parseMessage(message){
  return assets.map((asset,i)=>({buy:buys[i],sell:sells[i],mid:(buys[i]+sells[i])/2}));
 }
 function formatPrice(value){return Number.isFinite(value)?numberFormat.format(value):"—"}
-function dateLabel(value){const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleString("ar-SY",{dateStyle:"short",timeStyle:"short"})}
+function dateLabel(value){const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleString(({ar:"ar-SY",en:"en-US",tr:"tr-TR",ru:"ru-RU"}[window.AlIttihadI18n?.getLanguage()||localStorage.getItem("alIttihadAppLanguage")||"ar"]),{dateStyle:"short",timeStyle:"short"})}
 function pointTimestamp(point){const value=typeof point.time==="number"?point.time:new Date(point.time).getTime();return Number.isFinite(value)?value:NaN;}
 function formatAxisTime(value,chartKey){
  const date=new Date(typeof value==="number"?value:value);if(Number.isNaN(date.getTime()))return "—";
