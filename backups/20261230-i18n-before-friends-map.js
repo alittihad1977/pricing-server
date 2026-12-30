@@ -1,0 +1,26 @@
+(function(){
+'use strict';
+const API='https://pricing-server-yjam.onrender.com',TOKEN_KEY='alittihad_auth_session',token=localStorage.getItem(TOKEN_KEY)||'';
+const $=id=>document.getElementById(id);let map=null,markers=[],watchId=null,refreshTimer=null,sharing=false,lastSent=0;
+async function api(path,body){const r=await fetch(API+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:body?JSON.stringify(body):undefined,cache:'no-store'});let d={};try{d=await r.json()}catch(_){}if(!r.ok||d.success===false)throw new Error(d.error||'تعذر الاتصال بالخادم.');return d}
+function status(t){$('status').textContent=t}
+function initMap(){if(map)return;map=L.map('map',{zoomControl:true}).setView([36.2021,37.1343],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map)}
+function clearMarkers(){markers.forEach(m=>map.removeLayer(m));markers=[]}
+function ago(value){const mins=Math.max(0,Math.floor((Date.now()-new Date(value).getTime())/60000));if(!Number.isFinite(mins))return 'وقت التحديث غير معروف';if(mins<1)return 'آخر تحديث الآن';if(mins<60)return 'آخر تحديث منذ '+mins+' دقيقة';const h=Math.floor(mins/60);return 'آخر تحديث منذ '+h+' ساعة'}
+function renderFriends(items){clearMarkers();const list=$('friendsList');list.innerHTML='';if(!items.length){list.className='empty';list.textContent='ما في أصدقاء مشاركين مواقعهم حالياً. لما يفعّل صديق مشاركة موقعه رح يظهر هون.';return}
+list.className='';const bounds=[];items.forEach(f=>{const point=[f.lat,f.lng];bounds.push(point);const marker=L.marker(point).addTo(map).bindPopup('<strong>'+escapeHtml(f.displayName)+'</strong><br>'+escapeHtml(ago(f.updatedAt)));markers.push(marker);
+const row=document.createElement('div');row.className='friend';const avatar=document.createElement('div');avatar.className='avatar';if(f.avatarData){const img=document.createElement('img');img.src=f.avatarData;img.alt='';avatar.appendChild(img)}else avatar.textContent=(f.displayName||'ص').trim().slice(0,1);
+const copy=document.createElement('div');copy.className='friend-copy';const name=document.createElement('strong');name.textContent=f.displayName;const time=document.createElement('small');time.textContent=ago(f.updatedAt);copy.append(name,time);row.append(avatar,copy);row.onclick=()=>{map.setView(point,16);marker.openPopup()};list.appendChild(row)});
+if(bounds.length===1)map.setView(bounds[0],14);else map.fitBounds(bounds,{padding:[35,35],maxZoom:14})}
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function refresh(){try{const d=await api('/auth/map/friends');sharing=d.sharing===true;$('stopShare').hidden=!sharing;if(sharing){const exp=d.expiresAt?new Date(d.expiresAt).toLocaleString('ar-SY'):'عند الإيقاف اليدوي';status('مشاركة موقعك مفعّلة — تنتهي: '+exp)}else status('مشاركة موقعك متوقفة.');renderFriends(d.friends||[]);if(sharing&&!watchId)startLocation()}catch(e){status(e.message);if(!token){$('friendsList').textContent='سجّل الدخول أولاً، ثم ارجع إلى خريطة الأصدقاء.';$('stopShare').hidden=true}}}
+function sendPosition(pos){const now=Date.now();if(now-lastSent<20000)return;lastSent=now;api('/auth/map/location',{lat:pos.coords.latitude,lng:pos.coords.longitude}).then(()=>status('مشاركة موقعك مفعّلة — آخر تحديث: الآن.')).catch(e=>status(e.message))}
+function startLocation(){if(!navigator.geolocation){status('متصفحك لا يدعم تحديد الموقع.');return}if(watchId!==null)return;status('بانتظار إذن الموقع لتحديث موقعك…');watchId=navigator.geolocation.watchPosition(sendPosition,e=>{status(e.code===1?'رفضت إذن الموقع. فعّل الإذن إذا بدك تشارك موقعك.':'تعذر تحديد موقعك حالياً.');if(e.code===1)stopWatching()},{enableHighAccuracy:true,maximumAge:15000,timeout:20000})}
+function stopWatching(){if(watchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null}
+async function enable(duration){if(!token){status('سجّل الدخول أولاً لتفعيل مشاركة الموقع.');return}if(!navigator.geolocation){status('متصفحك لا يدعم تحديد الموقع.');return}try{await api('/auth/map/share',{enabled:true,durationMinutes:duration});sharing=true;$('stopShare').hidden=false;status('تم تفعيل المشاركة. نطلب إذن الموقع الآن…');startLocation();await refresh()}catch(e){status(e.message)}}
+async function stop(){try{await api('/auth/map/share',{enabled:false});sharing=false;stopWatching();$('stopShare').hidden=true;status('تم إيقاف مشاركة موقعك وحذف آخر موقع محفوظ.');await refresh()}catch(e){status(e.message)}}
+document.querySelectorAll('[data-duration]').forEach(b=>b.addEventListener('click',()=>enable(Number(b.dataset.duration))));$('stopShare').addEventListener('click',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopWatching()}else if(sharing){startLocation();refresh()}});
+window.addEventListener('pagehide',stopWatching);
+initMap();if(!token){status('سجّل الدخول أولاً لعرض خريطة الأصدقاء.');$('friendsList').textContent='افتح حسابك وسجّل الدخول، ثم ارجع إلى الخريطة.';$('stopShare').hidden=true}else{refresh();refreshTimer=setInterval(()=>{if(!document.hidden)refresh()},30000)}
+})();
