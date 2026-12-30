@@ -194,6 +194,18 @@ D.en["اتجاه الحركة"]="Price Direction";D.tr["اتجاه الحركة"
 D.en["نسبة التغير"]="Percentage Change";D.tr["نسبة التغير"]="Değişim Oranı";D.ru["نسبة التغير"]="Изменение в процентах";
 D.en["المتوفر فعلياً:"]="Actually available:";D.tr["المتوفر فعلياً:"]="Gerçekte mevcut:";D.ru["المتوفر فعلياً:"]="Фактически доступно:";
 D.en["ضمن الاختيار:"]="Within selection:";D.tr["ضمن الاختيار:"]="Seçim içinde:";D.ru["ضمن الاختيار:"]="В выбранном периоде:";
+D.en["📊 الأسواق"]="📊 Markets";D.tr["📊 الأسواق"]="📊 Piyasalar";D.ru["📊 الأسواق"]="📊 Рынки";
+D.en["💡 معلومات"]="💡 Information";D.tr["💡 معلومات"]="💡 Bilgi";D.ru["💡 معلومات"]="💡 Информация";
+D.en["تُحدّث الأسعار تلقائياً، ويُبنى الرسم من القراءات المتاحة أثناء فتح الصفحة."]="Prices update automatically. Charts are built from readings collected while the page is open.";D.tr["تُحدّث الأسعار تلقائياً، ويُبنى الرسم من القراءات المتاحة أثناء فتح الصفحة."]="Fiyatlar otomatik güncellenir. Grafikler sayfa açıkken toplanan verilerden oluşturulur.";D.ru["تُحدّث الأسعار تلقائياً، ويُبنى الرسم من القراءات المتاحة أثناء فتح الصفحة."]="Цены обновляются автоматически. Графики строятся по данным, собранным пока страница открыта.";
+D.en["📰 الأخبار"]="📰 News";D.tr["📰 الأخبار"]="📰 Haberler";D.ru["📰 الأخبار"]="📰 Новости";
+D.en["تحديث ↻"]="Refresh ↻";D.tr["تحديث ↻"]="Yenile ↻";D.ru["تحديث ↻"]="Обновить ↻";
+D.en["جاري تحميل الأخبار..."]="Loading news...";D.tr["جاري تحميل الأخبار..."]="Haberler yükleniyor...";D.ru["جاري تحميل الأخبار..."]="Загрузка новостей...";
+D.en["🕌 أوقات الصلاة"]="🕌 Prayer Times";D.tr["🕌 أوقات الصلاة"]="🕌 Namaz Vakitleri";D.ru["🕌 أوقات الصلاة"]="🕌 Время молитв";
+D.en["فعّل التنبيه للصلوات التي تريدها فقط. احفظ الإعدادات بعد التغيير، واسمح بإشعارات التطبيق حتى تصلك التنبيهات تلقائياً عند إغلاقه."]="Enable alerts only for the prayers you choose. Save your changes and allow app notifications to receive alerts automatically even when the app is closed.";D.tr["فعّل التنبيه للصلوات التي تريدها فقط. احفظ الإعدادات بعد التغيير، واسمح بإشعارات التطبيق حتى تصلك التنبيهات تلقائياً عند إغلاقه."]="Yalnızca seçtiğiniz namazlar için hatırlatıcıları açın. Değişiklikleri kaydedin ve uygulama kapalıyken de bildirim almak için izin verin.";D.ru["فعّل التنبيه للصلوات التي تريدها فقط. احفظ الإعدادات بعد التغيير، واسمح بإشعارات التطبيق حتى تصلك التنبيهات تلقائياً عند إغلاقه."]="Включите напоминания только для выбранных молитв. Сохраните изменения и разрешите уведомления, чтобы получать их даже при закрытом приложении.";
+D.en["📖 القرآن الكريم"]="📖 Holy Quran";D.tr["📖 القرآن الكريم"]="📖 Kur’an-ı Kerim";D.ru["📖 القرآن الكريم"]="📖 Священный Коран";
+D.en["← الرئيسية"]="← Home";D.tr["← الرئيسية"]="← Ana Sayfa";D.ru["← الرئيسية"]="← Главная";
+D.en["📍 مواقع فروع شركة الاتحاد"]="📍 Al-Ittihad Branch Locations";D.tr["📍 مواقع فروع شركة الاتحاد"]="📍 Al-İttihad Şube Konumları";D.ru["📍 مواقع فروع شركة الاتحاد"]="📍 Филиалы Аль-Иттихад";
+D.en["🗺️ خرائط الأصدقاء"]="🗺️ Friends Map";D.tr["🗺️ خرائط الأصدقاء"]="🗺️ Arkadaş Haritası";D.ru["🗺️ خرائط الأصدقاء"]="🗺️ Карта друзей";
 const textSources=new WeakMap(),textRendered=new WeakMap(),attrSources=new WeakMap(),attrRendered=new WeakMap();
 let current=SUPPORTED.includes(localStorage.getItem(KEY))?localStorage.getItem(KEY):'ar';
 const isHome=/\/asd\.html?$/.test(location.pathname);
