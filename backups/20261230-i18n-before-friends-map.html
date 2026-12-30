@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3d"><title>خرائط الأصدقاء - الاتحاد</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#0b1b3d;color:#fff}
+.page{max-width:760px;margin:auto;padding:14px 14px 30px}.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.back{width:40px;height:40px;border:1px solid #f4c43066;border-radius:12px;background:#f4c43018;color:#f4d66d;font-size:21px}
+h1{margin:0;color:#f4d66d;font-size:21px}.sub{margin:5px 0 14px;color:#c4d1e5;font-size:12px;line-height:1.7}
+.card{margin:12px 0;padding:15px;border:1px solid #f4c43035;border-radius:16px;background:linear-gradient(145deg,#142b52,#102247)}
+.card h2{margin:0 0 9px;color:#f4d66d;font-size:15px}.hint{color:#c4d1e5;font-size:12px;line-height:1.8}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}
+button{font-family:inherit;cursor:pointer}.duration{min-height:43px;border:1px solid #f4c43066;border-radius:10px;background:#f4c43018;color:#f4d66d;font-weight:bold;font-size:12px}
+.stop{width:100%;min-height:43px;margin-top:9px;border:0;border-radius:10px;background:#8c3440;color:#fff;font-weight:bold}
+#map{height:48vh;min-height:310px;border-radius:14px;overflow:hidden;background:#dbe5ef}
+#status{margin-top:10px;color:#f4d66d;font-size:12px;line-height:1.7}
+.friend{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid #ffffff18}
+.avatar{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:50%;background:#f4c430;color:#102247;font-weight:bold;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}.friend-copy{flex:1;min-width:0}.friend-copy strong{display:block;font-size:13px}.friend-copy small{display:block;margin-top:5px;color:#b8c6dc;font-size:10px}
+.empty{padding:16px 4px;color:#c4d1e5;text-align:center;font-size:12px;line-height:1.8}
+.leaflet-popup-content{font-family:Arial,sans-serif;text-align:right}
+@media(max-width:380px){.actions{gap:5px}.duration{font-size:11px;padding:5px}}
+</style>
+</head>
+<body><main class="page">
+<div class="top"><button class="back" onclick="location.href='./asd.html'" aria-label="رجوع">‹</button><div><h1>🗺️ خرائط الأصدقاء</h1><div class="sub">شاهد فقط الأصدقاء الذين اختاروا مشاركة مواقعهم معك.</div></div></div>
+<section class="card"><h2>مشاركة موقعي</h2><div class="hint">موقعك لا يظهر لأحد إلا بعد تفعيل المشاركة. يمكنك إيقافها بأي وقت. يتم تحديث موقعك أثناء فتح صفحة الخريطة فقط، ولا نحفظ سجل تحركاتك.</div>
+<div class="actions"><button class="duration" data-duration="15">15 دقيقة</button><button class="duration" data-duration="60">ساعة</button><button class="duration" data-duration="0">حتى الإيقاف</button></div>
+<button class="stop" id="stopShare" hidden>إيقاف مشاركة موقعي</button><div id="status" role="status">جارٍ التحقق من حالة المشاركة…</div></section>
+<section class="card"><h2>مواقع الأصدقاء المشاركين</h2><div id="map"></div><div id="friendsList" class="empty">جارٍ تحميل الأصدقاء…</div></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="./friends-map.js?v=1"></script>
+</body></html>
