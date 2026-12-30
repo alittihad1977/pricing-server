@@ -114,7 +114,7 @@ const dailyBox=document.getElementById("daily");
 function formatTime(value){
  if(!value)return "وقت التحديث غير متوفر";
  const d=new Date(value);
- return Number.isNaN(d.getTime())?"وقت التحديث غير متوفر":"آخر تحديث "+d.toLocaleTimeString("ar-SY",{timeZone:"Asia/Damascus",hour:"numeric",minute:"2-digit"});
+ return Number.isNaN(d.getTime())?"وقت التحديث غير متوفر":"آخر تحديث "+d.toLocaleTimeString(({ar:"ar-SY",en:"en-US",tr:"tr-TR",ru:"ru-RU"}[window.AlIttihadI18n?.getLanguage()||localStorage.getItem("alIttihadAppLanguage")||"ar"]),{timeZone:"Asia/Damascus",hour:"numeric",minute:"2-digit"});
 }
 function addForecastCard(parent,className,fields){
  const card=document.createElement("div");
