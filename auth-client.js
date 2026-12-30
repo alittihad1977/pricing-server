@@ -391,14 +391,18 @@ async function openChatInbox(){
 
 function addChatInboxMenuEntry(){
  const menu=$('mobileMenuPanel');
- if(!menu||menu.querySelector('#mobileChatInboxEntry'))return;
- const button=document.createElement('button');button.type='button';button.id='mobileChatInboxEntry';button.className='mobile-menu-link mobile-menu-share';
- const icon=document.createElement('span');icon.textContent='💬';
- const label=document.createTextNode(chatUiText('openAll'));
- button.append(icon,label);
- button.addEventListener('click',()=>{menu.hidden=true;openChatInbox()});
- const mapLink=menu.querySelector('a[href="./friends-map.html"]');
- if(mapLink)mapLink.insertAdjacentElement('afterend',button);else menu.appendChild(button);
+ if(!menu)return;
+ let button=menu.querySelector('#mobileChatInboxEntry');
+ if(!button){
+  button=document.createElement('button');button.type='button';button.id='mobileChatInboxEntry';button.className='mobile-menu-link mobile-menu-share';
+  const icon=document.createElement('span');icon.textContent='💬';button.append(icon,document.createTextNode(chatUiText('openAll')));
+  const mapLink=menu.querySelector('a[href="./friends-map.html"]');
+  if(mapLink)mapLink.insertAdjacentElement('afterend',button);else menu.appendChild(button);
+ }
+ if(button.dataset.chatInboxBound!=='1'){
+  button.dataset.chatInboxBound='1';
+  button.addEventListener('click',()=>{menu.hidden=true;const trigger=$('mobileMenuTrigger');if(trigger)trigger.setAttribute('aria-expanded','false');openChatInbox()});
+ }
 }
 addChatInboxMenuEntry();
 
