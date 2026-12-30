@@ -112,6 +112,15 @@ function close(){overlay.style.display='none';msg('')}
 function updateEntry(){entry.textContent=token&&user?'حسابي':'تسجيل الدخول'}
 async function api(path,body,method){const opt={method:method||'POST',headers:{'Content-Type':'application/json'}};if(body!==undefined)opt.body=JSON.stringify(body);if(token)opt.headers.Authorization='Bearer '+token;const r=await fetch(API+path,opt);let d={};try{d=await r.json()}catch(_){}if(!r.ok){if(r.status===401&&path!=='/auth/login'){token='';user=null;localStorage.removeItem(KEY);updateEntry()}throw Error(d.error||'تعذر إكمال الطلب.')}return d}
 const notificationBell=$('mobileNotificationTrigger'),notificationPanel=$('mobileNotificationPanel'),notificationList=$('mobileNotificationList'),notificationBadge=$('mobileNotificationBadge');
+function addChatInboxLauncher(){
+ if(!notificationPanel||!notificationList||notificationPanel.querySelector('.mobile-chat-inbox-trigger'))return;
+ const button=document.createElement('button');
+ button.type='button';button.className='mobile-chat-inbox-trigger';button.textContent='💬 فتح كل المحادثات';
+ button.addEventListener('click',()=>{notificationPanel.hidden=true;openChatInbox()});
+ notificationPanel.insertBefore(button,notificationList);
+}
+addChatInboxLauncher();
+
 function renderNotificationSummary(data){
     if(!notificationBell||!notificationList||!notificationBadge)return;
     const count=Math.max(0,Number(data?.unreadCount||0));
@@ -321,12 +330,68 @@ function ensureChatDialog(){
     $('privateChatForm').addEventListener('submit',sendChatMessage);
     $('privateChatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('privateChatForm').requestSubmit()}});
 }
+
+let chatInboxReturn=false,chatInboxOverlay=null,chatInboxItems=[];
+function chatUiText(key){
+ const lang=window.AlIttihadI18n?.getLanguage?.()||'ar';
+ const words={
+  title:{ar:'المحادثات',en:'Chats',tr:'Sohbetler',ru:'Чаты'},
+  search:{ar:'ابحث عن محادثة أو صديق...',en:'Search chats or friends...',tr:'Sohbet veya arkadaş ara...',ru:'Поиск чатов и друзей...'},
+  empty:{ar:'ما عندك أصدقاء للمراسلة حالياً.',en:'No friends to message yet.',tr:'Henüz mesajlaşacak arkadaşınız yok.',ru:'Пока нет друзей для переписки.'},
+  noMessage:{ar:'ابدأ محادثة جديدة',en:'Start a new conversation',tr:'Yeni bir sohbet başlat',ru:'Начать новый разговор'},
+  loading:{ar:'جارٍ تحميل المحادثات...',en:'Loading conversations...',tr:'Sohbetler yükleniyor...',ru:'Загрузка чатов...'}
+ };
+ return words[key]?.[lang]||words[key]?.ar||key;
+}
+function ensureChatInbox(){
+ if(chatInboxOverlay)return chatInboxOverlay;
+ chatInboxOverlay=document.createElement('div');
+ chatInboxOverlay.id='chatInboxOverlay';chatInboxOverlay.className='chat-inbox-overlay';chatInboxOverlay.hidden=true;
+ chatInboxOverlay.innerHTML='<section class="chat-inbox-card" role="dialog" aria-modal="true" aria-label="المحادثات"><header class="chat-inbox-head"><button type="button" id="chatInboxBack" aria-label="رجوع">‹</button><div><strong id="chatInboxTitle">المحادثات</strong><small>الاتحاد · رسائلك الخاصة</small></div><span class="chat-inbox-head-icon">💬</span></header><div class="chat-inbox-search"><input id="chatInboxSearch" type="search" placeholder="ابحث عن محادثة أو صديق..." autocomplete="off"></div><div id="chatInboxList" class="chat-inbox-list"><p class="chat-inbox-empty">جارٍ تحميل المحادثات...</p></div></section>';
+ document.body.appendChild(chatInboxOverlay);
+ chatInboxOverlay.querySelector('#chatInboxBack').onclick=()=>{chatInboxOverlay.hidden=true};
+ chatInboxOverlay.querySelector('#chatInboxSearch').addEventListener('input',renderChatInbox);
+ return chatInboxOverlay;
+}
+function renderChatInbox(){
+ const list=chatInboxOverlay?.querySelector('#chatInboxList');if(!list)return;
+ const q=(chatInboxOverlay.querySelector('#chatInboxSearch').value||'').trim().toLocaleLowerCase();
+ const items=chatInboxItems.filter(x=>(x.displayName+' '+(x.lastMessage||'')).toLocaleLowerCase().includes(q));
+ list.innerHTML='';
+ if(!items.length){const empty=document.createElement('p');empty.className='chat-inbox-empty';empty.textContent=chatInboxItems.length?chatUiText('noMessage'):chatUiText('empty');list.appendChild(empty);return}
+ items.forEach(item=>{
+  const button=document.createElement('button');button.type='button';button.className='chat-inbox-row';
+  const avatar=document.createElement('span');avatar.className='chat-inbox-avatar';avatar.textContent=(item.displayName||'؟').trim().charAt(0)||'؟';
+  const copy=document.createElement('span');copy.className='chat-inbox-copy';
+  const top=document.createElement('span');top.className='chat-inbox-top';
+  const name=document.createElement('strong');name.textContent=item.displayName;
+  const time=document.createElement('small');time.textContent=item.latestAt?new Date(item.latestAt).toLocaleDateString(({ar:'ar',en:'en-US',tr:'tr-TR',ru:'ru-RU'}[window.AlIttihadI18n?.getLanguage?.()||'ar']),{day:'2-digit',month:'short'}):'';
+  top.append(name,time);
+  const preview=document.createElement('span');preview.className='chat-inbox-preview';preview.textContent=item.lastMessage||chatUiText('noMessage');
+  copy.append(top,preview);button.append(avatar,copy);
+  if(item.unreadCount){const badge=document.createElement('b');badge.className='chat-inbox-unread';badge.textContent=item.unreadCount>99?'99+':String(item.unreadCount);button.appendChild(badge)}
+  button.addEventListener('click',()=>{chatInboxOverlay.hidden=true;openChat(item.publicId,item.displayName,true)});
+  list.appendChild(button);
+ });
+}
+async function openChatInbox(){
+ if(!token){overlay.style.display='flex';view('Login');msg('سجّل الدخول أولاً لاستخدام الدردشة.',true);return}
+ const panel=ensureChatInbox();panel.hidden=false;
+ panel.querySelector('#chatInboxTitle').textContent=chatUiText('title');
+ panel.querySelector('#chatInboxSearch').placeholder=chatUiText('search');
+ panel.querySelector('#chatInboxList').innerHTML='<p class="chat-inbox-empty">'+chatUiText('loading')+'</p>';
+ try{const data=await api('/auth/conversations',undefined,'GET');chatInboxItems=data.conversations||[];renderChatInbox()}
+ catch(error){panel.querySelector('#chatInboxList').textContent=error.message||'تعذر تحميل المحادثات.'}
+}
+
 function closeChat(){
     if(chatPollTimer){clearInterval(chatPollTimer);chatPollTimer=null}
     activeChat=null;chatLastId=0;chatLoading=false;
     if($('privateChatOverlay'))$('privateChatOverlay').hidden=true;
+    if(chatInboxReturn&&chatInboxOverlay){chatInboxReturn=false;chatInboxOverlay.hidden=false;openChatInbox()}
 }
-async function openChat(publicId,displayName){
+async function openChat(publicId,displayName,fromInbox){
+    chatInboxReturn=!!fromInbox;
     if(!token){msg('سجّل الدخول أولاً لاستخدام الدردشة.',true);return}
     ensureChatDialog();
     if(chatPollTimer){clearInterval(chatPollTimer);chatPollTimer=null}
@@ -480,6 +545,9 @@ const qrStyles=document.createElement('style');
 qrStyles.textContent="\n.profile-qr-tools{display:flex;gap:8px;padding:0 14px 12px;background:#102247}\n.profile-qr-tools button{flex:1;min-height:38px;border:1px solid rgba(244,196,48,.35)!important;border-radius:9px!important;background:rgba(244,196,48,.09)!important;color:#f4d66d!important;font-size:12px!important}\n.qr-action-overlay{position:fixed;inset:0;z-index:14000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.78);direction:rtl;font-family:Arial}\n.qr-action-card{position:relative;width:min(360px,100%);padding:22px 18px 18px;border:1px solid rgba(244,196,48,.4);border-radius:20px;background:#102247;color:#fff;text-align:center;box-shadow:0 18px 60px #0009}\n.qr-action-card h3{margin:6px 0 16px;color:#f4d66d;font-size:18px}\n.qr-action-close{position:absolute;left:12px;top:10px;width:32px;height:32px;border:0;border-radius:50%;background:#ffffff15;color:#fff;font-size:22px}\n.qr-code-canvas{display:flex;justify-content:center;align-items:center;min-height:230px;padding:10px;border-radius:14px;background:#fff}\n.qr-code-canvas img{max-width:100%;height:auto}\n.qr-action-card p{margin:12px 0;color:#cbd7e8;font-size:12px;line-height:1.7}\n.qr-action-main{width:100%;margin-top:8px;padding:12px;border:0;border-radius:10px;background:#f4c430;color:#102247;font-weight:bold}\n.qr-reader{width:100%;overflow:hidden;border-radius:12px;background:#08172e}\n.qr-reader video{border-radius:12px}\n.public-profile-wrap{padding:0 0 24px;text-align:center}\n.public-profile-cover{height:142px;margin:-2px -18px 0;padding:18px 20px;box-sizing:border-box;text-align:left;background:linear-gradient(120deg,#183c68,#b48b25);color:#fff;font-size:11px;font-weight:800;letter-spacing:1.5px}\n.public-profile-avatar{width:112px;height:112px;margin:-55px auto 10px;padding:5px;border:2px solid #f4c430;border-radius:50%;background:#102247;box-sizing:border-box}\n.public-profile-avatar img{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover}\n#publicName{margin:8px 0;color:#fff;font-size:21px}\n.public-profile-count{margin-bottom:15px;color:#cbd7e8;font-size:12px}\n.public-profile-bio,.public-profile-facts,.public-profile-contact{margin:10px 0;padding:14px;border:1px solid rgba(244,196,48,.17);border-radius:13px;background:rgba(255,255,255,.045);text-align:right}\n.public-profile-bio h4{margin:0 0 8px;color:#f4d66d;font-size:13px}\n.public-profile-bio p{margin:0;color:#e2e9f4;font-size:13px;line-height:1.8}\n.public-profile-facts{display:flex;gap:9px;flex-wrap:wrap}\n.public-profile-fact{display:flex;flex:1;min-width:90px;flex-direction:column;gap:6px;padding:8px;border-radius:9px;background:#091a38}\n.public-profile-fact small{color:#aebbd2;font-size:10px}\n.public-profile-fact strong{color:#fff;font-size:12px}\n.public-profile-contact:empty{display:none}\n.public-profile-actions{display:flex;gap:8px;margin-top:16px}\n.public-profile-actions button{flex:1;min-height:44px;padding:10px;border:0;border-radius:10px;background:#f4c430;color:#102247;font-weight:bold;font-size:13px}\n.public-profile-actions button:disabled{opacity:.7}\n.public-profile-actions .public-profile-secondary{background:#253b5e;color:#fff}\n.profile-friend-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid rgba(244,196,48,.15);color:#fff;font-size:12px}\n.profile-friend-row button{padding:7px 10px;background:#f4c430;color:#102247;font-size:11px}\n@media(min-width:700px){.public-profile-cover{margin-left:-24px;margin-right:-24px}}\n";
 document.head.appendChild(qrStyles);
 const chatStyles=document.createElement('style');chatStyles.textContent="\n.private-chat-overlay{position:fixed;inset:0;z-index:14500;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.78);direction:rtl;font-family:Arial}\n.private-chat-overlay[hidden]{display:none!important}\n.private-chat-card{display:flex;flex-direction:column;width:min(520px,100%);height:min(690px,88dvh);overflow:hidden;border:1px solid rgba(244,196,48,.35);border-radius:18px;background:#102247;color:#fff;box-shadow:0 18px 60px #0009}\n.private-chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #ffffff18;background:#0b1b38}\n.private-chat-head div{display:flex;flex-direction:column;gap:5px}\n.private-chat-head strong{color:#f4d66d;font-size:16px}\n.private-chat-head small{color:#b8c6dc;font-size:11px}\n.private-chat-head button{width:34px;height:34px;border:0;border-radius:50%;background:#ffffff15;color:#fff;font-size:23px}\n.private-chat-messages{display:flex;flex:1;flex-direction:column;gap:10px;overflow-y:auto;padding:15px;background:linear-gradient(180deg,#0c1c38,#102247)}\n.private-chat-empty{margin:auto;color:#aebbd2;font-size:13px;text-align:center}\n.private-chat-bubble{max-width:84%;padding:9px 12px;border-radius:13px;overflow-wrap:anywhere}\n.private-chat-bubble.mine{align-self:flex-start;border-bottom-right-radius:4px;background:#f4c430;color:#102247}\n.private-chat-bubble.theirs{align-self:flex-end;border-bottom-left-radius:4px;background:#263e63;color:#fff}\n.private-chat-body{white-space:pre-wrap;font-size:14px;line-height:1.65}\n.private-chat-meta{display:block;margin-top:4px;font-size:9px;opacity:.7;text-align:left}\n.private-chat-compose{display:flex;align-items:flex-end;gap:8px;padding:10px;border-top:1px solid #ffffff18;background:#0b1b38}\n.private-chat-compose textarea{flex:1;min-width:0;max-height:110px;resize:vertical;padding:10px;border:1px solid #ffffff25;border-radius:10px;background:#172e51;color:#fff;font:inherit;font-size:13px}\n.private-chat-compose button{min-width:68px;height:42px;border:0;border-radius:10px;background:#f4c430;color:#102247;font-weight:bold}\n.private-chat-compose button:disabled{opacity:.5}\n.private-chat-note{padding:0 12px 9px;background:#0b1b38;color:#94a7c4;font-size:10px;text-align:center}\n.profile-friend-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}\n.profile-friend-actions button{padding:7px 9px!important;min-width:32px}\n.profile-friend-actions .friend-remove-btn{background:#743d49!important;color:#fff!important}\n.profile-friend-row{flex-wrap:wrap}\n.public-profile-actions{flex-wrap:wrap}\n.public-profile-actions button{min-width:110px}\n";document.head.appendChild(chatStyles);
+const chatInboxStyle=document.createElement('style');
+chatInboxStyle.textContent='.mobile-chat-inbox-trigger{display:block;width:100%;margin:9px 0;padding:11px;border:1px solid rgba(244,196,48,.35);border-radius:10px;background:rgba(244,196,48,.1);color:#f4d66d;font:700 12px Arial;text-align:center}.chat-inbox-overlay{position:fixed;inset:0;z-index:14600;display:flex;align-items:center;justify-content:center;padding:0;background:#08172e;direction:rtl;font-family:Arial}.chat-inbox-overlay[hidden]{display:none!important}.chat-inbox-card{display:flex;flex-direction:column;width:100%;height:100%;max-height:100dvh;background:linear-gradient(180deg,#10264a,#091a35);color:#fff;overflow:hidden}.chat-inbox-head{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid #ffffff18;background:#0b1b38}.chat-inbox-head>button{width:38px;height:38px;border:0;border-radius:50%;background:#ffffff16;color:#f4d66d;font-size:27px}.chat-inbox-head>div{display:flex;flex:1;flex-direction:column;gap:4px}.chat-inbox-head strong{color:#f4d66d;font-size:18px}.chat-inbox-head small{color:#aebbd2;font-size:11px}.chat-inbox-head-icon{font-size:23px}.chat-inbox-search{padding:13px 14px;border-bottom:1px solid #ffffff12}.chat-inbox-search input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #ffffff20;border-radius:12px;background:#091a38;color:#fff;font:14px Arial;outline:none}.chat-inbox-list{flex:1;overflow-y:auto}.chat-inbox-row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 15px;border:0;border-bottom:1px solid #ffffff12;background:transparent;color:#fff;text-align:right}.chat-inbox-avatar{display:grid;place-items:center;width:49px;height:49px;flex:0 0 49px;border:1px solid rgba(244,196,48,.35);border-radius:50%;background:linear-gradient(145deg,#294b72,#142b4d);color:#f4d66d;font-size:19px;font-weight:bold}.chat-inbox-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:7px}.chat-inbox-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.chat-inbox-top strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.chat-inbox-top small{flex:0 0 auto;color:#93a6c2;font-size:10px}.chat-inbox-preview{overflow:hidden;color:#aebbd2;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.chat-inbox-unread{display:grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:20px;background:#d93645;color:#fff;font-size:10px}.chat-inbox-empty{margin:auto;padding:35px 18px;color:#aebbd2;font-size:13px;text-align:center;line-height:1.8}@media(min-width:700px){.chat-inbox-overlay{padding:20px;background:#000b}.chat-inbox-card{width:min(560px,100%);height:min(780px,92dvh);border:1px solid rgba(244,196,48,.3);border-radius:20px}}';
+document.head.appendChild(chatInboxStyle);
 const notificationCenterStyle=document.createElement('style');
 notificationCenterStyle.textContent='.mobile-notification-panel{position:absolute;top:calc(100% + 7px);left:0;z-index:6100;width:min(310px,calc(100vw - 24px));max-height:min(65vh,480px);overflow-y:auto;padding:10px;border:1px solid rgba(244,196,48,.42);border-radius:13px;background:rgba(8,21,47,.99);box-shadow:0 10px 28px #0007;direction:rtl}.mobile-notification-panel[hidden]{display:none!important}.mobile-notification-title{padding:4px 5px 10px;color:#f4d66d;font-size:13px;font-weight:bold;border-bottom:1px solid rgba(244,196,48,.18)}.mobile-notification-item{display:flex;align-items:center;gap:9px;width:100%;padding:10px 5px;border:0;border-bottom:1px solid rgba(255,255,255,.08);background:transparent;color:#fff;text-align:right;cursor:pointer}.mobile-notification-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:rgba(244,196,48,.13);font-size:17px}.mobile-notification-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.mobile-notification-copy strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mobile-notification-copy small{color:#b8c6dc;font-size:10px}.mobile-notification-count{padding:4px 7px;border-radius:20px;background:#d93645;color:#fff;font-size:10px}.mobile-notification-empty{margin:0;padding:18px 8px;color:#c4d1e5;font-size:12px;text-align:center}';
 document.head.appendChild(notificationCenterStyle);
