@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3d">
+<title>الأسواق | الاتحاد</title>
+<style>
+:root{color-scheme:dark;--navy:#0b1b3d;--panel:#14284d;--gold:#f4c430;--muted:#aebbd2;--line:rgba(244,196,48,.2);--green:#20c997;--red:#ff7278}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#0b1b3d,#08152f);color:#fff;font-family:Arial,sans-serif}
+.page{width:min(760px,100%);margin:auto;padding:15px 12px 30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:15px}
+.back{color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:11px;padding:9px 11px;font-size:12px;white-space:nowrap}
+.brand{flex:1;text-align:center}
+.brand strong{display:block;color:var(--gold);font-size:21px}
+.brand small{color:var(--muted);font-size:11px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 15px;position:sticky;top:0;padding:7px 0;background:rgba(11,27,61,.97);z-index:5}
+.tab{border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.045);color:#dce5f4;padding:12px 5px;font-size:14px;font-weight:bold}
+.tab.active{background:rgba(244,196,48,.14);border-color:var(--gold);color:var(--gold)}
+
+.market-subtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 15px}
+.market-subtab{border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.045);color:#dce5f4;padding:12px 7px;font-size:13px;font-weight:bold}
+.market-subtab.active{background:rgba(244,196,48,.14);border-color:var(--gold);color:var(--gold)}
+.market-subpanel{display:none}.market-subpanel.active{display:block}
+.panel{display:none}.panel.active{display:block}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 11px}
+.section-head h2{font-size:16px;margin:0}
+.section-head small{color:var(--muted);font-size:10px}
+.pair-picker{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 12px;padding:11px 12px;background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:13px}.currency-choice{display:flex;flex-direction:column;gap:7px;min-width:0}.pair-picker label{font-size:11px;color:var(--muted)}.pair-picker select{width:100%;appearance:auto;background:#0b1b3d;color:#fff;border:1px solid rgba(244,196,48,.45);border-radius:9px;padding:12px 8px;font-size:13px;font-weight:bold;outline:none}.pair-picker select:focus{border-color:var(--gold)}.selected-pair{grid-column:1/-1;text-align:center;color:var(--gold);font-weight:bold;direction:ltr;font-size:15px;padding:5px 0 1px}.chart-title{font-size:11px;color:var(--muted);margin:13px 0 5px}.candle-chart{display:block;width:100%;height:auto;min-height:120px;aspect-ratio:350/190;background:rgba(5,15,34,.35);border-radius:10px}.chart-empty{color:var(--muted);font-size:11px;text-align:center;padding:22px 5px;background:rgba(5,15,34,.25);border-radius:10px}
+.market-list{display:flex;flex-direction:column;gap:9px}
+.market-row{background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:14px;padding:12px 13px;box-shadow:0 7px 18px rgba(0,0,0,.12)}
+.row-main{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
+.asset-id{display:flex;align-items:center;gap:9px;min-width:0}
+.asset-icon{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.07);display:grid;place-items:center;font-size:21px;flex:0 0 auto}
+.asset-name{min-width:0}
+.asset-name strong{display:block;font-size:14px;white-space:nowrap}
+.asset-name small{display:block;color:var(--muted);font-size:10px;margin-top:4px;direction:ltr;text-align:right}
+.last-price{text-align:left;direction:ltr;font-size:17px;font-weight:bold;white-space:nowrap;font-variant-numeric:tabular-nums}
+.change{direction:ltr;text-align:left;min-width:76px;font-size:12px;font-weight:bold;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.045);white-space:nowrap}
+.positive{color:var(--green)}.negative{color:var(--red)}.neutral{color:#c6d0df}
+.row-details{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:11px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}
+.metric{min-width:0;text-align:center}
+.metric span{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}
+.metric strong{display:block;font-size:11px;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.spark{width:92px;height:25px;overflow:visible}
+.spark path{fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.row-time{color:var(--muted);font-size:10px}
+.status{color:var(--muted);font-size:12px;text-align:center;padding:22px 10px;background:rgba(20,40,77,.8);border:1px solid var(--line);border-radius:13px;line-height:1.8}
+.note{color:var(--muted);font-size:11px;line-height:1.8;margin:12px 3px}
+.card{background:rgba(20,40,77,.94);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.info-title{color:var(--gold);font-size:14px;font-weight:bold;margin-bottom:8px}
+.info-text{font-size:13px;line-height:1.9;color:#edf2fa}
+.formula{direction:ltr;text-align:center;color:var(--gold);font-weight:bold;font-size:13px;padding:10px;background:rgba(255,255,255,.04);border-radius:9px;margin-top:9px}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:15px;color:var(--muted);font-size:11px}
+.refresh{border:1px solid var(--line);background:transparent;color:var(--gold);border-radius:10px;padding:9px 12px;font-size:12px}
+.metal-section{margin-top:22px;padding-top:15px;border-top:1px solid var(--line)}.metal-grid{display:grid;grid-template-columns:1fr;gap:9px}.metal-card{background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:14px;padding:13px}.metal-main{display:flex;align-items:center;justify-content:space-between;gap:10px}.metal-id{display:flex;align-items:center;gap:9px;min-width:0}.metal-id .asset-icon{width:36px;height:36px}.metal-title strong{display:block;font-size:14px}.metal-title small{display:block;color:var(--muted);font-size:10px;margin-top:4px;direction:ltr}.metal-price{text-align:left;direction:ltr;font-size:18px;font-weight:bold;font-variant-numeric:tabular-nums}.metal-change{display:inline-block;margin-top:8px;direction:ltr;font-size:11px;font-weight:bold;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05)}.metal-details{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:11px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}.metal-source{display:flex;justify-content:space-between;gap:8px;margin-top:9px;color:var(--muted);font-size:10px}.metal-history{margin:8px 2px 0;color:var(--muted);font-size:10px;line-height:1.7}
+.market-asset-picker{display:flex;flex-direction:column;gap:7px;margin:0 0 12px;padding:12px;background:rgba(20,40,77,.96);border:1px solid var(--line);border-radius:13px}.market-asset-picker label{font-size:11px;color:var(--muted)}.market-asset-picker select{width:100%;background:#0b1b3d;color:#fff;border:1px solid rgba(244,196,48,.45);border-radius:10px;padding:13px 11px;font-size:14px;font-weight:bold;outline:none}.market-asset-picker select:focus{border-color:var(--gold)}.metal-card .metal-main{align-items:center}.metal-card .metal-details{grid-template-columns:repeat(2,minmax(0,1fr))}.metal-chart-info{margin-right:auto}
+.chart-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:7px 0 5px}
+.chart-control{min-width:31px;height:29px;padding:0 8px;border:1px solid rgba(244,196,48,.28);border-radius:8px;background:rgba(255,255,255,.045);color:#f4c430;font-size:15px;font-weight:bold}
+.chart-control:active{background:rgba(244,196,48,.18)}
+.chart-periods{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:7px 0 5px}.chart-period{height:27px;padding:0 9px;border:1px solid rgba(244,196,48,.25);border-radius:8px;background:rgba(255,255,255,.045);color:#cbd6e8;font-size:10px;font-weight:bold}.chart-period.active{background:rgba(244,196,48,.16);border-color:#f4c430;color:#f4c430}
+.metal-chart-info{margin-right:auto;color:var(--muted);font-size:10px}
+.metal-interactive-chart{touch-action:none}
+.chart-availability{color:var(--muted);font-size:10px;line-height:1.7;margin:3px 2px 7px}
+@media(max-width:390px){.page{padding:12px 9px}.row-main{gap:6px;grid-template-columns:minmax(0,1fr) auto auto}.asset-name strong{font-size:12px}.last-price{font-size:14px}.change{min-width:67px;font-size:11px;padding:6px}.row-details{gap:2px}.metric strong{font-size:10px}}
+
+/* Mobile app navigation */
+.app-bottom-nav{position:fixed;right:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(50%);z-index:20;width:min(520px,calc(100% - 20px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:6px;background:rgba(8,21,47,.97);border:1px solid rgba(244,196,48,.32);border-radius:15px;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
+.app-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border:0;border-radius:10px;background:transparent;color:#c4cee0;text-decoration:none;font:inherit;font-size:10px;font-weight:bold;cursor:pointer}
+.app-nav-item .nav-icon{font-size:18px;line-height:1.1}
+.app-nav-item.active{background:rgba(244,196,48,.14);color:#f4c430}
+.page{padding-bottom:95px}
+
+</style>
+</head>
+<body>
+<main class="page">
+<header class="top">
+<a class="back" href="./asd.html">رجوع للوحة</a>
+<div class="brand"><strong>الأسواق</strong><small>شركة الاتحاد للصرافة والحوالات المالية</small></div>
+</header>
+
+<nav class="tabs" aria-label="أقسام الصفحة">
+<button class="tab active" type="button" data-tab="markets">📊 الأسواق</button>
+<button class="tab" type="button" data-tab="knowledge">💡 معلومات</button>
+</nav>
+
+<section class="panel active" id="markets">
+<nav class="market-subtabs" aria-label="أقسام الأسواق">
+<button class="market-subtab active" type="button" data-market-tab="channel-prices">أسعار قناة الاتحاد</button>
+<button class="market-subtab" type="button" data-market-tab="global-markets">المؤشرات العالمية</button>
+</nav>
+<div class="market-subpanel active" id="channel-prices">
+<div class="section-head">
+<h2>أسعار العملات ومؤشرات السوق</h2>
+<small>حسب تحديثات قناة الاتحاد</small>
+</div>
+<div class="pair-picker">
+<div class="currency-choice">
+<label for="baseCurrency">العملة الأولى</label>
+<select id="baseCurrency" aria-label="اختر العملة الأولى">
+<option value="USD">الدولار الأمريكي (USD)</option>
+<option value="TRY">الليرة التركية (TRY)</option>
+<option value="EUR">اليورو (EUR)</option>
+</select>
+</div>
+<div class="currency-choice">
+<label for="quoteCurrency">العملة الثانية</label>
+<select id="quoteCurrency" aria-label="اختر العملة الثانية"></select>
+</div>
+<div class="selected-pair" id="selectedPairLabel">USD/SYP</div>
+</div>
+<div id="marketList" class="market-list">
+<div class="status">جاري تحميل سجل أسعار الاتحاد...</div>
+</div>
+<p class="note">السعر الظاهر هو متوسط الشراء والمبيع لتسهيل متابعة الحركة. نسبة التغير والقمم والقيعان تُحسب من سجل تحديثات الأسعار المنشورة من الاتحاد، وليست أسعاراً من مصدر خارجي.</p>
+
+</div>
+<div class="market-subpanel" id="global-markets">
+<div class="metal-section">
+ <div class="section-head">
+  <h2>المؤشرات العالمية</h2>
+  <small>9 مؤشرات · تحديث مباشر</small>
+ </div>
+ <div class="market-asset-picker">
+  <label for="globalAssetSelect">اختر المؤشر الذي تريد متابعته</label>
+  <select id="globalAssetSelect" aria-label="اختر المؤشر العالمي">
+   <option value="XAUUSD">🥇 الذهب · XAU/USD</option>
+   <option value="XAGUSD">🥈 الفضة · XAG/USD</option>
+   <option value="USOIL">🛢️ النفط · USOIL</option>
+   <option value="XCUUSD">🔶 النحاس · XCU/USD</option>
+   <option value="XPTUSD">⚪ البلاتين · XPT/USD</option>
+   <option value="XNGUSD">🔥 الغاز الطبيعي · XNG/USD</option>
+   <option value="BTCUSDT">₿ بيتكوين · BTC/USDT</option>
+   <option value="ETHUSDT">◆ إيثيريوم · ETH/USDT</option>
+   <option value="BNBUSDT">🟡 باينانس · BNB/USDT</option>
+  </select>
+ </div>
+ <div id="metalMarketList" class="metal-grid">
+  <div class="status">جاري تحميل المؤشرات العالمية...</div>
+ </div>
+ <p id="metalHistoryStatus" class="metal-history">تُحدّث الأسعار تلقائياً، ويُبنى الرسم من القراءات المتاحة أثناء فتح الصفحة.</p>
+</div>
+</div>
+</section>
+
+<section class="panel" id="knowledge">
+<div class="section-head"><h2>كيف نقرأ مؤشرات السوق؟</h2></div>
+<div class="card">
+<div class="info-title">نسبة التغير</div>
+<div class="info-text">تُحسب نسبة التغير من أول قراءة فعلية إلى آخر قراءة فعلية ضمن المدة المختارة. إذا لم يغَطِّ السجل المدة كاملة، تعتمد النتيجة على الجزء المحفوظ فقط، ويظهر طول السجل المتوفر.</div>
+<div class="formula">((Current − Previous) ÷ Previous) × 100</div>
+</div>
+<div class="card">
+<div class="info-title">السعر المعروض</div>
+<div class="info-text">نعرض متوسط سعر الشراء وسعر المبيع كمؤشر مختصر للحركة، مع إبقاء سعري الشراء والمبيع ظاهرين بشكل منفصل أسفل كل زوج.</div>
+<div class="formula">(Buy + Sell) ÷ 2</div>
+</div>
+<div class="card">
+<div class="info-title">أعلى وأدنى سعر</div>
+<div class="info-text">أعلى وأدنى متوسط سعر مسجلين ضمن التحديثات المتوفرة في الفترة المعروضة. تتوسع دقة المؤشر كلما تراكمت تحديثات أكثر في سجل القناة.</div>
+</div>
+<div class="card">
+<div class="info-title">الذهب والفضة والنفط</div>
+<div class="info-text">تُعرض أسعار الذهب والفضة والنفط من مصدر BiQuote بشكل مستقل عن أزواج العملات المحلية. تُحسب نسبة التغير وأعلى وأدنى سعر من العينات التاريخية المحفوظة ضمن المدة المختارة، ويظهر المتوفر فقط دون إنشاء بيانات تقديرية.</div>
+</div>
+<div class="card">
+<div class="info-title">اتجاه الحركة</div>
+<div class="info-text">السهم الأخضر يعني أن السعر ارتفع مقارنة بالفترة المرجعية، والأحمر يعني أنه انخفض، والرمادي يعني أنه لم يتغير. هذه قراءة تاريخية وليست توقعاً للسعر القادم.</div>
+</div>
+</section>
+
+<footer class="footer">
+<span id="historyStatus">تحديث تلقائي كل 10 ثوانٍ</span>
+<button class="refresh" id="refreshButton" type="button">تحديث الآن ↻</button>
+</footer>
+
+<nav class="app-bottom-nav" aria-label="التنقل الرئيسي">
+ <a class="app-nav-item" href="./asd.html"><span class="nav-icon">⌂</span><span>الرئيسية</span></a>
+ <button class="app-nav-item active" type="button" data-main-nav="markets"><span class="nav-icon">▥</span><span>الأسواق</span></button>
+ <a class="app-nav-item" href="./news.html"><span class="nav-icon">▤</span><span>الأخبار</span></a>
+ <a class="app-nav-item" href="./prayer-times.html"><span class="nav-icon">🕌</span><span>الصلاة</span></a>
+ <button class="app-nav-item" type="button" data-main-nav="knowledge"><span class="nav-icon">ⓘ</span><span>معلومات</span></button>
+<a class="app-nav-item" href="./locations.html"><span class="nav-icon">📍</span><span>الموقع</span></a>
+</nav>
+
+</main>
+<script>
+const SERVER="https://pricing-server-yjam.onrender.com";
+const assets=[
+ {ticker:"USD/SYP",base:"USD",quote:"SYP",name:"الدولار مقابل الليرة السورية",icon:"🇺🇸",index:0},
+ {ticker:"TRY/SYP",base:"TRY",quote:"SYP",name:"الليرة التركية مقابل السورية",icon:"🇹🇷",index:1},
+ {ticker:"EUR/SYP",base:"EUR",quote:"SYP",name:"اليورو مقابل الليرة السورية",icon:"🇪🇺",index:2},
+ {ticker:"USD/TRY",base:"USD",quote:"TRY",name:"الدولار مقابل الليرة التركية",icon:"💱",index:3},
+ {ticker:"EUR/USD",base:"EUR",quote:"USD",name:"اليورو مقابل الدولار",icon:"💶",index:4}
+];
+const quoteOptions={USD:["SYP","TRY"],TRY:["SYP"],EUR:["SYP","USD"]};
+const currencyNames={SYP:"الليرة السورية (SYP)",TRY:"الليرة التركية (TRY)",USD:"الدولار الأمريكي (USD)",EUR:"اليورو (EUR)"};
+function selectedAsset(){
+ const base=document.getElementById("baseCurrency").value;
+ const quote=document.getElementById("quoteCurrency").value;
+ return assets.find(asset=>asset.base===base&&asset.quote===quote)||assets[0];
+}
+function updateQuoteOptions(preferred){
+ const base=document.getElementById("baseCurrency").value;
+ const quote=document.getElementById("quoteCurrency");
+ const options=quoteOptions[base]||[];
+ quote.innerHTML="";
+ options.forEach(code=>{
+  const option=document.createElement("option");
+  option.value=code;option.textContent=currencyNames[code];quote.appendChild(option);
+ });
+ quote.value=options.includes(preferred)?preferred:options[0];
+ document.getElementById("selectedPairLabel").textContent=base+"/"+quote.value;
+}
+const numberFormat=new Intl.NumberFormat("en-US",{maximumFractionDigits:5});
+function parseMessage(message){
+ const buys=[...String(message||"").matchAll(/الشراء\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/g)].map(x=>Number(x[1]));
+ const sells=[...String(message||"").matchAll(/المبيع\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)/g)].map(x=>Number(x[1]));
+ if(buys.length<5||sells.length<5)return null;
+ return assets.map((asset,i)=>({buy:buys[i],sell:sells[i],mid:(buys[i]+sells[i])/2}));
+}
+function formatPrice(value){return Number.isFinite(value)?numberFormat.format(value):"—"}
+function dateLabel(value){const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleString("ar-SY",{dateStyle:"short",timeStyle:"short"})}
+function pointTimestamp(point){const value=typeof point.time==="number"?point.time:new Date(point.time).getTime();return Number.isFinite(value)?value:NaN;}
+function formatAxisTime(value,chartKey){
+ const date=new Date(typeof value==="number"?value:value);if(Number.isNaN(date.getTime()))return "—";
+ const period=selectedChartPeriods[chartKey]||"24h";
+ if(period==="24h")return date.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+ if(period==="7d")return date.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit"});
+ return date.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"2-digit"});
+}
+function addChartAxisLabels(svg,points,min,max,left,right,top,bottom,chartKey){
+ const ns="http://www.w3.org/2000/svg";
+ [max,(max+min)/2,min].forEach((value,index)=>{const label=document.createElementNS(ns,"text");label.setAttribute("x",String(left-7));label.setAttribute("y",String(top+index*(bottom-top)/2+3));label.setAttribute("text-anchor","end");label.setAttribute("font-size","9");label.setAttribute("fill","#aebbd2");label.textContent=formatPrice(value);svg.appendChild(label);});
+ const first=pointTimestamp(points[0]),last=pointTimestamp(points[points.length-1]);
+ [0,Math.floor((points.length-1)/2),points.length-1].forEach((pointIndex,index)=>{const time=pointTimestamp(points[pointIndex]),ratio=last>first?(time-first)/(last-first):pointIndex/(points.length-1);const label=document.createElementNS(ns,"text");label.setAttribute("x",String(left+ratio*(right-left)));label.setAttribute("y",String(bottom+22));label.setAttribute("text-anchor",index===0?"start":index===2?"end":"middle");label.setAttribute("font-size","9");label.setAttribute("fill","#aebbd2");label.textContent=formatAxisTime(points[pointIndex].time,chartKey);svg.appendChild(label);});
+}
+function splitChartSegments(points,coords){
+ const gaps=[];for(let i=1;i<points.length;i++){const gap=pointTimestamp(points[i])-pointTimestamp(points[i-1]);if(Number.isFinite(gap)&&gap>0)gaps.push(gap);}
+ gaps.sort((a,b)=>a-b);const medianGap=gaps.length?gaps[Math.floor(gaps.length/2)]:0,breakAfter=medianGap?medianGap*4:Infinity;
+ const segments=[[]];points.forEach((point,index)=>{if(index>0&&pointTimestamp(point)-pointTimestamp(points[index-1])>breakAfter)segments.push([]);segments[segments.length-1].push(coords[index]);});
+ return segments.filter(segment=>segment.length);
+}
+function buildChartPaths(segments,bottom){
+ const linePath=segments.map(segment=>segment.map((point,index)=>(index?"L":"M")+point[0].toFixed(2)+" "+point[1].toFixed(2)).join(" ")).join(" ");
+ const areaPath=segments.filter(segment=>segment.length>1).map(segment=>segment.map((point,index)=>(index?"L":"M")+point[0].toFixed(2)+" "+point[1].toFixed(2)).join(" ")+" L "+segment[segment.length-1][0].toFixed(2)+" "+bottom+" L "+segment[0][0].toFixed(2)+" "+bottom+" Z").join(" ");
+ return {linePath,areaPath};
+}
+
+
+function enableChartTouchGestures(svg,getState,setState,totalPoints,draw){
+ const pointers=new Map();
+ let gesture=null;
+ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+ const distance=()=>{const p=[...pointers.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1};
+ const resetGesture=()=>{
+  const state=getState();
+  if(pointers.size===1){
+   const p=[...pointers.values()][0];
+   gesture={type:"pan",x:p.x,endIndex:state.endIndex,visibleCount:state.visibleCount};
+  }else if(pointers.size>=2){
+   const p=[...pointers.values()];
+   gesture={type:"pinch",distance:distance(),visibleCount:state.visibleCount,verticalZoom:state.verticalZoom,endIndex:state.endIndex};
+  }else gesture=null;
+ };
+ svg.style.touchAction="none";
+ svg.addEventListener("pointerdown",event=>{
+  if(event.pointerType==="mouse"&&event.button!==0)return;
+  event.preventDefault();
+  svg.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  resetGesture();
+ });
+ svg.addEventListener("pointermove",event=>{
+  if(!pointers.has(event.pointerId))return;
+  event.preventDefault();
+  pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  if(!gesture)return;
+  const state=getState();
+  if(pointers.size>=2&&gesture.type==="pinch"){
+   const scale=distance()/gesture.distance;
+   const visibleCount=clamp(Math.round(gesture.visibleCount/scale),2,totalPoints);
+   const verticalZoom=clamp(gesture.verticalZoom*scale,.25,8);
+   const endIndex=clamp(Math.round(gesture.endIndex+(visibleCount-gesture.visibleCount)/2),visibleCount,totalPoints);
+   setState({visibleCount,endIndex,verticalZoom});
+   draw();
+  }else if(pointers.size===1&&gesture.type==="pan"){
+   const rect=svg.getBoundingClientRect();
+   const dx=event.clientX-gesture.x;
+   const shift=Math.round(dx/Math.max(rect.width,1)*gesture.visibleCount);
+   const endIndex=clamp(gesture.endIndex-shift,gesture.visibleCount,totalPoints);
+   setState({...state,endIndex});
+   draw();
+  }
+ });
+ const finish=event=>{
+  if(!pointers.has(event.pointerId))return;
+  pointers.delete(event.pointerId);
+  resetGesture();
+ };
+ svg.addEventListener("pointerup",finish);
+ svg.addEventListener("pointercancel",finish);
+ svg.addEventListener("lostpointercapture",finish);
+}
+
+function makeSparkline(values,trend){
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("class","spark");svg.setAttribute("viewBox","0 0 92 25");svg.setAttribute("preserveAspectRatio","none");
+ if(values.length<2)return svg;
+ const min=Math.min(...values),max=Math.max(...values),range=max-min||1;
+ const points=values.map((v,i)=>[i*92/(values.length-1),22-((v-min)/range)*18]);
+ const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+ path.setAttribute("d",points.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" "));
+ path.setAttribute("stroke",trend>0?"#20c997":trend<0?"#ff7278":"#c6d0df");
+ svg.appendChild(path);return svg;
+}
+const CHART_PERIODS=[
+ {key:"24h",label:"يوم",ms:86400000},{key:"7d",label:"أسبوع",ms:7*86400000},{key:"30d",label:"شهر",ms:30*86400000},
+ {key:"90d",label:"3 أشهر",ms:90*86400000},{key:"180d",label:"6 أشهر",ms:180*86400000},{key:"365d",label:"سنة",ms:365*86400000},{key:"all",label:"الكل",ms:null}
+];
+const selectedChartPeriods=Object.create(null);
+function getSeriesForPeriod(series,chartKey){
+ const selected=selectedChartPeriods[chartKey]||"24h",active=CHART_PERIODS.find(period=>period.key===selected)||CHART_PERIODS[0];
+ if(active.key==="all")return series.slice();const cutoff=Date.now()-active.ms;
+ return series.filter(point=>{const time=pointTimestamp(point);return Number.isFinite(time)&&time>=cutoff;});
+}
+function formatAvailableSpan(series){
+ if(!series.length)return "لا توجد قراءات";if(series.length===1)return "قراءة واحدة";
+ const span=Math.max(0,pointTimestamp(series[series.length-1])-pointTimestamp(series[0])),days=Math.floor(span/86400000),hours=Math.floor((span%86400000)/3600000);
+ if(days)return days+" يوم"+(hours?" و"+hours+" ساعة":"");if(hours)return hours+" ساعة";return Math.max(1,Math.floor(span/60000))+" دقيقة";
+}
+function applyChartPeriod(wrap,series,chartKey,rebuild){
+ const selected=selectedChartPeriods[chartKey]||"24h",bar=document.createElement("div");bar.className="chart-periods";bar.setAttribute("aria-label","الفترة الزمنية للمخطط");
+ CHART_PERIODS.forEach(period=>{const button=document.createElement("button");button.type="button";button.className="chart-period"+(selected===period.key?" active":"");button.textContent=period.label;button.setAttribute("aria-pressed",selected===period.key?"true":"false");button.addEventListener("click",()=>{if(selectedChartPeriods[chartKey]===period.key)return;selectedChartPeriods[chartKey]=period.key;wrap.replaceWith(rebuild());});bar.appendChild(button);});
+ wrap.appendChild(bar);const filtered=getSeriesForPeriod(series,chartKey),info=document.createElement("div");info.className="chart-availability";info.textContent="المتوفر فعلياً: "+formatAvailableSpan(series)+" · ضمن الاختيار: "+filtered.length+" قراءة";wrap.appendChild(info);return filtered;
+}
+
+function makeAreaChart(series,chartKey){
+ const seriesSource=series,wrap=document.createElement("div"),heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · مخطط خطّي تاريخي";wrap.appendChild(heading);
+ series=applyChartPeriod(wrap,series,chartKey,()=>makeAreaChart(seriesSource,chartKey));
+ if(series.length<2){const empty=document.createElement("div");empty.className="chart-empty";empty.textContent=series.length===1?"توجد قراءة واحدة فقط ضمن هذه المدة.":"لا توجد قراءات كافية ضمن هذه المدة؛ اختر مدة أوسع.";wrap.appendChild(empty);return wrap;}
+ const allPoints=series;let visibleCount=allPoints.length,endIndex=allPoints.length,verticalZoom=1;
+ const controls=document.createElement("div");controls.className="chart-controls";controls.setAttribute("aria-label","أدوات تكبير وتحريك مخطط العملة");
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","candle-chart");svg.setAttribute("viewBox","0 0 350 190");svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة العملة");
+ function control(label,title,action){const button=document.createElement("button");button.type="button";button.className="chart-control";button.textContent=label;button.title=title;button.setAttribute("aria-label",title);button.addEventListener("click",action);controls.appendChild(button);}
+ function draw(){
+  const from=Math.max(0,endIndex-visibleCount),points=allPoints.slice(from,endIndex),values=points.map(point=>point.value),min=Math.min(...values),max=Math.max(...values),midpoint=(min+max)/2;
+  const range=(max-min||Math.max(Math.abs(max)*.00001,.00001))/verticalZoom,scaledMin=midpoint-range/2,scaledMax=midpoint+range/2,left=58,right=336,top=12,bottom=154;
+  const firstTime=pointTimestamp(points[0]),lastTime=pointTimestamp(points[points.length-1]),x=i=>{const time=pointTimestamp(points[i]),ratio=lastTime>firstTime?(time-firstTime)/(lastTime-firstTime):i/(points.length-1);return left+ratio*(right-left);},y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
+  const coords=points.map((point,i)=>[x(i),y(point.value)]),paths=buildChartPaths(splitChartSegments(points,coords),bottom),rising=values[values.length-1]>=values[0],color=rising?"#20c997":"#ff7278";svg.replaceChildren();
+  const defs=document.createElementNS("http://www.w3.org/2000/svg","defs"),gradient=document.createElementNS("http://www.w3.org/2000/svg","linearGradient");gradient.setAttribute("id","currencyAreaGradient");gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","0");gradient.setAttribute("y2","1");
+  const stopTop=document.createElementNS("http://www.w3.org/2000/svg","stop");stopTop.setAttribute("offset","0%");stopTop.setAttribute("stop-color",color);stopTop.setAttribute("stop-opacity",".34");const stopBottom=document.createElementNS("http://www.w3.org/2000/svg","stop");stopBottom.setAttribute("offset","100%");stopBottom.setAttribute("stop-color",color);stopBottom.setAttribute("stop-opacity","0");gradient.append(stopTop,stopBottom);defs.appendChild(gradient);svg.appendChild(defs);
+  [0,.5,1].forEach(r=>{const grid=document.createElementNS("http://www.w3.org/2000/svg","line");grid.setAttribute("x1",String(left));grid.setAttribute("x2",String(right));grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);});
+  addChartAxisLabels(svg,points,scaledMin,scaledMax,left,right,top,bottom,chartKey);
+  const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",paths.areaPath);area.setAttribute("fill","url(#currencyAreaGradient)");svg.appendChild(area);
+  const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",paths.linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.8");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
+  coords.forEach((coord,index)=>{const marker=document.createElementNS("http://www.w3.org/2000/svg","circle");marker.setAttribute("cx",String(coord[0]));marker.setAttribute("cy",String(coord[1]));marker.setAttribute("r","5");marker.setAttribute("fill",color);marker.setAttribute("fill-opacity",".01");const tip=document.createElementNS("http://www.w3.org/2000/svg","title");tip.textContent=formatPrice(points[index].value)+" · "+formatAxisTime(points[index].time,chartKey);marker.appendChild(tip);svg.appendChild(marker);});
+  const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.8");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
+  const info=wrap.querySelector(".currency-chart-info");if(info)info.textContent="عرض "+points.length+" من "+allPoints.length+" قراءات";
+ }
+ control("＋","تكبير أفقي",()=>{visibleCount=Math.max(2,Math.floor(visibleCount/1.5));draw();});control("－","تصغير أفقي",()=>{visibleCount=Math.min(allPoints.length,Math.ceil(visibleCount*1.5));draw();});control("↑","تكبير عمودي",()=>{verticalZoom=Math.min(8,verticalZoom*1.35);draw();});control("↓","تصغير عمودي",()=>{verticalZoom=Math.max(.25,verticalZoom/1.35);draw();});control("‹","البيانات الأقدم",()=>{endIndex=Math.max(2,endIndex-Math.max(1,Math.floor(visibleCount/4)));draw();});control("›","البيانات الأحدث",()=>{endIndex=Math.min(allPoints.length,endIndex+Math.max(1,Math.floor(visibleCount/4)));draw();});control("↺","إعادة ضبط المخطط",()=>{visibleCount=allPoints.length;endIndex=allPoints.length;verticalZoom=1;draw();});
+ enableChartTouchGestures(svg,()=>({visibleCount,endIndex,verticalZoom}),state=>{visibleCount=state.visibleCount;endIndex=state.endIndex;verticalZoom=state.verticalZoom;},allPoints.length,draw);
+ const info=document.createElement("span");info.className="metal-chart-info currency-chart-info";controls.appendChild(info);wrap.append(controls,svg);draw();return wrap;
+}
+function makeMetric(label,value){
+ const box=document.createElement("div");box.className="metric";
+ const title=document.createElement("span");title.textContent=label;
+ const val=document.createElement("strong");val.textContent=value;
+ box.append(title,val);return box;
+}
+function renderHistory(history){
+ const root=document.getElementById("marketList"),parsed=(Array.isArray(history)?history:[]).map(entry=>{const values=parseMessage(entry.message),time=new Date(entry.updatedAt).getTime();return values&&Number.isFinite(time)?{time,values}:null;}).filter(Boolean).sort((a,b)=>a.time-b.time);
+ if(!parsed.length){root.innerHTML='<div class="status">لا توجد رسالة أسعار مكتملة في سجل الاتحاد حالياً.</div>';document.getElementById("historyStatus").textContent="بانتظار تحديث أسعار";return;}
+ const current=parsed[parsed.length-1];root.innerHTML="";const asset=selectedAsset(),index=asset.index,chartKey="currency-"+index;
+ const series=parsed.map(item=>({time:item.time,value:item.values[index].mid})),periodSeries=getSeriesForPeriod(series,chartKey),first=periodSeries[0]?.value,last=periodSeries[periodSeries.length-1]?.value;
+ const delta=periodSeries.length>1&&first?((last-first)/first)*100:null,trend=delta===null?0:delta>0?1:delta<0?-1:0;
+ const high=periodSeries.length?Math.max(...periodSeries.map(point=>point.value)):NaN,low=periodSeries.length?Math.min(...periodSeries.map(point=>point.value)):NaN,currentValue=current.values[index];
+ const card=document.createElement("article");card.className="market-row";const main=document.createElement("div");main.className="row-main";
+ const id=document.createElement("div");id.className="asset-id";const icon=document.createElement("div");icon.className="asset-icon";icon.textContent=asset.icon;
+ const name=document.createElement("div");name.className="asset-name";const strong=document.createElement("strong");strong.textContent=asset.name;const ticker=document.createElement("small");ticker.textContent=asset.ticker;name.append(strong,ticker);id.append(icon,name);
+ const price=document.createElement("div");price.className="last-price";price.textContent=formatPrice(currentValue.mid);const change=document.createElement("div");change.className="change "+(trend>0?"positive":trend<0?"negative":"neutral");
+ change.textContent=delta===null?"بيانات غير كافية":(trend>0?"▲ ":trend<0?"▼ ":"— ")+(trend>0?"+":"")+delta.toFixed(2)+"%";main.append(id,price,change);
+ const chart=makeAreaChart(series,chartKey),details=document.createElement("div");details.className="row-details";
+ details.append(makeMetric("شراء",formatPrice(currentValue.buy)),makeMetric("مبيع",formatPrice(currentValue.sell)),makeMetric("أعلى ضمن المدة",periodSeries.length>1?formatPrice(high):"—"),makeMetric("أدنى ضمن المدة",periodSeries.length>1?formatPrice(low):"—"));
+ const bottom=document.createElement("div");bottom.className="row-bottom";const spark=makeSparkline(periodSeries.slice(-16).map(point=>point.value),trend),time=document.createElement("span");time.className="row-time";
+ time.textContent=periodSeries.length<2?"لا توجد قراءات كافية لحساب تغير المدة":periodSeries.length+" قراءة ضمن المدة · آخر تحديث "+dateLabel(current.time);bottom.append(spark,time);card.append(main,chart,details,bottom);root.appendChild(card);
+ document.getElementById("historyStatus").textContent="آخر تحديث: "+dateLabel(current.time)+" · "+parsed.length+" تحديث محفوظ";
+}
+async function refreshMarkets(){
+ const root=document.getElementById("marketList");
+ try{
+  const response=await fetch(SERVER+"/price-history",{cache:"no-store"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(!data.success)throw new Error("History unavailable");
+  renderHistory(data.history);
+ }catch(error){
+  root.innerHTML='<div class="status">تعذر تحميل سجل الأسعار حالياً. ستظهر مؤشرات الحركة بعد اتصال الخدمة.</div>';
+  document.getElementById("historyStatus").textContent="تعذر تحديث البيانات";
+ }
+}
+
+const metalChartViewStates=Object.create(null);
+function makeMetalAreaChart(series,symbol){
+ const seriesSource=series,wrap=document.createElement("div"),chartKey="metal-"+symbol,heading=document.createElement("div");heading.className="chart-title";heading.textContent="حركة السعر · منذ فتح الصفحة";wrap.appendChild(heading);
+ series=applyChartPeriod(wrap,series,chartKey,()=>makeMetalAreaChart(seriesSource,symbol));
+ if(series.length<2){const empty=document.createElement("div");empty.className="chart-empty";empty.textContent=series.length===1?"توجد عينة واحدة فقط ضمن هذه المدة.":"لا توجد عينات كافية ضمن هذه المدة؛ اختر مدة أوسع.";wrap.appendChild(empty);return wrap;}
+ const allPoints=series,priorView=metalChartViewStates[symbol],priorLength=priorView?.lastLength||0;
+ let visibleCount=priorView?Math.min(allPoints.length,priorView.visibleCount===priorLength?allPoints.length:Math.max(2,priorView.visibleCount)):allPoints.length;
+ let endIndex=priorView?(priorView.endIndex===priorLength?allPoints.length:Math.min(allPoints.length,Math.max(2,priorView.endIndex))):allPoints.length;
+ let verticalZoom=priorView?Math.min(8,Math.max(.25,priorView.verticalZoom||1)):1;
+ function saveView(){metalChartViewStates[symbol]={visibleCount,endIndex,verticalZoom,lastLength:allPoints.length};}
+ const controls=document.createElement("div");controls.className="chart-controls";controls.setAttribute("aria-label","أدوات تكبير وتحريك المخطط");
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","candle-chart metal-interactive-chart");svg.setAttribute("viewBox","0 0 350 190");svg.setAttribute("role","img");svg.setAttribute("aria-label","مخطط خطي تفاعلي لحركة "+symbol);
+ function control(label,title,action){const button=document.createElement("button");button.type="button";button.className="chart-control";button.textContent=label;button.title=title;button.setAttribute("aria-label",title);button.addEventListener("click",action);controls.appendChild(button);return button;}
+ function draw(){
+  saveView();
+  const from=Math.max(0,endIndex-visibleCount),points=allPoints.slice(from,endIndex),values=points.map(point=>point.value),min=Math.min(...values),max=Math.max(...values),midpoint=(min+max)/2;
+  const range=(max-min||Math.max(Math.abs(max)*.00001,.00001))/verticalZoom,scaledMin=midpoint-range/2,scaledMax=midpoint+range/2,left=58,right=336,top=12,bottom=154;
+  const firstTime=pointTimestamp(points[0]),lastTime=pointTimestamp(points[points.length-1]),x=i=>{const time=pointTimestamp(points[i]),ratio=lastTime>firstTime?(time-firstTime)/(lastTime-firstTime):i/(points.length-1);return left+ratio*(right-left);},y=value=>bottom-((value-scaledMin)/(scaledMax-scaledMin))*(bottom-top);
+  const coords=points.map((point,i)=>[x(i),y(point.value)]),paths=buildChartPaths(splitChartSegments(points,coords),bottom),rising=values[values.length-1]>=values[0],color=rising?"#20c997":"#ff7278",gradientId="metalAreaGradient"+String(symbol).replace(/[^a-zA-Z0-9]/g,"");
+  svg.replaceChildren();const defs=document.createElementNS("http://www.w3.org/2000/svg","defs"),gradient=document.createElementNS("http://www.w3.org/2000/svg","linearGradient");gradient.setAttribute("id",gradientId);gradient.setAttribute("x1","0");gradient.setAttribute("y1","0");gradient.setAttribute("x2","0");gradient.setAttribute("y2","1");
+  const stopTop=document.createElementNS("http://www.w3.org/2000/svg","stop");stopTop.setAttribute("offset","0%");stopTop.setAttribute("stop-color",color);stopTop.setAttribute("stop-opacity",".32");const stopBottom=document.createElementNS("http://www.w3.org/2000/svg","stop");stopBottom.setAttribute("offset","100%");stopBottom.setAttribute("stop-color",color);stopBottom.setAttribute("stop-opacity","0");gradient.append(stopTop,stopBottom);defs.appendChild(gradient);svg.appendChild(defs);
+  [0,.5,1].forEach(r=>{const grid=document.createElementNS("http://www.w3.org/2000/svg","line");grid.setAttribute("x1",String(left));grid.setAttribute("x2",String(right));grid.setAttribute("y1",String(top+r*(bottom-top)));grid.setAttribute("y2",String(top+r*(bottom-top)));grid.setAttribute("stroke","rgba(255,255,255,.11)");grid.setAttribute("stroke-dasharray","3 4");svg.appendChild(grid);});
+  addChartAxisLabels(svg,points,scaledMin,scaledMax,left,right,top,bottom,chartKey);
+  const area=document.createElementNS("http://www.w3.org/2000/svg","path");area.setAttribute("d",paths.areaPath);area.setAttribute("fill","url(#"+gradientId+")");svg.appendChild(area);
+  const line=document.createElementNS("http://www.w3.org/2000/svg","path");line.setAttribute("d",paths.linePath);line.setAttribute("fill","none");line.setAttribute("stroke",color);line.setAttribute("stroke-width","2.8");line.setAttribute("stroke-linecap","round");line.setAttribute("stroke-linejoin","round");svg.appendChild(line);
+  coords.forEach((coord,index)=>{const marker=document.createElementNS("http://www.w3.org/2000/svg","circle");marker.setAttribute("cx",String(coord[0]));marker.setAttribute("cy",String(coord[1]));marker.setAttribute("r","5");marker.setAttribute("fill",color);marker.setAttribute("fill-opacity",".01");const tip=document.createElementNS("http://www.w3.org/2000/svg","title");tip.textContent=formatPrice(points[index].value)+" · "+formatAxisTime(points[index].time,chartKey);marker.appendChild(tip);svg.appendChild(marker);});
+  const last=coords[coords.length-1],dot=document.createElementNS("http://www.w3.org/2000/svg","circle");dot.setAttribute("cx",String(last[0]));dot.setAttribute("cy",String(last[1]));dot.setAttribute("r","3.8");dot.setAttribute("fill",color);dot.setAttribute("stroke","#0b1b3d");dot.setAttribute("stroke-width","1.5");svg.appendChild(dot);
+  const info=wrap.querySelector(".metal-chart-info");if(info)info.textContent="عرض "+points.length+" من "+allPoints.length+" عينات";
+ }
+ control("＋","تكبير أفقي",()=>{visibleCount=Math.max(2,Math.floor(visibleCount/1.5));draw();});control("－","تصغير أفقي",()=>{visibleCount=Math.min(allPoints.length,Math.ceil(visibleCount*1.5));draw();});control("↑","تكبير عمودي",()=>{verticalZoom=Math.min(8,verticalZoom*1.35);draw();});control("↓","تصغير عمودي",()=>{verticalZoom=Math.max(.25,verticalZoom/1.35);draw();});control("‹","تحريك إلى البيانات الأقدم",()=>{endIndex=Math.max(2,endIndex-Math.max(1,Math.floor(visibleCount/4)));draw();});control("›","تحريك إلى البيانات الأحدث",()=>{endIndex=Math.min(allPoints.length,endIndex+Math.max(1,Math.floor(visibleCount/4)));draw();});control("↺","إعادة ضبط المخطط",()=>{visibleCount=allPoints.length;endIndex=allPoints.length;verticalZoom=1;draw();});
+ enableChartTouchGestures(svg,()=>({visibleCount,endIndex,verticalZoom}),state=>{visibleCount=state.visibleCount;endIndex=state.endIndex;verticalZoom=state.verticalZoom;saveView();},allPoints.length,draw);
+ const info=document.createElement("span");info.className="metal-chart-info";controls.appendChild(info);wrap.append(controls,svg);draw();return wrap;
+}
+const TICKER_MARKET_LABELS={
+ XAUUSD:{name:"الذهب",icon:"🥇",unit:"USD / أونصة"},
+ XAGUSD:{name:"الفضة",icon:"🥈",unit:"USD / أونصة"},
+ USOIL:{name:"النفط",icon:"🛢️",unit:"USD / برميل"},
+ XCUUSD:{name:"النحاس",icon:"🔶",unit:"USD"},
+ XPTUSD:{name:"البلاتين",icon:"⚪",unit:"USD / أونصة"},
+ XNGUSD:{name:"الغاز الطبيعي",icon:"🔥",unit:"USD"},
+ BTCUSDT:{name:"بيتكوين",icon:"₿",unit:"USDT"},
+ ETHUSDT:{name:"إيثيريوم",icon:"◆",unit:"USDT"},
+ BNBUSDT:{name:"باينانس",icon:"🟡",unit:"USDT"}
+};
+const TICKER_STORAGE_KEY="alittihad-global-indicators-v1";
+function loadTickerState(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(TICKER_STORAGE_KEY)||"null");
+  if(!saved||typeof saved!=="object")return {symbol:"XAUUSD",samples:{}};
+  const symbol=Object.prototype.hasOwnProperty.call(TICKER_MARKET_LABELS,saved.symbol)?saved.symbol:"XAUUSD";
+  const samples={};
+  if(saved.samples&&typeof saved.samples==="object"){
+   Object.entries(saved.samples).forEach(([key,points])=>{
+    if(!Object.prototype.hasOwnProperty.call(TICKER_MARKET_LABELS,key)||!Array.isArray(points))return;
+    samples[key]=points.filter(point=>point&&Number.isFinite(Number(point.value))&&point.time).slice(-600).map(point=>({value:Number(point.value),time:point.time}));
+   });
+  }
+  return {symbol,samples};
+ }catch(error){return {symbol:"XAUUSD",samples:{}};}
+}
+function saveTickerState(){
+ try{localStorage.setItem(TICKER_STORAGE_KEY,JSON.stringify({symbol:selectedTickerSymbol,samples:tickerMarketSamples}));}catch(error){}
+}
+const savedTickerState=loadTickerState();
+let selectedTickerSymbol=savedTickerState.symbol;
+const tickerMarketSamples=savedTickerState.samples;
+function renderMetalMarkets(data){
+ const root=document.getElementById("metalMarketList");
+ const markets=Array.isArray(data&&data.markets)?data.markets:[];
+ const item=markets.find(entry=>entry.symbol===selectedTickerSymbol);
+ if(!item){
+  root.innerHTML='<div class="status">بيانات هذا المؤشر غير متاحة حالياً. سنعيد المحاولة تلقائياً.</div>';
+  return;
+ }
+ const meta=TICKER_MARKET_LABELS[item.symbol]||{name:item.name||item.symbol,icon:item.icon||"📈",unit:""};
+ const price=Number(item.price),pct=Number(item.dayDiffPercent);
+ const trend=Number.isFinite(pct)?(pct>0?1:pct<0?-1:0):0;
+ const card=document.createElement("article");card.className="metal-card";
+ const main=document.createElement("div");main.className="metal-main";
+ const id=document.createElement("div");id.className="metal-id";
+ const icon=document.createElement("div");icon.className="asset-icon";icon.textContent=meta.icon;
+ const title=document.createElement("div");title.className="metal-title";
+ const strong=document.createElement("strong");strong.textContent=meta.name;
+ const ticker=document.createElement("small");ticker.textContent=item.symbol+" · "+meta.unit;
+ title.append(strong,ticker);id.append(icon,title);
+ const priceNode=document.createElement("div");priceNode.className="metal-price";priceNode.textContent=formatPrice(price);
+ main.append(id,priceNode);
+ const change=document.createElement("div");change.className="metal-change "+(trend>0?"positive":trend<0?"negative":"neutral");
+ change.textContent=Number.isFinite(pct)?(trend>0?"▲ +":trend<0?"▼ ":"— ")+Math.abs(pct).toFixed(2)+"% خلال 24 ساعة":"التغير اليومي غير متاح";
+ const details=document.createElement("div");details.className="metal-details";
+ details.append(
+  makeMetric("أعلى 24 ساعة",formatPrice(Number(item.high))),
+  makeMetric("أدنى 24 ساعة",formatPrice(Number(item.low))),
+  makeMetric("شراء / Bid",formatPrice(Number(item.bid))),
+  makeMetric("مبيع / Ask",formatPrice(Number(item.ask)))
+ );
+ const samples=tickerMarketSamples[item.symbol]||[];
+ const chart=makeMetalAreaChart(samples,item.symbol);
+ const bottom=document.createElement("div");bottom.className="metal-source";
+ const source=document.createElement("span");source.textContent="المصدر: "+(item.source||"BiQuote");
+ const updated=document.createElement("span");updated.textContent="آخر تحديث: "+dateLabel(item.timestamp||data.updated);
+ bottom.append(source,updated);
+ card.append(main,change,chart,details,bottom);root.replaceChildren(card);
+ const historyStatus=document.getElementById("metalHistoryStatus");
+ historyStatus.textContent=samples.length>1
+  ?"الرسم يعرض "+samples.length+" قراءة فعلية منذ فتح الصفحة. أعلى وأدنى سعر ونسبة التغير محسوبة خلال 24 ساعة من المصدر."
+  :"بدأنا جمع القراءات الحية لهذا المؤشر؛ سيظهر الرسم بعد وصول قراءة أخرى. بيانات أعلى وأدنى سعر والتغير اليومي من المصدر.";
+}
+async function refreshMetalMarkets(){
+ const root=document.getElementById("metalMarketList");
+ try{
+  const response=await fetch(SERVER+"/ticker-markets",{cache:"no-store"});
+  if(!response.ok)throw new Error("Ticker markets HTTP "+response.status);
+  const data=await response.json();
+  const markets=Array.isArray(data.markets)?data.markets:[];
+  const sampleTime=data.updated||new Date().toISOString();
+  markets.forEach(item=>{
+   const value=Number(item.price);
+   if(!Number.isFinite(value)||value<=0)return;
+   const samples=tickerMarketSamples[item.symbol]||(tickerMarketSamples[item.symbol]=[]);
+   const last=samples[samples.length-1];
+   if(!last||last.time!==sampleTime)samples.push({value,time:sampleTime});
+   if(samples.length>600)samples.splice(0,samples.length-600);
+  });
+  saveTickerState();
+  renderMetalMarkets(data);
+ }catch(error){
+  root.innerHTML='<div class="status">تعذر تحميل المؤشرات العالمية حالياً. سنعيد المحاولة تلقائياً.</div>';
+  document.getElementById("metalHistoryStatus").textContent="تعذر تحديث البيانات حالياً.";
+ }
+}
+
+document.querySelectorAll("[data-main-nav]").forEach(button=>button.addEventListener("click",()=>{
+ const target=button.dataset.mainNav;
+ document.querySelectorAll("nav.tabs .tab").forEach(item=>item.classList.toggle("active",item.dataset.tab===target));
+ document.querySelectorAll("main.page > .panel").forEach(panel=>panel.classList.toggle("active",panel.id===target));
+ document.querySelectorAll(".app-nav-item[data-main-nav]").forEach(item=>item.classList.toggle("active",item===button));
+ if(target==="markets"){
+  document.querySelectorAll(".market-subtab").forEach(item=>item.classList.toggle("active",item.dataset.marketTab==="channel-prices"));
+  document.querySelectorAll(".market-subpanel").forEach(panel=>panel.classList.toggle("active",panel.id==="channel-prices"));
+ }
+}));
+
+document.querySelectorAll("nav.tabs .tab").forEach(button=>button.addEventListener("click",()=>{
+ document.querySelectorAll("nav.tabs .tab").forEach(item=>item.classList.toggle("active",item===button));
+ document.querySelectorAll("main.page > .panel").forEach(panel=>panel.classList.toggle("active",panel.id===button.dataset.tab));
+}));
+document.querySelectorAll(".market-subtab").forEach(button=>button.addEventListener("click",()=>{
+ document.querySelectorAll(".market-subtab").forEach(item=>item.classList.toggle("active",item===button));
+ document.querySelectorAll(".market-subpanel").forEach(panel=>panel.classList.toggle("active",panel.id===button.dataset.marketTab));
+}));
+document.getElementById("baseCurrency").addEventListener("change",()=>{
+ updateQuoteOptions();
+ refreshMarkets();
+});
+document.getElementById("quoteCurrency").addEventListener("change",()=>{
+ document.getElementById("selectedPairLabel").textContent=selectedAsset().ticker;
+ refreshMarkets();
+});
+document.getElementById("globalAssetSelect").value=selectedTickerSymbol;
+document.getElementById("globalAssetSelect").addEventListener("change",event=>{
+ selectedTickerSymbol=event.target.value;
+ saveTickerState();
+ refreshMetalMarkets();
+});
+
+if(location.hash==="#knowledge"){
+ const knowledgeTab=document.querySelector('nav.tabs .tab[data-tab="knowledge"]');
+ if(knowledgeTab) knowledgeTab.click();
+ document.querySelectorAll(".app-nav-item").forEach(item=>item.classList.toggle("active",item.textContent.includes("معلومات")));
+}
+
+updateQuoteOptions("SYP");
+document.getElementById("refreshButton").addEventListener("click",()=>{refreshMarkets();refreshMetalMarkets();});
+refreshMarkets();refreshMetalMarkets();setInterval(refreshMarkets,2000);setInterval(refreshMetalMarkets,10000);
+</script>
+<script src="./app-navigation.js?v=2"></script>
+</body>
+</html>
