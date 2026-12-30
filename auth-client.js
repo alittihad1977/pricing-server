@@ -454,7 +454,7 @@ async function toggleAppPush(){
  button.disabled=true;
  try{
   if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))throw Error('هذا المتصفح لا يدعم إشعارات التطبيق.');
-  const reg=await navigator.serviceWorker.register('./sw.js?v=3');
+  const reg=await navigator.serviceWorker.register('./sw.js?v=4');
   let sub=await reg.pushManager.getSubscription();
   if(sub&&Notification.permission==='granted'){
    await api('/auth/push/subscribe',{endpoint:sub.endpoint},'DELETE');await sub.unsubscribe();
