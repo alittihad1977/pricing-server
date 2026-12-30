@@ -319,8 +319,12 @@ function translate(source,lang=current){
 }
 function translateCore(source,lang){
  const d=D[lang]||{};
+ let m=source.match(/^إشعارات جديدة:\\s*(.+)$/);if(m)return (lang==='en'?'New notifications: ':lang==='tr'?'Yeni bildirimler: ':'Новые уведомления: ')+m[1];
+ m=source.match(/^(.+) أرسل لك طلب صداقة\\.$/);if(m)return lang==='en'?m[1]+' sent you a friend request.':lang==='tr'?m[1]+' size arkadaşlık isteği gönderdi.':m[1]+' отправил(а) вам запрос в друзья.';
+ m=source.match(/^سعر الصرف:\\s*(.+)$/);if(m)return (lang==='en'?'Exchange rate: ':lang==='tr'?'Döviz kuru: ':'Курс обмена: ')+m[1];
+ m=source.match(/^آخر تحديث\\s+(.+)$/);if(m)return (lang==='en'?'Last updated ':lang==='tr'?'Son güncelleme ':'Последнее обновление ')+m[1];
  if(Object.prototype.hasOwnProperty.call(d,source))return d[source];
- let m=source.match(/^مشاركة موقعك مفعّلة — تنتهي:\\s*(.+)$/);if(m)return (d['مشاركة موقعك مفعّلة — تنتهي:']||'Location sharing is on — ends:')+' '+m[1];
+ m=source.match(/^مشاركة موقعك مفعّلة — تنتهي:\\s*(.+)$/);if(m)return (d['مشاركة موقعك مفعّلة — تنتهي:']||'Location sharing is on — ends:')+' '+m[1];
  m=source.match(/^(\\d+)\\s*سنة$/);if(m)return lang==='en'?m[1]+' years':lang==='tr'?m[1]+' yaş':m[1]+' лет';
  m=source.match(/^الأصدقاء:\s*(.+)$/);if(m)return (d['الأصدقاء:']||'Friends:')+' '+m[1];
  m=source.match(/^آخر تحديث منذ\s+(\d+)\s+دقيقة/);if(m)return lang==='en'?'Last updated '+m[1]+' minutes ago':lang==='tr'?'Son güncelleme '+m[1]+' dakika önce':'Обновлено '+m[1]+' мин. назад';
