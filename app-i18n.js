@@ -308,6 +308,13 @@ D.en["بدأنا جمع القراءات الحية لهذا المؤشر؛ سي
 D.en["لا توجد أخبار منشورة حالياً."]="No news has been published yet.";D.tr["لا توجد أخبار منشورة حالياً."]="Henüz haber yayımlanmadı.";D.ru["لا توجد أخبار منشورة حالياً."]="Пока нет опубликованных новостей.";
 D.en["تعذر الاتصال بمصدر الأخبار"]="Could not connect to the news source";D.tr["تعذر الاتصال بمصدر الأخبار"]="Haber kaynağına bağlanılamadı";D.ru["تعذر الاتصال بمصدر الأخبار"]="Не удалось подключиться к источнику новостей";
 D.en["سعر الصرف: 1"]="Exchange rate: 1";D.tr["سعر الصرف: 1"]="Döviz kuru: 1";D.ru["سعر الصرف: 1"]="Курс обмена: 1";
+D.en["لديك"]="You have";D.tr["لديك"]="Sahipsiniz";D.ru["لديك"]="У вас";
+D.en["صديق"]="Friend";D.tr["صديق"]="Arkadaş";D.ru["صديق"]="Друг";
+D.en["أقسام الصفحة"]="Page Sections";D.tr["أقسام الصفحة"]="Sayfa Bölümleri";D.ru["أقسام الصفحة"]="Разделы страницы";
+D.en["أقسام الأسواق"]="Market Sections";D.tr["أقسام الأسواق"]="Piyasa Bölümleri";D.ru["أقسام الأسواق"]="Разделы рынков";
+D.en["اختر العملة الأولى"]="Choose the First Currency";D.tr["اختر العملة الأولى"]="İlk Para Birimini Seçin";D.ru["اختر العملة الأولى"]="Выберите первую валюту";
+D.en["اختر العملة الثانية"]="Choose the Second Currency";D.tr["اختر العملة الثانية"]="İkinci Para Birimini Seçin";D.ru["اختر العملة الثانية"]="Выберите вторую валюту";
+D.en["اختر المؤشر العالمي"]="Choose a Global Indicator";D.tr["اختر المؤشر العالمي"]="Küresel Gösterge Seçin";D.ru["اختر المؤشر العالمي"]="Выберите мировой индикатор";
 const textSources=new WeakMap(),textRendered=new WeakMap(),attrSources=new WeakMap(),attrRendered=new WeakMap();
 let current=SUPPORTED.includes(localStorage.getItem(KEY))?localStorage.getItem(KEY):'ar';
 const isHome=/\/asd\.html?$/.test(location.pathname);
