@@ -473,6 +473,7 @@ async function refreshChat(initial){
     try{
         const data=await api('/auth/chat/'+encodeURIComponent(peer.publicId)+(chatLastId?'?after='+chatLastId:''),undefined,'GET');
         if(!activeChat||activeChat.publicId!==peer.publicId)return;
+        if(data.peer){activeChat.displayName=data.peer.displayName||activeChat.displayName;$('privateChatName').textContent=activeChat.displayName;const img=$('privateChatAvatar'),src=String(data.peer.avatarData||'');if(img){if(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(src)||/^https:\/\//i.test(src)){img.src=src;img.hidden=false}else{img.removeAttribute('src');img.hidden=true}}}
         (data.messages||[]).forEach(message=>{appendChatMessage(message);chatLastId=Math.max(chatLastId,Number(message.id)||0)});
         if(initial&&!(data.messages||[]).length)$('privateChatMessages').innerHTML='<p class="private-chat-empty">لا توجد رسائل بعد. ابدأ المحادثة الآن.</p>';
         (data.readMessageIds||[]).forEach(id=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(id)+'"]');if(bubble){const meta=bubble.querySelector('.private-chat-meta');if(meta)meta.textContent=meta.textContent.replace(' · '+chatUiText('sent'),' · '+chatUiText('read'))}});
