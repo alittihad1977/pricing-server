@@ -498,7 +498,7 @@ function appendChatMessage(message){
  const body=document.createElement('div');body.className='private-chat-body';body.textContent=message.text;const meta=document.createElement('small');meta.className='private-chat-meta';const date=new Date(message.createdAt);meta.textContent=Number.isNaN(date.getTime())?'':date.toLocaleString(({ar:'ar',en:'en-US',tr:'tr-TR',ru:'ru-RU'}[window.AlIttihadI18n?.getLanguage()||'ar']),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
  const status=document.createElement('span');status.className='private-chat-status';if(message.mine){meta.append(document.createTextNode(' '),status);updateChatDeliveryState(bubble,message)}
  const reply=document.createElement('button');reply.type='button';reply.className='private-chat-reply-action';reply.textContent='↩ رد';reply.onclick=()=>{setChatReplyTarget(message);$('privateChatInput').focus()};
- const selectedFont=CHAT_FONT_OPTIONS.find(x=>x.id===getChatFont())||CHAT_FONT_OPTIONS[0];body.style.fontFamily=selectedFont.stack;bubble.append(body,meta,reply);list.appendChild(bubble);list.scrollTop=list.scrollHeight;
+ bubble.append(body,meta,reply);list.appendChild(bubble);list.scrollTop=list.scrollHeight;
 }
 async function refreshChat(initial){
     if(!activeChat||chatLoading)return;
