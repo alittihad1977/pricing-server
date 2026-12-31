@@ -53,7 +53,9 @@ async function initializeDatabase() {
         'token_hash TEXT NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ' +
         'expires_at TIMESTAMPTZ NOT NULL, last_used_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), revoked_at TIMESTAMPTZ);' +
         'CREATE INDEX IF NOT EXISTS auth_sessions_user_idx ON auth_sessions (user_id, expires_at DESC);' +
-        'CREATE TABLE IF NOT EXISTS auth_messages (id BIGSERIAL PRIMARY KEY, sender_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, recipient_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, body TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), read_at TIMESTAMPTZ, CONSTRAINT auth_messages_no_self CHECK (sender_id <> recipient_id));' +
+        'CREATE TABLE IF NOT EXISTS auth_messages (id BIGSERIAL PRIMARY KEY, sender_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, recipient_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, body TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), delivered_at TIMESTAMPTZ, read_at TIMESTAMPTZ, reply_to_id BIGINT REFERENCES auth_messages(id) ON DELETE SET NULL, CONSTRAINT auth_messages_no_self CHECK (sender_id <> recipient_id));' +
+        'ALTER TABLE auth_messages ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;' +
+        'ALTER TABLE auth_messages ADD COLUMN IF NOT EXISTS reply_to_id BIGINT REFERENCES auth_messages(id) ON DELETE SET NULL;' +
         'CREATE INDEX IF NOT EXISTS auth_messages_pair_idx ON auth_messages (sender_id,recipient_id,id DESC);' +
         'CREATE INDEX IF NOT EXISTS auth_messages_recipient_idx ON auth_messages (recipient_id,sender_id,id DESC);' +
         'CREATE TABLE IF NOT EXISTS auth_push_subscriptions (id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, endpoint TEXT NOT NULL UNIQUE, subscription JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());' +
@@ -660,12 +662,13 @@ function installAuth(app) {
                 [viewer.id, peer.id]);
             if (!friendship.rows.length) return res.status(403).json({ success: false, error: 'الدردشة متاحة للأصدقاء فقط.' });
             const after = Math.max(0, Math.min(Number.parseInt(req.query.after || '0', 10) || 0, Number.MAX_SAFE_INTEGER));
+            await pool.query('UPDATE auth_messages SET delivered_at=NOW() WHERE sender_id=$1 AND recipient_id=$2 AND delivered_at IS NULL', [peer.id, viewer.id]);
             const result = after
                 ? await pool.query(
-                    'SELECT m.id,m.sender_id,m.body,m.created_at,m.read_at,s.public_id AS sender_public_id FROM auth_messages m JOIN auth_users s ON s.id=m.sender_id WHERE ((m.sender_id=$1 AND m.recipient_id=$2) OR (m.sender_id=$2 AND m.recipient_id=$1)) AND m.id>$3 ORDER BY m.id ASC LIMIT 100',
+                    'SELECT m.id,m.sender_id,m.body,m.created_at,m.delivered_at,m.read_at,m.reply_to_id,s.public_id AS sender_public_id,rm.body AS reply_body,rm.sender_id AS reply_sender_id FROM auth_messages m JOIN auth_users s ON s.id=m.sender_id LEFT JOIN auth_messages rm ON rm.id=m.reply_to_id WHERE ((m.sender_id=$1 AND m.recipient_id=$2) OR (m.sender_id=$2 AND m.recipient_id=$1)) AND m.id>$3 ORDER BY m.id ASC LIMIT 100',
                     [viewer.id, peer.id, after])
                 : await pool.query(
-                    'SELECT * FROM (SELECT m.id,m.sender_id,m.body,m.created_at,m.read_at,s.public_id AS sender_public_id FROM auth_messages m JOIN auth_users s ON s.id=m.sender_id WHERE (m.sender_id=$1 AND m.recipient_id=$2) OR (m.sender_id=$2 AND m.recipient_id=$1) ORDER BY m.id DESC LIMIT 100) recent ORDER BY id ASC',
+                    'SELECT * FROM (SELECT m.id,m.sender_id,m.body,m.created_at,m.delivered_at,m.read_at,m.reply_to_id,s.public_id AS sender_public_id,rm.body AS reply_body,rm.sender_id AS reply_sender_id FROM auth_messages m JOIN auth_users s ON s.id=m.sender_id LEFT JOIN auth_messages rm ON rm.id=m.reply_to_id WHERE (m.sender_id=$1 AND m.recipient_id=$2) OR (m.sender_id=$2 AND m.recipient_id=$1) ORDER BY m.id DESC LIMIT 100) recent ORDER BY id ASC',
                     [viewer.id, peer.id]);
             await pool.query(
                 'UPDATE auth_messages SET read_at=NOW() WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NULL',
@@ -673,11 +676,12 @@ function installAuth(app) {
             const readResult = await pool.query(
                 'SELECT id FROM auth_messages WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NOT NULL ORDER BY id DESC LIMIT 100',
                 [viewer.id, peer.id]);
+            await pool.query('UPDATE auth_messages SET read_at=NOW() WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NULL', [peer.id, viewer.id]);
             return res.json({
                 success: true,
                 peer: { publicId: peer.public_id, displayName: peer.privacy?.displayName === 'private' ? 'مستخدم لوحة التسعير' : (peer.display_name || 'مستخدم لوحة التسعير'), isOnline: !!peer.is_online, avatarData: (peer.privacy?.avatar === 'public' || peer.privacy?.avatar === 'friends') ? (peer.avatar_data || '') : '' },
                 readMessageIds: readResult.rows.map(row => Number(row.id)),
-                messages: result.rows.map(row => ({ id: Number(row.id), text: row.body, senderPublicId: row.sender_public_id, mine: String(row.sender_id) === String(viewer.id), createdAt: row.created_at, read: !!row.read_at }))
+                messages: result.rows.map(row => ({ id: Number(row.id), text: row.body, senderPublicId: row.sender_public_id, mine: String(row.sender_id) === String(viewer.id), createdAt: row.created_at, delivered: !!row.delivered_at, read: !!row.read_at, replyTo: row.reply_to_id ? { id: Number(row.reply_to_id), text: row.reply_body || '', mine: String(row.reply_sender_id) === String(viewer.id) } : null }))
             });
         } catch (error) {
             console.error('Auth chat read error:', error.message);
@@ -694,6 +698,7 @@ function installAuth(app) {
             if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(publicId))
                 return res.status(400).json({ success: false, error: 'رمز الحساب غير صالح.' });
             const body = String(req.body?.text || '').trim();
+            const replyToId = req.body?.replyToId == null ? null : Number.parseInt(req.body.replyToId, 10);
             if (!body || body.length > 2000) return res.status(400).json({ success: false, error: 'الرسالة مطلوبة ويجب ألا تتجاوز 2000 حرف.' });
             const target = await pool.query('SELECT id FROM auth_users WHERE public_id=$1 LIMIT 1', [publicId]);
             if (!target.rows[0]) return res.status(404).json({ success: false, error: 'الحساب غير موجود.' });
@@ -703,12 +708,20 @@ function installAuth(app) {
                 'SELECT 1 FROM auth_friend_requests WHERE status=\'accepted\' AND ((requester_id=$1 AND recipient_id=$2) OR (requester_id=$2 AND recipient_id=$1)) LIMIT 1',
                 [viewer.id, peerId]);
             if (!friendship.rows.length) return res.status(403).json({ success: false, error: 'لا يمكن إرسال رسالة إلا إلى صديق.' });
+            let replyToMessage = null;
+            if (replyToId !== null) {
+                if (!Number.isSafeInteger(replyToId) || replyToId <= 0) return res.status(400).json({ success: false, error: 'الرسالة المراد الرد عليها غير صالحة.' });
+                const replyResult = await pool.query('SELECT id,body,sender_id,recipient_id FROM auth_messages WHERE id=$1 LIMIT 1', [replyToId]);
+                const original = replyResult.rows[0];
+                if (!original || !((String(original.sender_id)===String(viewer.id)&&String(original.recipient_id)===String(peerId))||(String(original.sender_id)===String(peerId)&&String(original.recipient_id)===String(viewer.id)))) return res.status(400).json({ success: false, error: 'لا يمكن الرد على هذه الرسالة.' });
+                replyToMessage = original;
+            }
             const rate = await pool.query(
                 'SELECT COUNT(*)::int AS count FROM auth_messages WHERE sender_id=$1 AND created_at>NOW()-INTERVAL \'1 minute\'', [viewer.id]);
             if (Number(rate.rows[0]?.count || 0) >= 60) return res.status(429).json({ success: false, error: 'أرسلت رسائل كثيرة، انتظر دقيقة ثم حاول مجدداً.' });
             const inserted = await pool.query(
-                'INSERT INTO auth_messages (sender_id,recipient_id,body) VALUES ($1,$2,$3) RETURNING id,created_at',
-                [viewer.id, peerId, body]);
+                'INSERT INTO auth_messages (sender_id,recipient_id,body,reply_to_id) VALUES ($1,$2,$3,$4) RETURNING id,created_at',
+                [viewer.id, peerId, body, replyToId]);
             const sender=await pool.query('SELECT public_id,display_name,avatar_data,privacy FROM auth_users WHERE id=$1 LIMIT 1',[viewer.id]);
             const senderName=sender.rows[0]?.privacy?.displayName==='public'?(sender.rows[0]?.display_name||'صديقك'):'أحد أصدقائك';
             const unread=await pool.query('SELECT COUNT(*)::int AS count FROM auth_messages WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NULL',[viewer.id,peerId]);
@@ -717,7 +730,7 @@ function installAuth(app) {
             const avatarIcon=/^https:\/\//i.test(avatar)?avatar:(avatar.startsWith('data:image/')&&avatar.length<=1400?avatar:'');
             const preview=body.length>140?body.slice(0,137)+'…':body;
             sendAuthPush(peerId,{title:senderName+' 💬',body:preview+(unreadCount>1?' · '+unreadCount+' رسائل جديدة':''),icon:avatarIcon,tag:'al-ittihad-chat-'+peerId+'-'+viewer.id,type:'chat',renotify:true,url:'https://alittihad1977.github.io/pricing-server/asd.html?chat='+encodeURIComponent(sender.rows[0]?.public_id||'')}).catch(error=>console.error('Chat push error:',error.message));
-            return res.json({ success: true, message: { id: Number(inserted.rows[0].id), text: body, mine: true, createdAt: inserted.rows[0].created_at } });
+            return res.json({ success: true, message: { id: Number(inserted.rows[0].id), text: body, mine: true, delivered: false, read: false, replyTo: replyToMessage ? { id: Number(replyToMessage.id), text: replyToMessage.body, mine: String(replyToMessage.sender_id) === String(viewer.id) } : null, createdAt: inserted.rows[0].created_at } });
         } catch (error) {
             console.error('Auth chat send error:', error.message);
             return res.status(503).json({ success: false, error: 'تعذر إرسال الرسالة حالياً.' });
