@@ -568,8 +568,8 @@ async function refreshAppPushStatus(){
  let subscription=null;
  try{const reg=await navigator.serviceWorker?.getRegistration();subscription=reg&&await reg.pushManager.getSubscription()}catch(_){}
  const active=permission==='granted'&&!!subscription;
- status.textContent=permission==='unsupported'?'المتصفح لا يدعم الإشعارات':active?'الإشعارات مفعّلة على هذا الجهاز':permission==='denied'?'الإشعارات محظورة من إعدادات المتصفح':'إشعارات الرسائل وطلبات الصداقة';
- button.textContent=active?'إيقاف':'تفعيل';button.classList.toggle('off',active);
+ status.textContent=permission==='unsupported'?'المتصفح لا يدعم الإشعارات':active?'تنبيهات الرسائل وطلبات الصداقة مفعّلة تلقائياً على هذا الجهاز':permission==='denied'?'الإشعارات محظورة من إعدادات الجهاز؛ اسمح بها من إعدادات المتصفح':'فعّل الإشعارات مرة واحدة، وبعدها تُسجّل الرسائل تلقائياً';
+ button.textContent=active?'مفعّلة':permission==='denied'?'محظورة':'تفعيل';button.disabled=active||permission==='denied'||permission==='unsupported';button.classList.toggle('off',active);
 }
 async function toggleAppPush(){
  const panel=document.getElementById('appSettingsOverlay'),button=panel.querySelector('#appPushToggle'),status=panel.querySelector('#appPushStatus');
@@ -580,8 +580,8 @@ async function toggleAppPush(){
   const reg=await navigator.serviceWorker.register('./sw.js?v=5');
   let sub=await reg.pushManager.getSubscription();
   if(sub&&Notification.permission==='granted'){
-   await api('/auth/push/subscribe',{endpoint:sub.endpoint},'DELETE');await sub.unsubscribe();
-   status.textContent='تم إيقاف الإشعارات على هذا الجهاز.';
+   await saveAuthPushSubscription(sub);
+   status.textContent='تنبيهات الرسائل مفعّلة ولا يمكن إيقافها من داخل التطبيق.';
   }else{
    const permission=await Notification.requestPermission();
    if(permission!=='granted')throw Error(permission==='denied'?'الإشعارات محظورة. فعّلها من إعدادات المتصفح.':'لم يتم السماح بالإشعارات.');
