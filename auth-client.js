@@ -481,7 +481,7 @@ async function openChat(publicId,displayName,fromInbox,avatarData,isOnline,lastS
     activeChat={publicId,displayName:displayName||'مستخدم لوحة التسعير',isOnline:!!isOnline,lastSeenAt:lastSeenAt||null};
     chatLastId=0;$('privateChatName').textContent=activeChat.displayName;updateChatPresence(activeChat.isOnline,activeChat.lastSeenAt);const chatAvatar=$('privateChatAvatar');const safeAvatar=String(avatarData||'');if(chatAvatar){if(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(safeAvatar)||/^https:\/\//i.test(safeAvatar)){chatAvatar.src=safeAvatar;chatAvatar.hidden=false}else{chatAvatar.removeAttribute('src');chatAvatar.hidden=true}}
     $('privateChatMessages').innerHTML='<p class="private-chat-empty">جارٍ تحميل المحادثة...</p>';
-    $('privateChatOverlay').hidden=false;$('privateChatInput').value='';
+    $('privateChatOverlay').hidden=false;$('privateChatInput').value='';setChatReplyTarget(null);
     await refreshChat(true);
     chatPollTimer=setInterval(()=>{if(activeChat&&!document.hidden)refreshChat(false)},4000);
     $('privateChatInput').focus();
@@ -520,7 +520,7 @@ async function refreshChat(initial){
         if(data.peer){activeChat.displayName=data.peer.displayName||activeChat.displayName;activeChat.isOnline=!!data.peer.isOnline;activeChat.lastSeenAt=data.peer.lastSeenAt||activeChat.lastSeenAt;$('privateChatName').textContent=activeChat.displayName;updateChatPresence(activeChat.isOnline,activeChat.lastSeenAt);const img=$('privateChatAvatar'),src=String(data.peer.avatarData||'');if(img){if(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(src)||/^https:\/\//i.test(src)){img.src=src;img.hidden=false}else{img.removeAttribute('src');img.hidden=true}}}
         (data.messages||[]).forEach(message=>{appendChatMessage(message);chatLastId=Math.max(chatLastId,Number(message.id)||0)});
         if(initial&&!(data.messages||[]).length)$('privateChatMessages').innerHTML='<p class="private-chat-empty">لا توجد رسائل بعد. ابدأ المحادثة الآن.</p>';
-        (data.readMessageIds||[]).forEach(id=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(id)+'"]');if(bubble){const status=bubble.querySelector('.private-chat-status');if(status){status.textContent='✓✓';status.classList.add('is-read');status.title='تمت القراءة'}}});(data.messages||[]).filter(m=>m.mine).forEach(m=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(m.id)+'"]');if(bubble)updateChatDeliveryState(bubble,m)});
+        (data.deliveredMessageIds||[]).forEach(id=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(id)+'"]');if(bubble){const status=bubble.querySelector('.private-chat-status');if(status&&!status.classList.contains('is-read')){status.textContent='✓✓';status.classList.add('is-delivered');status.title='وصلت'}}});(data.readMessageIds||[]).forEach(id=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(id)+'"]');if(bubble){const status=bubble.querySelector('.private-chat-status');if(status){status.textContent='✓✓';status.classList.add('is-read');status.title='تمت القراءة'}}});(data.messages||[]).filter(m=>m.mine).forEach(m=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(m.id)+'"]');if(bubble)updateChatDeliveryState(bubble,m)});
     }catch(e){
         if(initial)$('privateChatMessages').innerHTML='<p class="private-chat-empty">'+escapeChatText(e.message)+'</p>';
         else if(e.message.includes('الأصدقاء')){closeChat();msg(e.message,true)}
