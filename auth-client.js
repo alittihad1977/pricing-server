@@ -351,12 +351,13 @@ async function openPublicProfile(publicId){
 }
 
 let pendingChatPublicId=new URLSearchParams(location.search).get('chat')||'';
-let activeChat=null,chatPollTimer=null,chatLastId=0,chatLoading=false,chatSending=false;
+let activeChat=null,chatPollTimer=null,chatLastId=0,chatLoading=false,chatSending=false,chatReplyTarget=null;
 let notificationPollTimer=null;
+const chatDeliveryReplyStyle=document.createElement('style');chatDeliveryReplyStyle.textContent='@media(max-width:699px){.private-chat-status{display:inline-block;min-width:18px;margin-inline-start:4px;color:#c5cbd0;font-size:13px;font-weight:800;letter-spacing:-3px;direction:ltr}.private-chat-status.is-read{color:#42b9ff}.private-chat-reply-action{display:block;margin:4px 0 0 auto;padding:2px 6px;border:0;border-radius:6px;background:transparent;color:#9fb4d0;font-size:10px;cursor:pointer}.private-chat-reply-preview{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-inline-start:3px solid #f4c430;background:rgba(244,196,48,.09);color:#fff}.private-chat-reply-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.private-chat-reply-copy strong{font-size:11px;color:#f4d66d}.private-chat-reply-copy small{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.private-chat-reply-preview>button{border:0;background:transparent;color:#fff;font-size:20px}.private-chat-reply-quote{display:flex;flex-direction:column;gap:3px;margin-bottom:6px;padding:6px 8px;border-inline-start:3px solid #f4c430;border-radius:5px;background:rgba(244,196,48,.1);font-size:10px}.private-chat-reply-quote strong{color:#f4d66d}.private-chat-reply-quote span{opacity:.85;overflow-wrap:anywhere}}';document.head.appendChild(chatDeliveryReplyStyle);
 function ensureChatDialog(){
     if($('privateChatOverlay'))return;
     const modal=document.createElement('div');modal.id='privateChatOverlay';modal.className='private-chat-overlay';modal.hidden=true;
-    modal.innerHTML='<section class="private-chat-card"><header class="private-chat-head"><img id="privateChatAvatar" class="private-chat-avatar" alt=""><div><strong id="privateChatName">الدردشة</strong><small class="chat-desktop-tagline">محادثة خاصة بين الأصدقاء</small><small id="privateChatPresence" class="chat-presence offline">غير متصل</small></div><button type="button" id="privateChatFontToggle" class="private-chat-font-toggle" aria-label="اختيار الخط">Aa</button><button type="button" id="privateChatClose" aria-label="إغلاق">×</button></header><div id="privateChatFontMenu" class="private-chat-font-menu" hidden></div><div id="privateChatMessages" class="private-chat-messages"><p class="private-chat-empty">ابدأ المحادثة برسالة لطيفة.</p></div><form id="privateChatForm" class="private-chat-compose"><textarea id="privateChatInput" maxlength="2000" rows="2" placeholder="اكتب رسالتك..." required></textarea><button id="privateChatSend" type="submit">إرسال</button></form><div class="private-chat-note">الرسائل خاصة ولا يمكن مراسلة إلا الأصدقاء.</div></section>';
+    modal.innerHTML='<section class="private-chat-card"><header class="private-chat-head"><img id="privateChatAvatar" class="private-chat-avatar" alt=""><div><strong id="privateChatName">الدردشة</strong><small class="chat-desktop-tagline">محادثة خاصة بين الأصدقاء</small><small id="privateChatPresence" class="chat-presence offline">غير متصل</small></div><button type="button" id="privateChatFontToggle" class="private-chat-font-toggle" aria-label="اختيار الخط">Aa</button><button type="button" id="privateChatClose" aria-label="إغلاق">×</button></header><div id="privateChatFontMenu" class="private-chat-font-menu" hidden></div><div id="privateChatMessages" class="private-chat-messages"><p class="private-chat-empty">ابدأ المحادثة برسالة لطيفة.</p></div><div id="privateChatReplyPreview" class="private-chat-reply-preview" hidden></div><form id="privateChatForm" class="private-chat-compose"><textarea id="privateChatInput" maxlength="2000" rows="2" placeholder="اكتب رسالتك..." required></textarea><button id="privateChatSend" type="submit">إرسال</button></form><div class="private-chat-note">الرسائل خاصة ولا يمكن مراسلة إلا الأصدقاء.</div></section>';
     document.body.appendChild(modal);
     $('privateChatClose').onclick=closeChat;
     $('privateChatFontToggle').onclick=()=>toggleChatFontMenu();
@@ -495,14 +496,20 @@ function getChatFont(){try{return localStorage.getItem('alittihad-chat-font')||'
 function applyChatFont(){const option=CHAT_FONT_OPTIONS.find(x=>x.id===getChatFont())||CHAT_FONT_OPTIONS[0];document.querySelectorAll('#privateChatMessages .private-chat-body').forEach(el=>el.style.fontFamily=option.stack)}
 function renderChatFontMenu(){const menu=$('privateChatFontMenu');if(!menu)return;menu.innerHTML='';const title=document.createElement('span');title.className='private-chat-font-title';title.textContent=chatUiText('fontTitle');menu.appendChild(title);CHAT_FONT_OPTIONS.forEach(option=>{const button=document.createElement('button');button.type='button';button.className='private-chat-font-option';button.textContent=chatUiText(option.label);button.dataset.font=option.id;button.style.fontFamily=option.stack;button.setAttribute('aria-pressed',String(getChatFont()===option.id));button.onclick=()=>{try{localStorage.setItem('alittihad-chat-font',option.id)}catch(e){}applyChatFont();renderChatFontMenu()};menu.appendChild(button)})}
 function toggleChatFontMenu(){const menu=$('privateChatFontMenu');if(!menu)return;menu.hidden=!menu.hidden;if(!menu.hidden)renderChatFontMenu()}
+function setChatReplyTarget(message){
+ const preview=$('privateChatReplyPreview');chatReplyTarget=message||null;if(!preview)return;preview.innerHTML='';preview.hidden=!chatReplyTarget;if(!chatReplyTarget)return;
+ const copy=document.createElement('span');copy.className='private-chat-reply-copy';const label=document.createElement('strong');label.textContent='↩ '+(chatReplyTarget.mine?'أنت':'رد على الرسالة');const excerpt=document.createElement('small');excerpt.textContent=String(chatReplyTarget.text||'').slice(0,110);copy.append(label,excerpt);
+ const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','إلغاء الرد');close.onclick=()=>setChatReplyTarget(null);preview.append(copy,close);
+}
+function updateChatDeliveryState(bubble,message){const status=bubble.querySelector('.private-chat-status');if(!status||!message.mine)return;status.textContent=message.read?'✓✓':message.delivered?'✓✓':'✓';status.classList.toggle('is-read',!!message.read);status.classList.toggle('is-delivered',!!message.delivered&&!message.read);status.title=message.read?'تمت القراءة':message.delivered?'وصلت':'تم الإرسال'}
 function appendChatMessage(message){
-    const list=$('privateChatMessages');
-    const empty=list.querySelector('.private-chat-empty');if(empty)empty.remove();
-    const bubble=document.createElement('div');bubble.className='private-chat-bubble '+(message.mine?'mine':'theirs');bubble.dataset.messageId=String(message.id||'');
-    const body=document.createElement('div');body.className='private-chat-body';body.textContent=message.text;
-    const meta=document.createElement('small');meta.className='private-chat-meta';
-    const date=new Date(message.createdAt);meta.textContent=(Number.isNaN(date.getTime())?'':date.toLocaleString(({ar:'ar',en:'en-US',tr:'tr-TR',ru:'ru-RU'}[window.AlIttihadI18n?.getLanguage()||'ar']),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))+(message.mine?' · '+chatUiText(message.read?'read':'sent'):'');
-    const selectedFont=CHAT_FONT_OPTIONS.find(x=>x.id===getChatFont())||CHAT_FONT_OPTIONS[0];body.style.fontFamily=selectedFont.stack;bubble.append(body,meta);list.appendChild(bubble);list.scrollTop=list.scrollHeight;
+ const list=$('privateChatMessages');const empty=list.querySelector('.private-chat-empty');if(empty)empty.remove();
+ const bubble=document.createElement('div');bubble.className='private-chat-bubble '+(message.mine?'mine':'theirs');bubble.dataset.messageId=String(message.id||'');
+ if(message.replyTo){const quote=document.createElement('div');quote.className='private-chat-reply-quote';const who=document.createElement('strong');who.textContent=message.replyTo.mine?'أنت':'رد على رسالة';const excerpt=document.createElement('span');excerpt.textContent=message.replyTo.text||'';quote.append(who,excerpt);bubble.appendChild(quote)}
+ const body=document.createElement('div');body.className='private-chat-body';body.textContent=message.text;const meta=document.createElement('small');meta.className='private-chat-meta';const date=new Date(message.createdAt);meta.textContent=Number.isNaN(date.getTime())?'':date.toLocaleString(({ar:'ar',en:'en-US',tr:'tr-TR',ru:'ru-RU'}[window.AlIttihadI18n?.getLanguage()||'ar']),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+ const status=document.createElement('span');status.className='private-chat-status';if(message.mine){meta.append(document.createTextNode(' '),status);updateChatDeliveryState(bubble,message)}
+ const reply=document.createElement('button');reply.type='button';reply.className='private-chat-reply-action';reply.textContent='↩ رد';reply.onclick=()=>{setChatReplyTarget(message);$('privateChatInput').focus()};
+ const selectedFont=CHAT_FONT_OPTIONS.find(x=>x.id===getChatFont())||CHAT_FONT_OPTIONS[0];body.style.fontFamily=selectedFont.stack;bubble.append(body,meta,reply);list.appendChild(bubble);list.scrollTop=list.scrollHeight;
 }
 async function refreshChat(initial){
     if(!activeChat||chatLoading)return;
@@ -513,7 +520,7 @@ async function refreshChat(initial){
         if(data.peer){activeChat.displayName=data.peer.displayName||activeChat.displayName;activeChat.isOnline=!!data.peer.isOnline;activeChat.lastSeenAt=data.peer.lastSeenAt||activeChat.lastSeenAt;$('privateChatName').textContent=activeChat.displayName;updateChatPresence(activeChat.isOnline,activeChat.lastSeenAt);const img=$('privateChatAvatar'),src=String(data.peer.avatarData||'');if(img){if(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(src)||/^https:\/\//i.test(src)){img.src=src;img.hidden=false}else{img.removeAttribute('src');img.hidden=true}}}
         (data.messages||[]).forEach(message=>{appendChatMessage(message);chatLastId=Math.max(chatLastId,Number(message.id)||0)});
         if(initial&&!(data.messages||[]).length)$('privateChatMessages').innerHTML='<p class="private-chat-empty">لا توجد رسائل بعد. ابدأ المحادثة الآن.</p>';
-        (data.readMessageIds||[]).forEach(id=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(id)+'"]');if(bubble){const meta=bubble.querySelector('.private-chat-meta');if(meta)meta.textContent=meta.textContent.replace(' · '+chatUiText('sent'),' · '+chatUiText('read'))}});
+        (data.readMessageIds||[]).forEach(id=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(id)+'"]');if(bubble){const status=bubble.querySelector('.private-chat-status');if(status){status.textContent='✓✓';status.classList.add('is-read');status.title='تمت القراءة'}}});(data.messages||[]).filter(m=>m.mine).forEach(m=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(m.id)+'"]');if(bubble)updateChatDeliveryState(bubble,m)});
     }catch(e){
         if(initial)$('privateChatMessages').innerHTML='<p class="private-chat-empty">'+escapeChatText(e.message)+'</p>';
         else if(e.message.includes('الأصدقاء')){closeChat();msg(e.message,true)}
@@ -527,8 +534,8 @@ async function sendChatMessage(event){
     if(!textValue)return;
     chatSending=true;$('privateChatSend').disabled=true;
     try{
-        const data=await api('/auth/chat/'+encodeURIComponent(activeChat.publicId),{text:textValue});
-        $('privateChatInput').value='';
+        const data=await api('/auth/chat/'+encodeURIComponent(activeChat.publicId),{text:textValue,...(chatReplyTarget?{replyToId:chatReplyTarget.id}:{})});
+        $('privateChatInput').value='';setChatReplyTarget(null);
         if(data.message){appendChatMessage(data.message);chatLastId=Math.max(chatLastId,Number(data.message.id)||0)}
     }catch(e){msg(e.message,true)}
     finally{chatSending=false;$('privateChatSend').disabled=false;$('privateChatInput').focus()}
