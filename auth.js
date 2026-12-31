@@ -676,11 +676,15 @@ function installAuth(app) {
             const readResult = await pool.query(
                 'SELECT id FROM auth_messages WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NOT NULL ORDER BY id DESC LIMIT 100',
                 [viewer.id, peer.id]);
+            const deliveredResult = await pool.query(
+                'SELECT id FROM auth_messages WHERE sender_id=$1 AND recipient_id=$2 AND delivered_at IS NOT NULL ORDER BY id DESC LIMIT 100',
+                [viewer.id, peer.id]);
             await pool.query('UPDATE auth_messages SET read_at=NOW() WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NULL', [peer.id, viewer.id]);
             return res.json({
                 success: true,
                 peer: { publicId: peer.public_id, displayName: peer.privacy?.displayName === 'private' ? 'مستخدم لوحة التسعير' : (peer.display_name || 'مستخدم لوحة التسعير'), isOnline: !!peer.is_online, avatarData: (peer.privacy?.avatar === 'public' || peer.privacy?.avatar === 'friends') ? (peer.avatar_data || '') : '' },
                 readMessageIds: readResult.rows.map(row => Number(row.id)),
+                deliveredMessageIds: deliveredResult.rows.map(row => Number(row.id)),
                 messages: result.rows.map(row => ({ id: Number(row.id), text: row.body, senderPublicId: row.sender_public_id, mine: String(row.sender_id) === String(viewer.id), createdAt: row.created_at, delivered: !!row.delivered_at, read: !!row.read_at, replyTo: row.reply_to_id ? { id: Number(row.reply_to_id), text: row.reply_body || '', mine: String(row.reply_sender_id) === String(viewer.id) } : null }))
             });
         } catch (error) {
