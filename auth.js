@@ -69,7 +69,9 @@ async function sendAuthPush(userId, notification) {
     await Promise.all(result.rows.map(async row => {
         const lang = ['ar','en','tr','ru'].includes(row.language) ? row.language : 'ar';
         const localized = localizeAuthPush(notification, lang);
-        const payload = JSON.stringify({title:String(localized.title).slice(0,80),body:String(localized.body).slice(0,180),icon:'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',badge:'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',tag:String(notification.tag||'al-ittihad-account-notice').slice(0,120),renotify:notification.renotify!==false,type:notification.type||'account',data:{url:notification.url||'https://alittihad1977.github.io/pricing-server/asd.html'}});
+        const brandIcon='https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png';
+        const senderIcon=String(notification.icon||'');
+        const payload = JSON.stringify({title:String(localized.title).slice(0,80),body:String(localized.body).slice(0,180),icon:/^(https:\/\/|data:image\/)/i.test(senderIcon)?senderIcon:brandIcon,badge:brandIcon,tag:String(notification.tag||'al-ittihad-account-notice').slice(0,120),renotify:notification.renotify!==false,type:notification.type||'account',data:{url:notification.url||'https://alittihad1977.github.io/pricing-server/asd.html'}});
         try { await webpush.sendNotification(row.subscription,payload); }
         catch (error) {
             console.error('Account push delivery failed:',error.statusCode||'',error.message);
@@ -706,11 +708,14 @@ function installAuth(app) {
             const inserted = await pool.query(
                 'INSERT INTO auth_messages (sender_id,recipient_id,body) VALUES ($1,$2,$3) RETURNING id,created_at',
                 [viewer.id, peerId, body]);
-            const sender=await pool.query('SELECT public_id,display_name,privacy FROM auth_users WHERE id=$1 LIMIT 1',[viewer.id]);
+            const sender=await pool.query('SELECT public_id,display_name,avatar_data,privacy FROM auth_users WHERE id=$1 LIMIT 1',[viewer.id]);
             const senderName=sender.rows[0]?.privacy?.displayName==='public'?(sender.rows[0]?.display_name||'صديقك'):'أحد أصدقائك';
             const unread=await pool.query('SELECT COUNT(*)::int AS count FROM auth_messages WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NULL',[viewer.id,peerId]);
             const unreadCount=Math.max(1,Number(unread.rows[0]?.count||0));
-            sendAuthPush(peerId,{title:'رسائل جديدة 💬',body:'لديك '+unreadCount+' رسائل جديدة من '+senderName+'.',tag:'al-ittihad-chat-'+peerId+'-'+viewer.id,type:'chat',renotify:false,url:'https://alittihad1977.github.io/pricing-server/asd.html?chat='+encodeURIComponent(sender.rows[0]?.public_id||'')}).catch(error=>console.error('Chat push error:',error.message));
+            const avatar=sender.rows[0]?.privacy?.avatar==='public'?String(sender.rows[0]?.avatar_data||''):'';
+            const avatarIcon=/^https:\/\//i.test(avatar)?avatar:(avatar.startsWith('data:image/')&&avatar.length<=1400?avatar:'');
+            const preview=body.length>140?body.slice(0,137)+'…':body;
+            sendAuthPush(peerId,{title:senderName+' 💬',body:preview+(unreadCount>1?' · '+unreadCount+' رسائل جديدة':''),icon:avatarIcon,tag:'al-ittihad-chat-'+peerId+'-'+viewer.id,type:'chat',renotify:true,url:'https://alittihad1977.github.io/pricing-server/asd.html?chat='+encodeURIComponent(sender.rows[0]?.public_id||'')}).catch(error=>console.error('Chat push error:',error.message));
             return res.json({ success: true, message: { id: Number(inserted.rows[0].id), text: body, mine: true, createdAt: inserted.rows[0].created_at } });
         } catch (error) {
             console.error('Auth chat send error:', error.message);
