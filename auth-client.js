@@ -497,8 +497,26 @@ function appendChatMessage(message){
  if(message.replyTo){const quote=document.createElement('div');quote.className='private-chat-reply-quote';const who=document.createElement('strong');who.textContent=message.replyTo.mine?'أنت':'رد على رسالة';const excerpt=document.createElement('span');excerpt.textContent=message.replyTo.text||'';quote.append(who,excerpt);bubble.appendChild(quote)}
  const body=document.createElement('div');body.className='private-chat-body';body.textContent=message.text;const meta=document.createElement('small');meta.className='private-chat-meta';const date=new Date(message.createdAt);meta.textContent=Number.isNaN(date.getTime())?'':date.toLocaleString(({ar:'ar',en:'en-US',tr:'tr-TR',ru:'ru-RU'}[window.AlIttihadI18n?.getLanguage()||'ar']),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
  const status=document.createElement('span');status.className='private-chat-status';if(message.mine){meta.append(document.createTextNode(' '),status);updateChatDeliveryState(bubble,message)}
- const reply=document.createElement('button');reply.type='button';reply.className='private-chat-reply-action';reply.textContent='↩ رد';reply.onclick=()=>{setChatReplyTarget(message);$('privateChatInput').focus()};
- bubble.append(body,meta,reply);list.appendChild(bubble);list.scrollTop=list.scrollHeight;
+ bubble.append(body,meta);list.appendChild(bubble);
+ if(matchMedia('(max-width:699px)').matches){
+  bubble.style.touchAction='pan-y';
+  let swipeStart=null;
+  bubble.addEventListener('touchstart',event=>{
+   if(event.touches.length!==1||event.target.closest('button,a,input,textarea')){swipeStart=null;return}
+   const t=event.touches[0];swipeStart={x:t.clientX,y:t.clientY};
+  },{passive:true});
+  bubble.addEventListener('touchend',event=>{
+   if(!swipeStart||!event.changedTouches.length)return;
+   const t=event.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;
+   swipeStart=null;
+   if(Math.abs(dx)>=58&&Math.abs(dx)>Math.abs(dy)*1.25){
+    setChatReplyTarget(message);
+    $('privateChatInput').focus({preventScroll:true});
+   }
+  },{passive:true});
+  bubble.addEventListener('touchcancel',()=>{swipeStart=null},{passive:true});
+ }
+ list.scrollTop=list.scrollHeight;
 }
 async function refreshChat(initial){
     if(!activeChat||chatLoading)return;
