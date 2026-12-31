@@ -378,7 +378,9 @@ function chatUiText(key){
   sent:{ar:'تم الإرسال',en:'Sent',tr:'Gönderildi',ru:'Отправлено'},
   read:{ar:'تمت القراءة',en:'Read',tr:'Okundu',ru:'Прочитано'},
   online:{ar:'متصل الآن',en:'Online now',tr:'Şu anda çevrimiçi',ru:'В сети'},
-  offline:{ar:'غير متصل',en:'Offline',tr:'Çevrimdışı',ru:'Не в сети'}
+  offline:{ar:'غير متصل',en:'Offline',tr:'Çevrimdışı',ru:'Не в сети'},
+  lastSeenPrefix:{ar:'آخر ظهور ',en:'Last seen ',tr:'Son görülme ',ru:'Последний раз в сети '},
+  neverSeen:{ar:'لم يظهر بعد',en:'Not seen yet',tr:'Henüz görülmedi',ru:'Ещё не появлялся(ась)'}
  };
  return words[key]?.[lang]||words[key]?.ar||key;
 }
@@ -404,13 +406,13 @@ function renderChatInbox(){
   const copy=document.createElement('span');copy.className='chat-inbox-copy';
   const top=document.createElement('span');top.className='chat-inbox-top';
   const name=document.createElement('strong');name.textContent=item.displayName;
-  const presence=document.createElement('small');presence.className='chat-inbox-presence '+(item.isOnline?'online':'offline');presence.textContent=chatUiText(item.isOnline?'online':'offline');
+  const presence=document.createElement('small');presence.className='chat-inbox-presence '+(item.isOnline?'online':'offline');presence.textContent=formatChatLastSeen(item.lastSeenAt,item.isOnline);
   const time=document.createElement('small');time.textContent=item.latestAt?new Date(item.latestAt).toLocaleDateString(({ar:'ar',en:'en-US',tr:'tr-TR',ru:'ru-RU'}[window.AlIttihadI18n?.getLanguage?.()||'ar']),{day:'2-digit',month:'short'}):'';
   top.append(name,presence,time);
   const preview=document.createElement('span');preview.className='chat-inbox-preview';preview.textContent=item.lastMessage||chatUiText('noMessage');
   copy.append(top,preview);button.append(avatar,copy);
   if(item.unreadCount){const badge=document.createElement('b');badge.className='chat-inbox-unread';badge.textContent=item.unreadCount>99?'99+':String(item.unreadCount);button.appendChild(badge)}
-  button.addEventListener('click',()=>{chatInboxOverlay.hidden=true;openChat(item.publicId,item.displayName,true,item.avatarData,item.isOnline)});
+  button.addEventListener('click',()=>{chatInboxOverlay.hidden=true;openChat(item.publicId,item.displayName,true,item.avatarData,item.isOnline,item.lastSeenAt)});
   list.appendChild(button);
  });
 }
@@ -442,20 +444,34 @@ function addChatInboxMenuEntry(){
 }
 addChatInboxMenuEntry();
 
-function updateChatPresence(isOnline){const el=$('privateChatPresence');if(!el)return;el.textContent=chatUiText(isOnline?'online':'offline');el.classList.toggle('online',!!isOnline);el.classList.toggle('offline',!isOnline)}
+function formatChatLastSeen(value,isOnline){
+ if(isOnline)return chatUiText('online');
+ if(!value)return chatUiText('neverSeen');
+ const date=new Date(value);if(Number.isNaN(date.getTime()))return chatUiText('offline');
+ const seconds=Math.max(0,Math.floor((Date.now()-date.getTime())/1000));
+ const lang=window.AlIttihadI18n?.getLanguage?.()||'ar';
+ const locale={ar:'ar',en:'en-US',tr:'tr-TR',ru:'ru-RU'}[lang]||'ar';
+ if(seconds>7*86400)return chatUiText('lastSeenPrefix')+date.toLocaleString(locale,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+ const relative=new Intl.RelativeTimeFormat(locale,{numeric:'auto'});
+ if(seconds<60)return chatUiText('lastSeenPrefix')+relative.format(-seconds,'second');
+ if(seconds<3600)return chatUiText('lastSeenPrefix')+relative.format(-Math.floor(seconds/60),'minute');
+ if(seconds<86400)return chatUiText('lastSeenPrefix')+relative.format(-Math.floor(seconds/3600),'hour');
+ return chatUiText('lastSeenPrefix')+relative.format(-Math.floor(seconds/86400),'day');
+}
+function updateChatPresence(isOnline,lastSeenAt){const el=$('privateChatPresence');if(!el)return;el.textContent=formatChatLastSeen(lastSeenAt,isOnline);el.classList.toggle('online',!!isOnline);el.classList.toggle('offline',!isOnline)}
 function closeChat(){
     if(chatPollTimer){clearInterval(chatPollTimer);chatPollTimer=null}
     activeChat=null;chatLastId=0;chatLoading=false;
     if($('privateChatOverlay'))$('privateChatOverlay').hidden=true;
     if(chatInboxReturn&&chatInboxOverlay){chatInboxReturn=false;chatInboxOverlay.hidden=false;openChatInbox()}
 }
-async function openChat(publicId,displayName,fromInbox,avatarData,isOnline){
+async function openChat(publicId,displayName,fromInbox,avatarData,isOnline,lastSeenAt){
     chatInboxReturn=!!fromInbox;
     if(!token){msg('سجّل الدخول أولاً لاستخدام الدردشة.',true);return}
     ensureChatDialog();
     if(chatPollTimer){clearInterval(chatPollTimer);chatPollTimer=null}
-    activeChat={publicId,displayName:displayName||'مستخدم لوحة التسعير',isOnline:!!isOnline};
-    chatLastId=0;$('privateChatName').textContent=activeChat.displayName;updateChatPresence(activeChat.isOnline);const chatAvatar=$('privateChatAvatar');const safeAvatar=String(avatarData||'');if(chatAvatar){if(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(safeAvatar)||/^https:\/\//i.test(safeAvatar)){chatAvatar.src=safeAvatar;chatAvatar.hidden=false}else{chatAvatar.removeAttribute('src');chatAvatar.hidden=true}}
+    activeChat={publicId,displayName:displayName||'مستخدم لوحة التسعير',isOnline:!!isOnline,lastSeenAt:lastSeenAt||null};
+    chatLastId=0;$('privateChatName').textContent=activeChat.displayName;updateChatPresence(activeChat.isOnline,activeChat.lastSeenAt);const chatAvatar=$('privateChatAvatar');const safeAvatar=String(avatarData||'');if(chatAvatar){if(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(safeAvatar)||/^https:\/\//i.test(safeAvatar)){chatAvatar.src=safeAvatar;chatAvatar.hidden=false}else{chatAvatar.removeAttribute('src');chatAvatar.hidden=true}}
     $('privateChatMessages').innerHTML='<p class="private-chat-empty">جارٍ تحميل المحادثة...</p>';
     $('privateChatOverlay').hidden=false;$('privateChatInput').value='';
     await refreshChat(true);
@@ -477,7 +493,7 @@ async function refreshChat(initial){
     try{
         const data=await api('/auth/chat/'+encodeURIComponent(peer.publicId)+(chatLastId?'?after='+chatLastId:''),undefined,'GET');
         if(!activeChat||activeChat.publicId!==peer.publicId)return;
-        if(data.peer){activeChat.displayName=data.peer.displayName||activeChat.displayName;activeChat.isOnline=!!data.peer.isOnline;$('privateChatName').textContent=activeChat.displayName;updateChatPresence(activeChat.isOnline);const img=$('privateChatAvatar'),src=String(data.peer.avatarData||'');if(img){if(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(src)||/^https:\/\//i.test(src)){img.src=src;img.hidden=false}else{img.removeAttribute('src');img.hidden=true}}}
+        if(data.peer){activeChat.displayName=data.peer.displayName||activeChat.displayName;activeChat.isOnline=!!data.peer.isOnline;activeChat.lastSeenAt=data.peer.lastSeenAt||activeChat.lastSeenAt;$('privateChatName').textContent=activeChat.displayName;updateChatPresence(activeChat.isOnline,activeChat.lastSeenAt);const img=$('privateChatAvatar'),src=String(data.peer.avatarData||'');if(img){if(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(src)||/^https:\/\//i.test(src)){img.src=src;img.hidden=false}else{img.removeAttribute('src');img.hidden=true}}}
         (data.messages||[]).forEach(message=>{appendChatMessage(message);chatLastId=Math.max(chatLastId,Number(message.id)||0)});
         if(initial&&!(data.messages||[]).length)$('privateChatMessages').innerHTML='<p class="private-chat-empty">لا توجد رسائل بعد. ابدأ المحادثة الآن.</p>';
         (data.readMessageIds||[]).forEach(id=>{const bubble=$('privateChatMessages').querySelector('[data-message-id="'+String(id)+'"]');if(bubble){const meta=bubble.querySelector('.private-chat-meta');if(meta)meta.textContent=meta.textContent.replace(' · '+chatUiText('sent'),' · '+chatUiText('read'))}});
