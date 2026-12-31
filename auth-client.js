@@ -244,7 +244,7 @@ async function saveAuthPushSubscription(subscription){const data=subscription.to
 async function syncExistingAuthPush(){
     if(!token||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)||Notification.permission!=='granted')return;
     try{
-        const registration=await navigator.serviceWorker.register('./sw.js?v=5');
+        const registration=await navigator.serviceWorker.register('./sw.js?v=6');
         let subscription=await registration.pushManager.getSubscription();
         if(!subscription){
             const keyResponse=await fetch(API+'/auth/push/public-key');
