@@ -598,7 +598,7 @@ function installAuth(app) {
             if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
             const result = await pool.query(
                 'SELECT u.public_id,u.display_name,u.avatar_data,u.privacy,last.body AS last_message,last.created_at AS latest_at,COALESCE(unread.count,0)::int AS unread_count,' +
-                '(SELECT EXISTS(SELECT 1 FROM auth_sessions s WHERE s.user_id=u.id AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.last_used_at>NOW()-INTERVAL \'60 seconds\')) AS is_online,' + (SELECT MAX(s.last_used_at) FROM auth_sessions s WHERE s.user_id=u.id) AS last_seen_at ' +
+                '(SELECT EXISTS(SELECT 1 FROM auth_sessions s WHERE s.user_id=u.id AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.last_used_at>NOW()-INTERVAL \'60 seconds\')) AS is_online,' + '(SELECT MAX(s.last_used_at) FROM auth_sessions s WHERE s.user_id=u.id) AS last_seen_at ' +
                 'FROM auth_friend_requests f ' +
                 'JOIN auth_users u ON u.id=CASE WHEN f.requester_id=$1 THEN f.recipient_id ELSE f.requester_id END ' +
                 'LEFT JOIN LATERAL (SELECT m.body,m.created_at FROM auth_messages m WHERE (m.sender_id=$1 AND m.recipient_id=u.id) OR (m.sender_id=u.id AND m.recipient_id=$1) ORDER BY m.id DESC LIMIT 1) last ON TRUE ' +
