@@ -33,7 +33,7 @@ self.addEventListener('push', function(event) {
     try { data = event.data ? event.data.json() : {}; } catch (_) { data = {}; }
     const notificationUrl = (data.data && data.data.url) || data.url || 'https://alittihad1977.github.io/pricing-server/asd.html';
     const options = {
-        icon: 'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',
+        icon: data.icon || 'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',
         badge: 'https://i.postimg.cc/wvrQMV5X/IMG-20250610-WA0000.png',
         tag: data.tag || 'al-ittihad-prices',
         renotify: data.renotify === false ? false : true,
