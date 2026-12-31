@@ -243,8 +243,19 @@ function ensureQrTools(){
 async function saveAuthPushSubscription(subscription){const data=subscription.toJSON?subscription.toJSON():subscription;data.language=window.AlIttihadI18n?.getLanguage()||localStorage.getItem('alIttihadAppLanguage')||'ar';await api('/auth/push/subscribe',data);}
 async function syncExistingAuthPush(){
     if(!token||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)||Notification.permission!=='granted')return;
-    try{const registration=await navigator.serviceWorker.getRegistration();const subscription=registration&&await registration.pushManager.getSubscription();if(subscription)await saveAuthPushSubscription(subscription);}
-    catch(error){console.warn('Existing account push sync:',error.message)}
+    try{
+        const registration=await navigator.serviceWorker.register('./sw.js?v=5');
+        let subscription=await registration.pushManager.getSubscription();
+        if(!subscription){
+            const keyResponse=await fetch(API+'/auth/push/public-key');
+            const keyData=await keyResponse.json();
+            if(!keyResponse.ok||!keyData.publicKey)throw new Error(keyData.error||'تعذر تجهيز خدمة الإشعارات.');
+            subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:appVapidBytes(keyData.publicKey)});
+        }
+        await saveAuthPushSubscription(subscription);
+        const settingsStatus=document.getElementById('appPushStatus');
+        if(settingsStatus)refreshAppPushStatus();
+    }catch(error){console.warn('Automatic account push setup:',error.message)}
 }
 async function showMyQr(){
     if(!user?.publicId)return msg('تعذر قراءة رمز الحساب. أعد فتح الملف الشخصي.',true);
@@ -566,7 +577,7 @@ async function toggleAppPush(){
  button.disabled=true;
  try{
   if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))throw Error('هذا المتصفح لا يدعم إشعارات التطبيق.');
-  const reg=await navigator.serviceWorker.register('./sw.js?v=4');
+  const reg=await navigator.serviceWorker.register('./sw.js?v=5');
   let sub=await reg.pushManager.getSubscription();
   if(sub&&Notification.permission==='granted'){
    await api('/auth/push/subscribe',{endpoint:sub.endpoint},'DELETE');await sub.unsubscribe();
