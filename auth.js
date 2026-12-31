@@ -598,7 +598,7 @@ function installAuth(app) {
             if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
             const result = await pool.query(
                 'SELECT u.public_id,u.display_name,u.avatar_data,u.privacy,last.body AS last_message,last.created_at AS latest_at,COALESCE(unread.count,0)::int AS unread_count,' +
-                '(SELECT EXISTS(SELECT 1 FROM auth_sessions s WHERE s.user_id=u.id AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.last_used_at>NOW()-INTERVAL \'60 seconds\')) AS is_online ' +
+                '(SELECT EXISTS(SELECT 1 FROM auth_sessions s WHERE s.user_id=u.id AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.last_used_at>NOW()-INTERVAL \'60 seconds\')) AS is_online,' + (SELECT MAX(s.last_used_at) FROM auth_sessions s WHERE s.user_id=u.id) AS last_seen_at ' +
                 'FROM auth_friend_requests f ' +
                 'JOIN auth_users u ON u.id=CASE WHEN f.requester_id=$1 THEN f.recipient_id ELSE f.requester_id END ' +
                 'LEFT JOIN LATERAL (SELECT m.body,m.created_at FROM auth_messages m WHERE (m.sender_id=$1 AND m.recipient_id=u.id) OR (m.sender_id=u.id AND m.recipient_id=$1) ORDER BY m.id DESC LIMIT 1) last ON TRUE ' +
@@ -606,7 +606,7 @@ function installAuth(app) {
                 'WHERE f.status=\'accepted\' AND (f.requester_id=$1 OR f.recipient_id=$1) ' +
                 'ORDER BY last.created_at DESC NULLS LAST,u.display_name NULLS LAST LIMIT 200',
                 [viewer.id]);
-            return res.json({ success: true, conversations: result.rows.map(row => ({ publicId: row.public_id, displayName: row.privacy?.displayName === 'private' ? 'مستخدم لوحة التسعير' : (row.display_name || 'مستخدم لوحة التسعير'), avatarData: (row.privacy?.avatar === 'public' || row.privacy?.avatar === 'friends') ? (row.avatar_data || '') : '', isOnline: !!row.is_online, lastMessage: row.last_message || '', latestAt: row.latest_at, unreadCount: Number(row.unread_count || 0) })) });
+            return res.json({ success: true, conversations: result.rows.map(row => ({ publicId: row.public_id, displayName: row.privacy?.displayName === 'private' ? 'مستخدم لوحة التسعير' : (row.display_name || 'مستخدم لوحة التسعير'), avatarData: (row.privacy?.avatar === 'public' || row.privacy?.avatar === 'friends') ? (row.avatar_data || '') : '', isOnline: !!row.is_online, lastSeenAt: row.last_seen_at, lastMessage: row.last_message || '', latestAt: row.latest_at, unreadCount: Number(row.unread_count || 0) })) });
         } catch (error) {
             console.error('Auth conversations list error:', error.message);
             return res.status(503).json({ success: false, error: 'تعذر تحميل المحادثات حالياً.' });
@@ -651,7 +651,7 @@ function installAuth(app) {
             const publicId = String(req.params.publicId || '').trim();
             if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(publicId))
                 return res.status(400).json({ success: false, error: 'رمز الحساب غير صالح.' });
-            const target = await pool.query('SELECT id,public_id,display_name,avatar_data,privacy,(SELECT EXISTS(SELECT 1 FROM auth_sessions s WHERE s.user_id=auth_users.id AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.last_used_at>NOW()-INTERVAL \'60 seconds\')) AS is_online FROM auth_users WHERE public_id=$1 LIMIT 1', [publicId]);
+            const target = await pool.query('SELECT id,public_id,display_name,avatar_data,privacy,(SELECT EXISTS(SELECT 1 FROM auth_sessions s WHERE s.user_id=auth_users.id AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.last_used_at>NOW()-INTERVAL \'60 seconds\')) AS is_online,(SELECT MAX(s.last_used_at) FROM auth_sessions s WHERE s.user_id=auth_users.id) AS last_seen_at FROM auth_users WHERE public_id=$1 LIMIT 1', [publicId]);
             if (!target.rows[0]) return res.status(404).json({ success: false, error: 'الحساب غير موجود.' });
             const peer = target.rows[0];
             if (String(peer.id) === String(viewer.id)) return res.status(400).json({ success: false, error: 'لا يمكن فتح دردشة مع حسابك.' });
