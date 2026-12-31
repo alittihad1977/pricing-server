@@ -55,6 +55,7 @@ async function initializeDatabase() {
         'CREATE INDEX IF NOT EXISTS auth_sessions_user_idx ON auth_sessions (user_id, expires_at DESC);' +
         'CREATE TABLE IF NOT EXISTS auth_messages (id BIGSERIAL PRIMARY KEY, sender_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, recipient_id BIGINT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, body TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), delivered_at TIMESTAMPTZ, read_at TIMESTAMPTZ, reply_to_id BIGINT REFERENCES auth_messages(id) ON DELETE SET NULL, CONSTRAINT auth_messages_no_self CHECK (sender_id <> recipient_id));' +
         'ALTER TABLE auth_messages ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;' +
+        'ALTER TABLE auth_messages ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ;' +
         'ALTER TABLE auth_messages ADD COLUMN IF NOT EXISTS reply_to_id BIGINT REFERENCES auth_messages(id) ON DELETE SET NULL;' +
         'CREATE INDEX IF NOT EXISTS auth_messages_pair_idx ON auth_messages (sender_id,recipient_id,id DESC);' +
         'CREATE INDEX IF NOT EXISTS auth_messages_recipient_idx ON auth_messages (recipient_id,sender_id,id DESC);' +
