@@ -593,7 +593,7 @@ async function toggleAppPush(){
   }
   await refreshAppPushStatus();
  }catch(error){status.textContent=error.message||'تعذر تحديث إعداد الإشعارات.'}
- finally{button.disabled=false}
+ finally{await refreshAppPushStatus()}
 }
 const mobileSettingsButton=document.getElementById('mobileSettingsButton');
 if(mobileSettingsButton)mobileSettingsButton.addEventListener('click',()=>{const menu=document.getElementById('mobileMenuPanel'),trigger=document.getElementById('mobileMenuTrigger');if(menu)menu.hidden=true;if(trigger)trigger.setAttribute('aria-expanded','false');openAppSettings()});
