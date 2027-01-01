@@ -621,6 +621,8 @@ function installAuth(app) {
             await ensureDatabase();
             const viewer = await findSession(req);
             if (!viewer) return res.status(401).json({ success: false, error: 'سجّل الدخول أولاً.' });
+            // The signed-in recipient's app has polled notifications: mark incoming messages delivered, but not read.
+            await pool.query('UPDATE auth_messages SET delivered_at=NOW() WHERE recipient_id=$1 AND delivered_at IS NULL AND read_at IS NULL', [viewer.id]);
             const [messages, requests] = await Promise.all([
                 pool.query(
                     'SELECT u.public_id,u.display_name,u.privacy,COUNT(*)::int AS count,MAX(m.created_at) AS latest_at FROM auth_messages m JOIN auth_users u ON u.id=m.sender_id JOIN auth_friend_requests f ON f.status=\'accepted\' AND ((f.requester_id=m.sender_id AND f.recipient_id=m.recipient_id) OR (f.requester_id=m.recipient_id AND f.recipient_id=m.sender_id)) WHERE m.recipient_id=$1 AND m.read_at IS NULL GROUP BY u.id,u.public_id,u.display_name,u.privacy ORDER BY MAX(m.created_at) DESC LIMIT 100',
