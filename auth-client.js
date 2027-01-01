@@ -164,7 +164,7 @@ function renderNotificationSummary(data){
     });
 }
 async function refreshNotificationSummary(){
-    if(!token||!notificationBell)return;
+    if(!token)return;
     try{
         const data=await api('/auth/notifications',undefined,'GET');
         renderNotificationSummary(data);
