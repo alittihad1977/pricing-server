@@ -180,7 +180,7 @@ function startNotificationPolling(){
     if(notificationPollTimer)clearInterval(notificationPollTimer);
     if(!token){renderNotificationSummary({unreadCount:0,items:[]});return}
     refreshNotificationSummary();
-    notificationPollTimer=setInterval(()=>{if(!document.hidden)refreshNotificationSummary()},12000);
+    notificationPollTimer=setInterval(()=>{if(!document.hidden&&!activeChat)refreshNotificationSummary()},10000);
 }
 if(notificationBell){
     notificationBell.addEventListener('click',async()=>{
@@ -483,7 +483,7 @@ async function openChat(publicId,displayName,fromInbox,avatarData,isOnline,lastS
     $('privateChatMessages').innerHTML='<p class="private-chat-empty">جارٍ تحميل المحادثة...</p>';
     $('privateChatOverlay').hidden=false;$('privateChatInput').value='';setChatReplyTarget(null);
     await refreshChat(true);
-    chatPollTimer=setInterval(()=>{if(activeChat&&!document.hidden)refreshChat(false)},4000);
+    chatPollTimer=setInterval(()=>{if(activeChat&&!document.hidden)refreshChat(false)},1500);
     $('privateChatInput').focus();
 }
 function setChatReplyTarget(message){
@@ -532,7 +532,7 @@ async function refreshChat(initial){
     }catch(e){
         if(initial)$('privateChatMessages').innerHTML='<p class="private-chat-empty">'+escapeChatText(e.message)+'</p>';
         else if(e.message.includes('الأصدقاء')){closeChat();msg(e.message,true)}
-    }finally{chatLoading=false;if(activeChat&&activeChat.publicId===peer.publicId)refreshNotificationSummary()}
+    }finally{chatLoading=false;if(initial&&activeChat&&activeChat.publicId===peer.publicId)refreshNotificationSummary()}
 }
 function escapeChatText(value){const p=document.createElement('p');p.textContent=String(value||'تعذر تحميل المحادثة.');return p.innerHTML}
 async function sendChatMessage(event){
